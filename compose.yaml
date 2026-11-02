@@ -1,0 +1,60 @@
+name: suwon-shelter-map
+services:
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:5173"
+    environment:
+      API_PROXY_TARGET: http://api:8000
+      CODESPACE_NAME: ${CODESPACE_NAME:-}
+      GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: ${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}
+      WEB_PORT: ${WEB_PORT:-8080}
+      WATCH_POLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - web_modules:/app/node_modules
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+  api:
+    build: ./backend
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql://shelter:${POSTGRES_PASSWORD:-local-development-only}@db:5432/shelter
+      GG_API_KEY: ${GG_API_KEY:-}
+      TMAP_API_KEY: ${TMAP_API_KEY:-}
+      UTIC_API_KEY: ${UTIC_API_KEY:-}
+      NMC_API_KEY: ${NMC_API_KEY:-}
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: shelter
+      POSTGRES_USER: shelter
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shelter -d shelter"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  postgres_data:
+  web_modules:

@@ -1,0 +1,121 @@
+# 수원 대피소 비교 지도
+
+여러 대피소의 **도보 시간, 경로 주변 도로 통제, 급수·의료시설**을 한 화면에서 비교하는 팀 프로젝트입니다.
+
+현재 제공하는 것은 **팀 개발 시작용 골격**입니다. 실제 수원 지도는 바로 열리며,
+대피소·TMAP·UTIC·급수·의료기관 API 연동은 다음 작업입니다. 가짜 시설이나 예상시간을 표시하지 않습니다.
+
+## 바로 실행
+
+### 로컬: Docker Desktop
+
+Docker Desktop을 실행한 뒤 저장소 루트에서:
+
+```bash
+docker compose up --build -d --wait --wait-timeout 180
+```
+
+- 지도: http://localhost:8080
+- API 문서: http://localhost:8000/docs
+- 상태 확인: `docker compose ps`
+- 로그: `docker compose logs -f`
+- 종료: `docker compose down` (DB 데이터 보존)
+
+처음에는 이미지와 패키지를 내려받으므로 시간이 걸립니다. 코드 저장 시 화면/API가 갱신됩니다.
+DB 비밀번호 기본값과 개발 서버를 쓰는 **개발 전용 구성**으로, 그대로 인터넷에 배포하지 마세요.
+8080/8000이 사용 중이면 `.env.example`을 `.env`로 복사해 WEB_PORT/API_PORT를 바꾸세요.
+DB는 호스트에 포트를 공개하지 않습니다.
+
+### Codespaces
+
+1. [팀 저장소](https://github.com/harute7660/suwon-shelter-map)에 접속합니다. 비공개 저장소이므로 팀원 초대를 먼저 수락하세요.
+2. 브랜치를 **develop**으로 바꾼 뒤 `Code → Codespaces → Create codespace on develop`을 선택합니다.
+3. 처음에는 Node/Python/Docker와 의존성을 설치한 뒤 web·api·db를 자동 실행합니다.
+4. `Ports` 탭에서 **8080**을 엽니다. 8000은 API 문서용이며 URL 뒤에 `/docs`를 붙입니다.
+5. 작업 후 Codespace를 **Stop**합니다. 삭제 전에 commit/push 여부를 확인하세요.
+
+자동 실행에 실패하면 터미널에서 `bash scripts/start.sh`를 다시 실행하고 로그를 확인하세요.
+포트는 팀 개발 중 **Private**를 유지하세요. 다른 팀원은 같은 저장소로 각자의 Codespace를 만듭니다.
+터미널에서 `git switch -c feature/기능명`으로 자기 작업 브랜치를 만든 뒤 개발하세요.
+Codespaces 실제 실행 검증 여부는 아래 검증 기록을 확인하세요. AWS 배포는 별도 작업입니다.
+
+## 지금 동작하는 것
+
+- OpenFreeMap + MapLibre 실제 수원 지도, 지도 클릭으로 출발점 선택, 현재 위치 요청, 2D/3D 전환
+- Turf.js로 캠퍼스와 선택 지점의 직선거리 계산
+- 도보·통제·시설 기능별 패널 및 데이터 연결 지점
+- PostgreSQL 연결 상태 확인, 정규화한 실제 데이터의 저장·조회 경로
+- 미수집/오류/실제 빈 자료 구분, 미구현 도보 API의 명시적인 HTTP 501 응답
+- 5개 GitHub Actions workflow와 PR/이슈 양식
+
+공공 API 키가 없어도 지도는 열립니다. 외부 지도 타일과 글꼴을 받으므로 인터넷은 필요합니다.
+GPS 권한은 ‘내 위치’를 눌렀을 때만 요청하며 현재 위치를 자동 저장하지 않습니다.
+
+## 협업은 어떻게 하나요?
+
+**공통 지도 하나에 기능별 결과를 모읍니다.** 팀원들이 같은 지도 파일을 계속 함께 고치지 않도록
+각 기능의 화면·계산·서버를 분리했습니다.
+
+| 작업 | 프런트엔드 | 백엔드 |
+|---|---|---|
+| 도보 경로 비교 | `frontend/src/features/routes/` | `backend/app/features/routes.py` |
+| 경로 주변 통제 | `frontend/src/features/incidents/` | `backend/app/features/incidents.py` |
+| 주변 급수·의료시설 | `frontend/src/features/facilities/` | `backend/app/features/facilities.py` |
+| 공통 지도·대피소 | `frontend/src/map/` | `backend/app/features/shelters.py` |
+
+`main → develop → feature/기능명`으로 분기하고, 기능 PR은 develop에 모읍니다.
+공통 지도와 API 형식 수정은 다른 담당자와 먼저 맞추세요.
+[상세 협업 방법](docs/team-workflow.md) · [데이터 연결](docs/data-integration.md)
+
+## 폴더
+
+```text
+frontend/            React + TypeScript + MapLibre + Turf.js
+backend/             FastAPI, 기능별 API, 데이터 importer, 테스트
+contracts/           서버 모델에서 생성한 공통 OpenAPI
+.devcontainer/       팀 공통 Codespaces 환경
+.github/             CI 5개, PR·이슈 양식
+docs/                설계·협업·데이터 연동·발표자료
+scripts/             설치·실행·통합 확인
+compose.yaml         web / api / db 컨테이너와 볼륨
+```
+
+## 검사와 API 형식 갱신
+
+Codespaces 터미널:
+
+```bash
+npm --prefix frontend run build
+npm --prefix frontend test
+.venv/bin/python -m ruff check backend
+.venv/bin/python -m pytest backend/tests -q
+.venv/bin/python backend/export_openapi.py
+npm --prefix frontend run generate:types
+python scripts/smoke.py
+```
+
+Windows에서는 `.venv/bin/python`을 `.venv/Scripts/python.exe`로 바꿉니다.
+직접 Python 환경을 만들려면 `python -m venv .venv` 후
+`.venv/Scripts/python.exe -m pip install -r backend/requirements-dev.txt`를 실행하세요.
+API 형식을 바꾼 PR에는 `contracts/openapi.json`과 `frontend/src/shared/api.generated.ts`도 포함합니다.
+의존성은 package-lock.json과 Python constraints.txt로 고정합니다.
+
+## 로컬에서 팀 저장소 받기
+
+```bash
+git clone https://github.com/harute7660/suwon-shelter-map.git
+cd suwon-shelter-map
+git switch develop
+git switch -c feature/기능명
+```
+
+이메일, API 키, `.env`, `node_modules`, 원본 수집자료는 올리지 않습니다.
+팀원은 GitHub 저장소 설정에서 별도로 초대하세요. 코드 저장소에 개인정보를 적어둘 필요는 없습니다.
+
+## 개발 범위
+
+실제 비상상황의 안전 경로 판정, 시설 개방, 잔여 수용인원은 제공하지 않습니다.
+공공 API 연동·운영 배포·모든 화면의 접근성 검증은 다음 단계입니다.
+[구조와 AWS 확장 방향](docs/architecture.md) · [오픈소스와 출처](THIRD_PARTY.md)
+
+실행해 확인한 항목과 환경상 미확인 항목은 [검증 기록](docs/validation.md)에 구분했습니다.

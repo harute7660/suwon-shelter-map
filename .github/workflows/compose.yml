@@ -1,0 +1,22 @@
+name: Docker Compose integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: docker compose config --quiet
+      - run: docker compose up --build -d --wait --wait-timeout 180
+      - run: python scripts/smoke.py
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Remove this CI job's containers and test volumes
+        if: always()
+        run: docker compose down -v
