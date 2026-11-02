@@ -3,7 +3,7 @@
 확인일: 2026-11-02
 
 로컬 검사 환경: Windows, Node.js 24.15.0, Python 3.13.14.
-Codespaces/컨테이너 목표 환경은 Node.js 22, Python 3.12이며 아래의 실행 미검증 범위를 참고하세요.
+Codespaces 설정은 Node.js 22, Python 3.12이며 실제 원격 실행 결과는 아래에 구분했습니다.
 
 ## 확인한 항목
 
@@ -28,16 +28,26 @@ Codespaces/컨테이너 목표 환경은 Node.js 22, Python 3.12이며 아래의
   Linux에서 web/api/db 이미지 준비, healthy 상태 및 `scripts/smoke.py` 통과.
 - 브라우저에서 실제 지도 로딩과 2D/3D 전환을 다시 확인했습니다.
 
-## 아직 실행 검증하지 못한 항목
+## 실제 Codespaces에서 확인한 항목
+
+- `personal/harute7660` 브랜치의 `4492a64` 기준, 2코어 Codespace에서 확인했습니다.
+- 초기 환경 준비 후 편집기에 접속하고 Docker Compose의 web/api/db 세 서비스가 모두 healthy임을 확인했습니다.
+- `bash scripts/start.sh` 및 `python scripts/smoke.py` 실행: web → API → PostgreSQL 연결 PASS.
+- Private 포트 8080의 HTTPS 주소에서 OpenFreeMap 지도 타일, 지도 클릭에 따른 출발점 좌표와 직선거리 갱신, 2D/3D 전환을 확인했습니다.
+- 좁은 화면에서 지도가 처음부터 보이도록 배치를 수정하고 원격 화면에서 확인했습니다.
+- 첫 자동 시작이 끝나기 전에 수동 재시작하면 컨테이너 생성이 충돌하는 문제가 있어 시작 스크립트에 잠금을 추가했습니다. 잠금을 잡은 상태에서 재시작한 뒤 정상 실행 및 smoke PASS를 확인했습니다.
+- 첫 환경 준비에는 약 8분이 걸렸으며 일시적인 편집기 인증 초기화 오류도 표시되었습니다. 이 시간은 보장값이 아닙니다.
+- 공공데이터는 아직 없으므로 화면에 ‘실제 데이터 연결 전’을 표시합니다. 지도 실행 성공이 대피소 비교 기능 완성을 뜻하지는 않습니다.
+
+## 남아 있는 실행 제한과 미구현 항목
 
 - 이 PC의 Docker Desktop이 Inference manager 소켓 초기화 오류로 시작에 실패했습니다.
   프로젝트 컨테이너가 시작되기 전의 호스트 환경 오류입니다.
 - 이 PC의 Docker 실행 문제는 별도로 남아 있습니다. 위 통합 검증은 GitHub의 Linux 환경에서 수행했습니다.
-- Codespaces 실제 생성과 postCreate/postStart 전체 실행은 아직 검증하지 않았습니다.
 - 공공 API·TMAP 인증 및 실제 응답 연동은 구현 전입니다.
 
-브라우저 검증은 로컬 Vite와 FastAPI 프로세스로 수행했습니다. DB가 없는 이 실행에서는
-시설 데이터 오류 안내를 보여주며 실제 지도는 정상 표시됩니다.
+초기 로컬 브라우저 검증은 Vite와 FastAPI 프로세스로 수행했습니다. DB가 없는 로컬 실행에서는
+시설 데이터 오류 안내를 표시합니다. 위 Codespaces 검증에서는 DB 연결까지 확인했습니다.
 
 ## 남은 주의점
 
