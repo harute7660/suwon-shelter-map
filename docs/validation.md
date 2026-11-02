@@ -1,6 +1,6 @@
 # 기본 골격 확인 기록
 
-확인일: 2026-11-01
+확인일: 2026-11-02
 
 로컬 검사 환경: Windows, Node.js 24.15.0, Python 3.13.14.
 Codespaces/컨테이너 목표 환경은 Node.js 22, Python 3.12이며 아래의 실행 미검증 범위를 참고하세요.
@@ -19,14 +19,21 @@ Codespaces/컨테이너 목표 환경은 Node.js 22, Python 3.12이며 아래의
 - 브라우저에서 실제 OpenFreeMap 지도 표시, 기능 탭 전환, 3D 전환,
   지도 클릭에 따른 출발점 변경과 캠퍼스 기준 직선거리 갱신
 
+## GitHub에서 추가 확인한 항목
+
+- 비공개 저장소 `harute7660/suwon-shelter-map`의 main/develop 업로드 완료.
+- `7cf122c` 기준 develop의 Actions 5개 모두 성공: 프런트 빌드, 공간 계산,
+  Python 3.12 서버 테스트, API 형식 동기화, Docker Compose 통합 실행.
+- [Compose 실행 기록](https://github.com/harute7660/suwon-shelter-map/actions/runs/41390478879):
+  Linux에서 web/api/db 이미지 준비, healthy 상태 및 `scripts/smoke.py` 통과.
+- 브라우저에서 실제 지도 로딩과 2D/3D 전환을 다시 확인했습니다.
+
 ## 아직 실행 검증하지 못한 항목
 
 - 이 PC의 Docker Desktop이 Inference manager 소켓 초기화 오류로 시작에 실패했습니다.
   프로젝트 컨테이너가 시작되기 전의 호스트 환경 오류입니다.
-- 따라서 Linux 컨테이너 이미지 빌드, PostgreSQL 포함 Compose 전체 실행,
-  `scripts/smoke.py` 통합 검사는 이 PC에서 완료하지 못했습니다.
-- Codespaces 실제 생성과 postCreate/postStart 전체 실행은 원격 저장소에 올린 뒤 확인해야 합니다.
-- GitHub Actions는 설정 파일만 작성했습니다. 원격 저장소에서 아직 실행하지 않았습니다.
+- 이 PC의 Docker 실행 문제는 별도로 남아 있습니다. 위 통합 검증은 GitHub의 Linux 환경에서 수행했습니다.
+- Codespaces 실제 생성과 postCreate/postStart 전체 실행은 아직 검증하지 않았습니다.
 - 공공 API·TMAP 인증 및 실제 응답 연동은 구현 전입니다.
 
 브라우저 검증은 로컬 Vite와 FastAPI 프로세스로 수행했습니다. DB가 없는 이 실행에서는
