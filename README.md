@@ -41,6 +41,7 @@ Codespaces 실제 실행 검증 여부는 아래 검증 기록을 확인하세�
 
 | GitHub 계정 | 개인 작업 브랜치 | develop으로 PR |
 |---|---|---|
+| harute7660 | [personal/harute7660](https://github.com/harute7660/suwon-shelter-map/tree/personal/harute7660) | [PR 보내기](https://github.com/harute7660/suwon-shelter-map/compare/develop...personal%2Fharute7660?expand=1) |
 | Leeyewon2179 | [personal/leeyewon2179](https://github.com/harute7660/suwon-shelter-map/tree/personal/leeyewon2179) | [PR 보내기](https://github.com/harute7660/suwon-shelter-map/compare/develop...personal%2Fleeyewon2179?expand=1) |
 | SiRang2327 | [personal/sirang2327](https://github.com/harute7660/suwon-shelter-map/tree/personal/sirang2327) | [PR 보내기](https://github.com/harute7660/suwon-shelter-map/compare/develop...personal%2Fsirang2327?expand=1) |
 
