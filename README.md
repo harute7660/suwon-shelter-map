@@ -29,15 +29,23 @@ DB는 호스트에 포트를 공개하지 않습니다.
 ### Codespaces
 
 1. [팀 저장소](https://github.com/harute7660/suwon-shelter-map)에 접속합니다. 비공개 저장소이므로 팀원 초대를 먼저 수락하세요.
-2. 브랜치를 **develop**으로 바꾼 뒤 `Code → Codespaces → Create codespace on develop`을 선택합니다.
+2. 아래 표에서 **본인 작업 브랜치**를 열고 `Code → Codespaces → Create codespace on ...`을 선택합니다.
 3. 처음에는 Node/Python/Docker와 의존성을 설치한 뒤 web·api·db를 자동 실행합니다.
 4. `Ports` 탭에서 **8080**을 엽니다. 8000은 API 문서용이며 URL 뒤에 `/docs`를 붙입니다.
 5. 작업 후 Codespace를 **Stop**합니다. 삭제 전에 commit/push 여부를 확인하세요.
 
 자동 실행에 실패하면 터미널에서 `bash scripts/start.sh`를 다시 실행하고 로그를 확인하세요.
 포트는 팀 개발 중 **Private**를 유지하세요. 다른 팀원은 같은 저장소로 각자의 Codespace를 만듭니다.
-터미널에서 `git switch -c feature/기능명`으로 자기 작업 브랜치를 만든 뒤 개발하세요.
+이미 만든 개인 브랜치에서 개발하고, 변경사항을 push한 뒤 아래 **PR 보내기** 링크를 사용하세요.
 Codespaces 실제 실행 검증 여부는 아래 검증 기록을 확인하세요. AWS 배포는 별도 작업입니다.
+
+| GitHub 계정 | 개인 작업 브랜치 | develop으로 PR |
+|---|---|---|
+| Leeyewon2179 | [personal/leeyewon2179](https://github.com/harute7660/suwon-shelter-map/tree/personal/leeyewon2179) | [PR 보내기](https://github.com/harute7660/suwon-shelter-map/compare/develop...personal%2Fleeyewon2179?expand=1) |
+| SiRang2327 | [personal/sirang2327](https://github.com/harute7660/suwon-shelter-map/tree/personal/sirang2327) | [PR 보내기](https://github.com/harute7660/suwon-shelter-map/compare/develop...personal%2Fsirang2327?expand=1) |
+
+처음에는 develop과 내용이 같아 PR을 만들 수 없습니다. 작업을 commit/push하면 비교할 변경사항이 생깁니다.
+개인 브랜치 이름은 담당자를 구분하는 용도이며, 다른 팀원의 수정을 막는 권한 설정은 아닙니다.
 
 ## 지금 동작하는 것
 
@@ -63,7 +71,8 @@ GPS 권한은 ‘내 위치’를 눌렀을 때만 요청하며 현재 위치를
 | 주변 급수·의료시설 | `frontend/src/features/facilities/` | `backend/app/features/facilities.py` |
 | 공통 지도·대피소 | `frontend/src/map/` | `backend/app/features/shelters.py` |
 
-`main → develop → feature/기능명`으로 분기하고, 기능 PR은 develop에 모읍니다.
+현재는 `develop → personal/계정명`으로 나눠 작업하고, 개인 브랜치의 PR은 develop에 모읍니다.
+기능별 단기 브랜치가 필요하면 develop에서 `feature/기능명`을 추가로 만들 수 있습니다.
 공통 지도와 API 형식 수정은 다른 담당자와 먼저 맞추세요.
 [상세 협업 방법](docs/team-workflow.md) · [데이터 연결](docs/data-integration.md)
 
