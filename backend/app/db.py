@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import psycopg
 from fastapi import HTTPException
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 
 @contextmanager
@@ -36,3 +37,14 @@ def get_snapshot(kind: str):
             "SELECT items, source_url, fetched_at FROM dataset_snapshots WHERE kind = %s",
             (kind,),
         ).fetchone()
+
+
+def save_snapshot(kind, items, source_url, fetched_at):
+    with connection() as conn:
+        conn.execute(
+            """INSERT INTO dataset_snapshots (kind, items, source_url, fetched_at)
+               VALUES (%s, %s, %s, %s) ON CONFLICT (kind) DO UPDATE SET
+               items=EXCLUDED.items, source_url=EXCLUDED.source_url,
+               fetched_at=EXCLUDED.fetched_at""",
+            (kind, Jsonb(items), source_url, fetched_at),
+        )

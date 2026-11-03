@@ -5,20 +5,22 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { FeatureCollection } from 'geojson';
 import { toLngLat } from '../shared/geo';
 import type { Facility, Incident, Point, Shelter, WalkingRoute } from '../shared/types';
+import { shelterFeatures } from './shelterFeatures';
 
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 maplibregl.setWorkerUrl(workerUrl);
 const COLORS = ['#0b786b', '#4168c3', '#9b4a9c'];
+const COUNTRY_BOUNDS: maplibregl.LngLatBoundsLike = [[124.5, 33], [131.9, 38.7]];
 type Props = {
   origin: Point; focusPoint: Point | null; onOriginChange: (point: Point) => void;
   shelters: Shelter[]; routes: WalkingRoute[]; incidents: Incident[]; facilities: Facility[];
+  candidateIds: string[];
 };
 
 function drawData(map: maplibregl.Map, props: Props) {
   const points: FeatureCollection = {
     type: 'FeatureCollection',
     features: [
-      ...props.shelters.map((s, i) => ({ ...s, color: COLORS[i % COLORS.length] })),
       ...props.incidents.map(i => ({ ...i, name: i.title, color: '#d48125' })),
       ...props.facilities.map(f => ({ ...f, color: f.kind === 'water' ? '#2489b0' : '#bf5367' })),
     ].map(item => ({ type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(item.location) }, properties: { name: item.name, color: item.color } })),
@@ -32,15 +34,17 @@ function drawData(map: maplibregl.Map, props: Props) {
   };
   (map.getSource('facilities') as GeoJSONSource | undefined)?.setData(points);
   (map.getSource('routes') as GeoJSONSource | undefined)?.setData(paths);
+  (map.getSource('shelters') as GeoJSONSource | undefined)?.setData(shelterFeatures(props.shelters, props.candidateIds));
 }
 
 export function MapView(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
+  const popupRef = useRef<maplibregl.Popup | null>(null);
   const latest = useRef(props);
   latest.current = props;
-  const [mapState, setMapState] = useState('수원 지도를 불러오는 중…');
+  const [mapState, setMapState] = useState('지도를 불러오는 중…');
   const [threeD, setThreeD] = useState(false);
 
   useEffect(() => {
@@ -50,7 +54,7 @@ export function MapView(props: Props) {
       map = new maplibregl.Map({
         container: container.current,
         style: 'https://tiles.openfreemap.org/styles/positron',
-        center: toLngLat(latest.current.origin), zoom: 14.5, maxZoom: 19,
+        bounds: COUNTRY_BOUNDS, fitBoundsOptions: { padding: 30 }, maxZoom: 19,
         attributionControl: { compact: true },
       });
     } catch {
@@ -70,6 +74,10 @@ export function MapView(props: Props) {
       setMapState('');
       map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addSource('facilities', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addSource('shelters', {
+        type: 'geojson', data: shelterFeatures(latest.current.shelters, latest.current.candidateIds),
+        cluster: true, clusterRadius: 45, clusterMaxZoom: 14,
+      });
       const label = map.getStyle().layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
       if (map.getSource('openmaptiles')) map.addLayer({
         id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building',
@@ -83,10 +91,53 @@ export function MapView(props: Props) {
         },
       }, label?.id);
       map.addLayer({ id: 'walking-paths', type: 'line', source: 'routes', paint: { 'line-color': ['get', 'color'], 'line-width': 5, 'line-opacity': 0.85 } });
+      map.addLayer({
+        id: 'shelter-clusters', type: 'circle', source: 'shelters', filter: ['has', 'point_count'],
+        paint: { 'circle-color': '#1d5c46', 'circle-radius': ['step', ['get', 'point_count'], 20, 100, 25, 1000, 31], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' },
+      });
+      map.addLayer({
+        id: 'shelter-counts', type: 'symbol', source: 'shelters', filter: ['has', 'point_count'],
+        layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Regular'] },
+        paint: { 'text-color': '#fff' },
+      });
+      map.addLayer({
+        id: 'shelter-points', type: 'circle', source: 'shelters', filter: ['!', ['has', 'point_count']],
+        paint: { 'circle-radius': ['case', ['get', 'candidate'], 9, 7], 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' },
+      });
       map.addLayer({ id: 'facility-points', type: 'circle', source: 'facilities', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
+      for (const layer of ['shelter-clusters', 'shelter-points']) {
+        map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; });
+      }
       drawData(map, latest.current);
     });
     map.on('click', event => {
+      if (map.getLayer('shelter-clusters')) {
+        const cluster = map.queryRenderedFeatures(event.point, { layers: ['shelter-clusters'] })[0];
+        if (cluster && cluster.geometry.type === 'Point') {
+          const center = cluster.geometry.coordinates as [number, number];
+          (map.getSource('shelters') as GeoJSONSource).getClusterExpansionZoom(Number(cluster.properties.cluster_id)).then(zoom => {
+            if (mapRef.current === map) map.easeTo({ center, zoom });
+          }).catch(() => setMapState('대피소 묶음을 확대하지 못했습니다. 지도를 직접 확대해 주세요.'));
+          return;
+        }
+        const shelter = map.queryRenderedFeatures(event.point, { layers: ['shelter-points'] })[0];
+        if (shelter && shelter.geometry.type === 'Point') {
+          const content = document.createElement('div');
+          content.className = 'shelter-popup';
+          const title = document.createElement('strong');
+          title.textContent = String(shelter.properties.name ?? '대피소');
+          const address = document.createElement('p');
+          address.textContent = String(shelter.properties.address ?? '주소 미제공');
+          const note = document.createElement('small');
+          note.textContent = '등록된 대피시설 정보이며 현재 개방 여부는 확인이 필요합니다.';
+          content.append(title, address, note);
+          popupRef.current?.remove();
+          popupRef.current = new maplibregl.Popup({ maxWidth: '290px' })
+            .setLngLat(shelter.geometry.coordinates as [number, number]).setDOMContent(content).addTo(map);
+          return;
+        }
+      }
       if (map.getLayer('facility-points')) {
         const feature = map.queryRenderedFeatures(event.point, { layers: ['facility-points'] })[0];
         if (feature) {
@@ -100,13 +151,14 @@ export function MapView(props: Props) {
     return () => {
       window.clearTimeout(timeout);
       markerRef.current?.remove();
+      popupRef.current?.remove();
       map.remove();
       mapRef.current = null;
     };
   }, []);
 
   useEffect(() => { markerRef.current?.setLngLat(toLngLat(props.origin)); }, [props.origin]);
-  useEffect(() => { if (mapRef.current) drawData(mapRef.current, props); }, [props.shelters, props.routes, props.incidents, props.facilities]);
+  useEffect(() => { if (mapRef.current) drawData(mapRef.current, props); }, [props.shelters, props.candidateIds, props.routes, props.incidents, props.facilities]);
   useEffect(() => {
     if (props.focusPoint) mapRef.current?.flyTo({ center: toLngLat(props.focusPoint), zoom: 15, duration: 700 });
   }, [props.focusPoint]);
@@ -121,10 +173,10 @@ export function MapView(props: Props) {
   }
 
   return <div className="map-wrap">
-    <div ref={container} className="map-canvas" aria-label="수원 지도. 지도를 클릭하면 출발 위치를 선택합니다." />
-    <div className="map-label"><span className="live-dot" /> SUWON <span>수원시</span></div>
+    <div ref={container} className="map-canvas" aria-label="전국 대피소 지도. 대피소를 누르면 이름과 주소를 확인합니다." />
+    <div className="map-label"><span className="live-dot" /> 전국 대피소 <span>{props.shelters.length.toLocaleString('ko-KR')}곳 표시</span></div>
     <button className="dimension-button" onClick={toggle3D} aria-pressed={threeD}>{threeD ? '2D 보기' : '3D 보기'}</button>
     {mapState && <div className="map-notice" role="status">{mapState}</div>}
-    <div className="map-help">지도를 눌러 출발 위치를 선택하세요{threeD && <small>건물 높이는 지도 표현값이며 실제 높이와 다를 수 있습니다.</small>}</div>
+    <div className="map-help">대피소를 누르면 이름·주소, 빈 곳을 누르면 출발 위치 선택{threeD && <small>건물 높이는 지도 표현값이며 실제 높이와 다를 수 있습니다.</small>}</div>
   </div>;
 }

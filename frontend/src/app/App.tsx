@@ -23,6 +23,7 @@ export function App() {
   const incidents = useDataset<Incident>('/incidents');
   const facilities = useDataset<Facility>('/facilities');
   const candidates = useMemo(() => selectCandidates(origin, shelters.data?.items ?? []), [origin, shelters.data]);
+  const candidateIds = useMemo(() => candidates.map(s => s.id), [candidates]);
   const nearbyIncidents = useMemo(() => selectNearbyIncidents(incidents.data?.items ?? [], routes), [incidents.data, routes]);
   const nearbyFacilities = useMemo(() => {
     const selected = candidates.flatMap(s => selectNearbyFacilities(s.location, facilities.data?.items ?? []));
@@ -66,7 +67,7 @@ export function App() {
 
   return <div className="app-shell">
     <header className="app-header">
-      <a className="brand" href="/" aria-label="수원 대피소 비교 지도 홈"><span className="brand-icon">S</span><span>수원 대피소<span className="brand-sub">비교 지도</span></span></a>
+      <a className="brand" href="/" aria-label="대피소 비교 지도 홈"><span className="brand-icon">S</span><span>대피소<span className="brand-sub">비교 지도</span></span></a>
       <span className="header-caption">어디로 갈지, 함께 비교하다</span>
       <span className="version-badge">개발 시작 버전</span>
     </header>
@@ -85,8 +86,8 @@ export function App() {
         <div className="sidebar-footer">지도 클릭으로 출발 위치를 바꿀 수 있습니다.<br />현재 위치는 서버에 자동 저장하지 않습니다.</div>
       </aside>
       <div className="map-column">
-        <MapView origin={origin} focusPoint={focusPoint} onOriginChange={chooseOrigin} shelters={candidates} routes={routes} incidents={nearbyIncidents} facilities={tab === 2 ? nearbyFacilities : []} />
-        <div className="map-bottom"><span>경기대 기준 직선 <strong>{(distanceMeters(CAMPUS, origin) / 1000).toFixed(2)} km</strong></span><span>실제 지도 · 공공데이터 연동 개발 예정</span></div>
+        <MapView origin={origin} focusPoint={focusPoint} onOriginChange={chooseOrigin} shelters={shelters.data?.items ?? []} candidateIds={candidateIds} routes={routes} incidents={nearbyIncidents} facilities={tab === 2 ? nearbyFacilities : []} />
+        <div className="map-bottom"><span>경기대 기준 직선 <strong>{(distanceMeters(CAMPUS, origin) / 1000).toFixed(2)} km</strong></span><span>{shelters.data?.meta.status === 'ready' ? `대피소 ${shelters.data.items.length.toLocaleString('ko-KR')}곳 · 수집 ${shelters.data.meta.fetched_at ? new Date(shelters.data.meta.fetched_at).toLocaleDateString('ko-KR') : '시각 미상'}` : '대피소 데이터 수집 전'}</span></div>
       </div>
     </main>
     <footer className="app-footer">평상시 사전 비교를 위한 개발 프로젝트입니다. 실제 비상시에는 공식 대피 안내를 따라 주세요.</footer>
