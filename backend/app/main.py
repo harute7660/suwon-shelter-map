@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app import db
-from app.features import facilities, incidents, routes, shelters
+from app.features import facilities, incidents, places, routes, shelters
 
 
 @asynccontextmanager
@@ -15,7 +15,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="수원 대피소 비교 API", version="0.1.0", lifespan=lifespan)
-for router in (shelters.router, routes.router, incidents.router, facilities.router):
+for router in (shelters.router, routes.router, incidents.router, facilities.router, places.router):
     app.include_router(router, prefix="/api")
 
 

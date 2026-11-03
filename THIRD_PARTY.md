@@ -9,6 +9,7 @@
 | PostgreSQL | 데이터 스냅샷 영속 저장 | https://www.postgresql.org/about/licence/ |
 | OpenFreeMap | 배경 지도 타일·스타일 | https://openfreemap.org/quick_start/ |
 | OpenStreetMap 기여자 | 지도 원천 데이터 | https://www.openstreetmap.org/copyright |
+| Photon | 건물·장소·도로명 검색 API | https://github.com/komoot/photon / Apache-2.0 |
 
 MapLibre의 지도 저작자 표시를 유지합니다. OpenFreeMap은 지도 공급 서비스이며
 대피소, 통제정보, 도보시간을 제공하는 API가 아닙니다.
@@ -20,7 +21,12 @@ MapLibre의 지도 저작자 표시를 유지합니다. OpenFreeMap은 지도 �
 대피소 원천: [행정안전부 민방위대피시설 조회서비스](https://www.data.go.kr/data/15155067/openapi.do).
 2026-11-03 공식 페이지에서 무료·이용허락범위 제한 없음·일간 갱신을 확인했습니다.
 공식 안내상 2일 전 기준 자료이며 현재 개방·잔여 수용인원을 보장하지 않습니다.
-지도에 표시할 자료는 서버에서 수집하며 출처와 수집 시각을 화면에 표시합니다.
+지도에 표시할 자료는 서버에서 수집하며 출처를 화면에 표시합니다. 수집 시각은 API 메타데이터로 제공합니다.
+
+장소 검색은 Photon 공개 데모(`photon.komoot.io`)에 사용자가 제출한 검색어와 공개 지역 범위를 전송합니다.
+현재 위치 좌표를 Photon에 보내거나 역지오코딩하지 않습니다. 지도 타일은 화면에 보이는 지역을 요청합니다.
+검색 버튼 제출 방식, 서버 캐시·호출 간격 제한을 적용합니다. 공개 데모는 가용성을 보장하지 않으며
+운영 트래픽이 커지면 공급자 약관 검토와 별도 검색 서버가 필요합니다.
 
 환경 참고: https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/adding-a-dev-container-configuration/introduction-to-dev-containers
 

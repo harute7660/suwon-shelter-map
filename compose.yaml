@@ -33,6 +33,7 @@ services:
       TMAP_API_KEY: ${TMAP_API_KEY:-}
       UTIC_API_KEY: ${UTIC_API_KEY:-}
       NMC_API_KEY: ${NMC_API_KEY:-}
+      PLACE_SEARCH_URL: ${PLACE_SEARCH_URL-https://photon.komoot.io/api/}
     volumes:
       - ./backend:/app
     depends_on:

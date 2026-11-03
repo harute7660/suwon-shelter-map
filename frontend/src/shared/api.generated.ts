@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/places/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Places */
+        post: operations["search_places_api_places_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/live": {
         parameters: {
             query?: never;
@@ -176,6 +193,46 @@ export interface components {
             fetched_at?: string | null;
             /** Message */
             message: string;
+        };
+        /** Place */
+        Place: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Address */
+            address: string;
+            location: components["schemas"]["Point"];
+            /** Kind */
+            kind: string;
+        };
+        /** PlaceResults */
+        PlaceResults: {
+            /** Items */
+            items: components["schemas"]["Place"][];
+            /**
+             * Attribution
+             * @default © OpenStreetMap contributors
+             */
+            attribution: string;
+            /**
+             * Attribution Url
+             * @default https://www.openstreetmap.org/copyright
+             */
+            attribution_url: string;
+        };
+        /** PlaceSearch */
+        PlaceSearch: {
+            /** Query */
+            query: string;
+            /** West */
+            west: number;
+            /** South */
+            south: number;
+            /** East */
+            east: number;
+            /** North */
+            north: number;
         };
         /** Point */
         Point: {
@@ -324,6 +381,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dataset_Facility_"];
+                };
+            };
+        };
+    };
+    search_places_api_places_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceSearch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
