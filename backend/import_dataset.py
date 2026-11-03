@@ -4,7 +4,6 @@ import json
 import sys
 from datetime import datetime
 
-from psycopg.types.json import Jsonb
 from pydantic import TypeAdapter
 
 from app import db
@@ -35,14 +34,7 @@ def main():
         parser.error("수집 시각에는 +09:00 또는 Z 등 시간대를 넣으세요.")
     items = validate_items(args.kind, json.load(sys.stdin))
     db.initialize()
-    with db.connection() as conn:
-        conn.execute(
-            """INSERT INTO dataset_snapshots (kind, items, source_url, fetched_at)
-               VALUES (%s, %s, %s, %s) ON CONFLICT (kind) DO UPDATE SET
-               items=EXCLUDED.items, source_url=EXCLUDED.source_url,
-               fetched_at=EXCLUDED.fetched_at""",
-            (args.kind, Jsonb(items), args.source_url, timestamp),
-        )
+    db.save_snapshot(args.kind, items, args.source_url, timestamp)
     print(f"{args.kind}: {len(items)}건 저장 완료")
 
 

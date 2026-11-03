@@ -2,8 +2,33 @@
 
 여러 대피소의 **도보 시간, 경로 주변 도로 통제, 급수·의료시설**을 한 화면에서 비교하는 팀 프로젝트입니다.
 
-현재 제공하는 것은 **팀 개발 시작용 골격**입니다. 실제 수원 지도는 바로 열리며,
-대피소·TMAP·UTIC·급수·의료기관 API 연동은 다음 작업입니다. 가짜 시설이나 예상시간을 표시하지 않습니다.
+현재는 **전국 대피소 표시 기능을 구현했습니다.** 인증키로 공식 자료를 수집해 DB에 넣으면
+전국 대피소를 지도에 표시하고 클릭 시 이름·주소를 보여줍니다. 2026-11-03 실제 API에서
+18,845건을 수집하고 표시 조건을 만족하는 17,233건을 PostgreSQL에 저장했습니다.
+로컬 Docker에서 웹·API·DB 연결, 전국 묶음 표시·확대와 개별 대피소 이름·주소 팝업을 확인했습니다.
+TMAP·UTIC·급수·의료기관 연동은 다음 작업입니다.
+가짜 시설이나 예상시간을 표시하지 않습니다.
+
+### 전국 대피소 수집
+
+1. [행정안전부 민방위대피시설 조회서비스](https://www.data.go.kr/data/15155067/openapi.do)에 활용신청합니다.
+2. `.env.example`을 `.env`로 복사하고 **일반 인증키(Decoding)**를 `DATA_GO_KR_SERVICE_KEY`에 넣습니다.
+   Codespaces에서는 같은 이름의 Codespaces secret으로 설정할 수도 있습니다. 키를 코드나 PR에 넣지 마세요.
+   Windows 메모장을 사용하면 `.env.txt`로 저장되지 않았는지 파일 확장명을 확인하세요.
+3. 아래 명령으로 실행하고 전국 자료를 수집합니다. 수집 완료 후 브라우저를 새로고침하세요.
+
+```bash
+docker compose up --build -d --wait --wait-timeout 180
+docker compose exec -T api python sync_shelters.py
+```
+
+인증키를 변경한 뒤에는 `docker compose up -d api`로 컨테이너 환경을 반영하세요.
+100건씩 전체 페이지를 받아 검증한 뒤 DB 스냅샷을 한 번에 교체합니다.
+수집 중 오류가 나면 기존 자료를 유지합니다. 자동 주기 수집은 아직 없으며 갱신할 때 같은 명령을 실행합니다.
+API 원천은 일간 갱신·2일 전 기준입니다. 앱의 수집 시각은 원천의 갱신 시각과 다릅니다.
+운영상태가 ‘사용중’이고 해제일자가 없으며 이름·주소·정상 위경도가 있는 시설만 표시합니다.
+제외 건수와 사유는 수집 결과에 출력됩니다. 등록 상태는 현재 개방 여부를 뜻하지 않습니다.
+자세한 필드 대응과 확인 범위는 [데이터 연결](docs/data-integration.md)을 참고하세요.
 
 ## 바로 실행
 
@@ -25,23 +50,37 @@ docker compose up --build -d --wait --wait-timeout 180
 DB 비밀번호 기본값과 개발 서버를 쓰는 **개발 전용 구성**으로, 그대로 인터넷에 배포하지 마세요.
 8080/8000이 사용 중이면 `.env.example`을 `.env`로 복사해 WEB_PORT/API_PORT를 바꾸세요.
 DB는 호스트에 포트를 공개하지 않습니다.
+Windows에서 Docker 자체가 시작되지 않았던 문제의 복구 과정은 [Docker 복구 기록](docs/windows-docker.md)에 남겼습니다.
 
 ### Codespaces
 
 1. [팀 저장소](https://github.com/harute7660/suwon-shelter-map)에 접속합니다. 비공개 저장소이므로 팀원 초대를 먼저 수락하세요.
-2. 브랜치를 **develop**으로 바꾼 뒤 `Code → Codespaces → Create codespace on develop`을 선택합니다.
+2. 아래 표에서 **본인 작업 브랜치**를 열고 `Code → Codespaces → Create codespace on ...`을 선택합니다.
 3. 처음에는 Node/Python/Docker와 의존성을 설치한 뒤 web·api·db를 자동 실행합니다.
 4. `Ports` 탭에서 **8080**을 엽니다. 8000은 API 문서용이며 URL 뒤에 `/docs`를 붙입니다.
 5. 작업 후 Codespace를 **Stop**합니다. 삭제 전에 commit/push 여부를 확인하세요.
 
-자동 실행에 실패하면 터미널에서 `bash scripts/start.sh`를 다시 실행하고 로그를 확인하세요.
+첫 생성은 이미지 다운로드와 빌드 때문에 몇 분 걸릴 수 있으며, 편집기가 먼저 열려도 서버는 준비 중일 수 있습니다.
+터미널에서 `docker compose ps`로 세 서비스가 healthy인지 확인하세요.
+자동 실행에 실패하면 `bash scripts/start.sh`를 다시 실행하고 로그를 확인하세요. 다른 시작 작업이 진행 중이면 완료를 기다립니다.
 포트는 팀 개발 중 **Private**를 유지하세요. 다른 팀원은 같은 저장소로 각자의 Codespace를 만듭니다.
-터미널에서 `git switch -c feature/기능명`으로 자기 작업 브랜치를 만든 뒤 개발하세요.
-Codespaces 실제 실행 검증 여부는 아래 검증 기록을 확인하세요. AWS 배포는 별도 작업입니다.
+이미 만든 개인 브랜치에서 개발하고, 변경사항을 push한 뒤 아래 **PR 보내기** 링크를 사용하세요.
+Codespaces에서 지도 표시와 web/API/DB 연결을 확인했습니다. 자세한 범위는 아래 검증 기록을 확인하세요. AWS 배포는 별도 작업입니다.
+
+| GitHub 계정 | 개인 작업 브랜치 | develop으로 PR |
+|---|---|---|
+| harute7660 | [personal/harute7660](https://github.com/harute7660/suwon-shelter-map/tree/personal/harute7660) | [PR 보내기](https://github.com/harute7660/suwon-shelter-map/compare/develop...personal%2Fharute7660?expand=1) |
+| Leeyewon2179 | [personal/leeyewon2179](https://github.com/harute7660/suwon-shelter-map/tree/personal/leeyewon2179) | [PR 보내기](https://github.com/harute7660/suwon-shelter-map/compare/develop...personal%2Fleeyewon2179?expand=1) |
+| SiRang2327 | [personal/sirang2327](https://github.com/harute7660/suwon-shelter-map/tree/personal/sirang2327) | [PR 보내기](https://github.com/harute7660/suwon-shelter-map/compare/develop...personal%2Fsirang2327?expand=1) |
+
+처음에는 develop과 내용이 같아 PR을 만들 수 없습니다. 작업을 commit/push하면 비교할 변경사항이 생깁니다.
+개인 브랜치 이름은 담당자를 구분하는 용도이며, 다른 팀원의 수정을 막는 권한 설정은 아닙니다.
 
 ## 지금 동작하는 것
 
-- OpenFreeMap + MapLibre 실제 수원 지도, 지도 클릭으로 출발점 선택, 현재 위치 요청, 2D/3D 전환
+- OpenFreeMap + MapLibre 전국 지도, 대피소 묶음 표시·확대, 클릭 시 이름·주소 팝업
+- 지도의 빈 곳을 눌러 출발점 선택, 현재 위치 요청, 2D/3D 전환
+- 행정안전부 전국 민방위 대피시설 수집·검증·DB 저장 및 출처·수집 시각 표시
 - Turf.js로 캠퍼스와 선택 지점의 직선거리 계산
 - 도보·통제·시설 기능별 패널 및 데이터 연결 지점
 - PostgreSQL 연결 상태 확인, 정규화한 실제 데이터의 저장·조회 경로
@@ -63,7 +102,8 @@ GPS 권한은 ‘내 위치’를 눌렀을 때만 요청하며 현재 위치를
 | 주변 급수·의료시설 | `frontend/src/features/facilities/` | `backend/app/features/facilities.py` |
 | 공통 지도·대피소 | `frontend/src/map/` | `backend/app/features/shelters.py` |
 
-`main → develop → feature/기능명`으로 분기하고, 기능 PR은 develop에 모읍니다.
+현재는 `develop → personal/계정명`으로 나눠 작업하고, 개인 브랜치의 PR은 develop에 모읍니다.
+기능별 단기 브랜치가 필요하면 develop에서 `feature/기능명`을 추가로 만들 수 있습니다.
 공통 지도와 API 형식 수정은 다른 담당자와 먼저 맞추세요.
 [상세 협업 방법](docs/team-workflow.md) · [데이터 연결](docs/data-integration.md)
 
@@ -115,7 +155,7 @@ git switch -c feature/기능명
 ## 개발 범위
 
 실제 비상상황의 안전 경로 판정, 시설 개방, 잔여 수용인원은 제공하지 않습니다.
-공공 API 연동·운영 배포·모든 화면의 접근성 검증은 다음 단계입니다.
+도보·통제·주변 시설 API 연동, 운영 배포, 모든 화면의 접근성 검증은 다음 단계입니다.
 [구조와 AWS 확장 방향](docs/architecture.md) · [오픈소스와 출처](THIRD_PARTY.md)
 
 실행해 확인한 항목과 환경상 미확인 항목은 [검증 기록](docs/validation.md)에 구분했습니다.

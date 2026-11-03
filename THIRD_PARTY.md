@@ -17,6 +17,11 @@ MapLibre의 지도 저작자 표시를 유지합니다. OpenFreeMap은 지도 �
 프로젝트 자체의 공개 라이선스는 아직 선택하지 않았습니다. 팀 합의 후 LICENSE를 추가하세요.
 외부 API 자료의 재배포 조건은 코드의 오픈소스 라이선스와 별개입니다.
 
+대피소 원천: [행정안전부 민방위대피시설 조회서비스](https://www.data.go.kr/data/15155067/openapi.do).
+2026-11-03 공식 페이지에서 무료·이용허락범위 제한 없음·일간 갱신을 확인했습니다.
+공식 안내상 2일 전 기준 자료이며 현재 개방·잔여 수용인원을 보장하지 않습니다.
+지도에 표시할 자료는 서버에서 수집하며 출처와 수집 시각을 화면에 표시합니다.
+
 환경 참고: https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/adding-a-dev-container-configuration/introduction-to-dev-containers
 
 개발 서버 설정: https://vite.dev/config/server-options
