@@ -11,6 +11,8 @@ export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 maplibregl.setWorkerUrl(workerUrl);
 const COLORS = ['#0b786b', '#4168c3', '#9b4a9c'];
 const COUNTRY_BOUNDS: maplibregl.LngLatBoundsLike = [[124.5, 33], [131.9, 38.7]];
+// Keep Shanghai near the southwest edge and leave a small margin east of Dokdo.
+const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 type Props = {
   origin: Point; focusPoint: Point | null; onOriginChange: (point: Point) => void;
   shelters: Shelter[]; routes: WalkingRoute[]; incidents: Incident[]; facilities: Facility[];
@@ -54,7 +56,8 @@ export function MapView(props: Props) {
       map = new maplibregl.Map({
         container: container.current,
         style: 'https://tiles.openfreemap.org/styles/positron',
-        bounds: COUNTRY_BOUNDS, fitBoundsOptions: { padding: 30 }, maxZoom: 19,
+        bounds: COUNTRY_BOUNDS, fitBoundsOptions: { padding: 30 },
+        maxBounds: MAP_BOUNDS, minZoom: 4, maxZoom: 19, renderWorldCopies: false,
         attributionControl: { compact: true },
       });
     } catch {
