@@ -3,3 +3,17 @@
 @media(max-width:800px){.app-header{padding:0 17px;height:64px;min-height:64px}.header-caption{display:none}.brand{font-size:16px}.brand-icon{width:32px;height:35px;font-size:19px}.main-layout{flex-direction:column;overflow:auto}.map-column{order:-1}.sidebar{width:100%;overflow:visible;border-right:0}.map-column{flex:none;height:48dvh;min-height:310px}.map-bottom{flex-wrap:wrap;font-size:9px}.intro{padding-top:22px}.intro h1{font-size:24px}.map-help{font-size:10px;max-width:85%;white-space:normal;width:max-content}.app-footer{font-size:9px}.version-badge{font-size:9px}.sidebar-footer{margin-bottom:18px}}
 
 .shelter-popup strong{display:block;font-size:14px;margin-bottom:8px;color:#19382f}.shelter-popup p{font-size:12px;line-height:1.7;margin:0 0 8px;overflow-wrap:anywhere}.shelter-popup small{font-size:10px;line-height:1.6;color:#6e7d74;display:block}.data-state a{color:#366c53}.data-state p{margin:6px 0}
+
+.region-overview{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.map-wrap:has(.region-overview){min-height:500px}
+.region-connectors{position:absolute;width:100%;height:100%;overflow:visible}
+.region-connectors line{stroke:#466b5e;stroke-width:1;opacity:.55}
+.region-connectors circle{fill:#1d5c46;stroke:#fff;stroke-width:1.5}
+.region-card{position:absolute;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #a7bdb0;border-radius:9px;background:#fffffff5;box-shadow:0 2px 7px #173e3420;color:#19382f;padding:4px 6px;line-height:1.25}
+.region-card:hover,.region-card:focus-visible{background:#eff8f0;border-color:#1d5c46;box-shadow:0 3px 12px #173e3438;z-index:1}
+.region-name{font-size:11px;font-weight:700;white-space:nowrap;letter-spacing:-.3px}
+.region-count{font-size:15px;font-weight:800;color:#1d5c46;font-variant-numeric:tabular-nums}
+.region-count small{font-size:10px;font-weight:500;margin-left:4px;color:#687f70}
+.region-list{inset:76px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));align-content:start;gap:8px;overflow:auto;pointer-events:auto}
+.region-list .region-card{position:static;min-height:44px}
+@media(max-width:800px){.map-column:has(.region-overview){height:78dvh;min-height:680px}.region-name{font-size:10px}.region-count{font-size:14px}}

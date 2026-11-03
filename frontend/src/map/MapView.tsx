@@ -6,6 +6,8 @@ import type { FeatureCollection } from 'geojson';
 import { toLngLat } from '../shared/geo';
 import type { Facility, Incident, Point, Shelter, WalkingRoute } from '../shared/types';
 import { shelterFeatures } from './shelterFeatures';
+import { RegionOverview } from './RegionOverview';
+import { REGION_DETAIL_ZOOM } from './shelterRegions';
 
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 maplibregl.setWorkerUrl(workerUrl);
@@ -48,6 +50,8 @@ export function MapView(props: Props) {
   latest.current = props;
   const [mapState, setMapState] = useState('지도를 불러오는 중…');
   const [threeD, setThreeD] = useState(false);
+  const [mapInstance, setMapInstance] = useState<maplibregl.Map | null>(null);
+  const [overview, setOverview] = useState(true);
 
   useEffect(() => {
     if (!container.current) return;
@@ -65,6 +69,10 @@ export function MapView(props: Props) {
       return;
     }
     mapRef.current = map;
+    setMapInstance(map);
+    const updateOverview = () => setOverview(map.getZoom() < REGION_DETAIL_ZOOM);
+    updateOverview();
+    map.on('zoom', updateOverview);
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
     const element = document.createElement('div');
@@ -95,16 +103,16 @@ export function MapView(props: Props) {
       }, label?.id);
       map.addLayer({ id: 'walking-paths', type: 'line', source: 'routes', paint: { 'line-color': ['get', 'color'], 'line-width': 5, 'line-opacity': 0.85 } });
       map.addLayer({
-        id: 'shelter-clusters', type: 'circle', source: 'shelters', filter: ['has', 'point_count'],
+        id: 'shelter-clusters', type: 'circle', source: 'shelters', minzoom: REGION_DETAIL_ZOOM, filter: ['has', 'point_count'],
         paint: { 'circle-color': '#1d5c46', 'circle-radius': ['step', ['get', 'point_count'], 20, 100, 25, 1000, 31], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' },
       });
       map.addLayer({
-        id: 'shelter-counts', type: 'symbol', source: 'shelters', filter: ['has', 'point_count'],
+        id: 'shelter-counts', type: 'symbol', source: 'shelters', minzoom: REGION_DETAIL_ZOOM, filter: ['has', 'point_count'],
         layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Regular'] },
         paint: { 'text-color': '#fff' },
       });
       map.addLayer({
-        id: 'shelter-points', type: 'circle', source: 'shelters', filter: ['!', ['has', 'point_count']],
+        id: 'shelter-points', type: 'circle', source: 'shelters', minzoom: REGION_DETAIL_ZOOM, filter: ['!', ['has', 'point_count']],
         paint: { 'circle-radius': ['case', ['get', 'candidate'], 9, 7], 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' },
       });
       map.addLayer({ id: 'facility-points', type: 'circle', source: 'facilities', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
@@ -177,9 +185,10 @@ export function MapView(props: Props) {
 
   return <div className="map-wrap">
     <div ref={container} className="map-canvas" aria-label="전국 대피소 지도. 대피소를 누르면 이름과 주소를 확인합니다." />
-    <div className="map-label"><span className="live-dot" /> 전국 대피소 <span>{props.shelters.length.toLocaleString('ko-KR')}곳 표시</span></div>
+    {overview && mapInstance && props.shelters.length > 0 && <RegionOverview map={mapInstance} shelters={props.shelters} />}
+    <div className="map-label"><span className="live-dot" /> {overview ? '시·도별 대피소' : '전국 대피소'} <span>{props.shelters.length.toLocaleString('ko-KR')}곳 표시</span></div>
     <button className="dimension-button" onClick={toggle3D} aria-pressed={threeD}>{threeD ? '2D 보기' : '3D 보기'}</button>
     {mapState && <div className="map-notice" role="status">{mapState}</div>}
-    <div className="map-help">대피소를 누르면 이름·주소, 빈 곳을 누르면 출발 위치 선택{threeD && <small>건물 높이는 지도 표현값이며 실제 높이와 다를 수 있습니다.</small>}</div>
+    <div className="map-help">{overview ? '시·도 이름을 누르면 해당 지역을 확대합니다' : '대피소를 누르면 이름·주소, 빈 곳을 누르면 출발 위치 선택'}{threeD && <small>건물 높이는 지도 표현값이며 실제 높이와 다를 수 있습니다.</small>}</div>
   </div>;
 }
