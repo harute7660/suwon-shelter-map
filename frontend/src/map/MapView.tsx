@@ -97,7 +97,7 @@ export function MapView(props: Props) {
       });
       map.addLayer({
         id: 'shelter-counts', type: 'symbol', source: 'shelters', filter: ['has', 'point_count'],
-        layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12 },
+        layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Regular'] },
         paint: { 'text-color': '#fff' },
       });
       map.addLayer({
