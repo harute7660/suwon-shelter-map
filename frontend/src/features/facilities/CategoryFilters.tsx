@@ -25,17 +25,17 @@ export function CategoryFilters(props: { shelters: boolean; water: boolean; pois
     ] },
   ] as const;
   return <fieldset className="facility-categories">
-    <legend>지도에 표시할 시설</legend>
+    <legend>지도에 표시할 시설 <span className="filter-count">{Number(props.shelters) + Number(props.water) + Object.values(props.pois).filter(Boolean).length}개 선택</span></legend>
     {groups.map(group => <div key={group.name} className={`category-group ${group.style}`} role="group" aria-label={group.name}>
       <span className="category-group-title">{group.name}</span>
       <div className="category-options">{group.items.map(c =>
         <label key={c.kind} className={`category-card ${c.kind}${c.checked ? ' active' : ''}`}>
-          <input type="checkbox" checked={c.checked} onChange={e => c.change(e.target.checked)} />
+          <input type="checkbox" aria-label={c.title} checked={c.checked} onChange={e => c.change(e.target.checked)} />
           <span className="category-icon"><FacilityIcon kind={c.kind} /></span>
-          <span className="category-copy"><strong>{c.title}</strong></span>
+          <span className="category-copy"><strong>{c.kind === 'water' ? '급수시설' : c.title}</strong></span>
         </label>)}
       </div>
     </div>)}
-    <p className="category-note">주유소·편의점·마트는 지도를 확대하면 보여요.</p>
+    <p className="category-note">필요한 시설만 켜고, 지도에서 비교하세요.</p>
   </fieldset>;
 }
