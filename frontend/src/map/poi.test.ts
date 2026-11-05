@@ -3,7 +3,7 @@ import { readPoi } from './poi';
 const feature = { sourceLayer: 'poi', properties: { class: 'shop', subclass: 'convenience', name: 'CU' },
   geometry: { type: 'Point', coordinates: [127.0006603, 37.3071879] } };
 it('reads the actual tile name, category and coordinates', () => {
-  expect(readPoi(feature)).toEqual({ name: 'CU', kind: '편의점', location: { longitude: 127.0006603, latitude: 37.3071879 } });
+  expect(readPoi(feature)).toEqual({ name: 'CU', kind: '편의점', category: 'convenience', location: { longitude: 127.0006603, latitude: 37.3071879 } });
   for (const [subclass, kind] of [['supermarket', '마트'], ['fuel', '주유소']]) {
     expect(readPoi({ ...feature, properties: { subclass } })?.kind).toBe(kind);
   }

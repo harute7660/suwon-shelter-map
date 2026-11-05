@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { readPoi, type MapPoi } from './poi';
+import { filterPois, readPoi, type MapPoi, type PoiVisibility } from './poi';
 import { distanceMeters, toLngLat } from '../shared/geo';
 import type { Point } from '../shared/types';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
@@ -13,7 +13,7 @@ maplibregl.setWorkerUrl(workerUrl);
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 export type MapFocus = { point: Point; zoom: number };
-type Props = { originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void };
+type Props = { pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void };
 
 function pinImage(color: string, water = false) {
   const canvas = document.createElement('canvas'); canvas.width = 48; canvas.height = 60;
@@ -49,6 +49,7 @@ export function MapView(props: Props) {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
+  const poiFilters = useRef(new Map<string, maplibregl.FilterSpecification | undefined>());
   const latest = useRef(props); latest.current = props;
   const [poi, setPoi] = useState<MapPoi | null>(null);
   const [notice, setNotice] = useState('지도를 불러오는 중…');
@@ -97,6 +98,8 @@ export function MapView(props: Props) {
         map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = latest.current.picking ? 'crosshair' : ''; });
       }
       for (const layer of map.getStyle().layers.filter(l => l.type === 'symbol' && 'source-layer' in l && l['source-layer'] === 'poi')) {
+        poiFilters.current.set(layer.id, map.getFilter(layer.id) || undefined);
+        map.setFilter(layer.id, filterPois(poiFilters.current.get(layer.id), latest.current.pois));
         map.on('mouseenter', layer.id, event => { if (!latest.current.picking && event.features?.some(f => readPoi(f))) map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', layer.id, () => { map.getCanvas().style.cursor = latest.current.picking ? 'crosshair' : ''; });
       }
@@ -122,8 +125,15 @@ export function MapView(props: Props) {
       setPoi(hit ?? null);
     });
     map.on('error', () => setNotice('일부 지도 데이터를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));
-    return () => { markerRef.current?.remove(); popupRef.current?.remove(); map.remove(); mapRef.current = null; };
+    return () => { markerRef.current?.remove(); popupRef.current?.remove(); map.remove(); mapRef.current = null; poiFilters.current.clear(); };
   }, []);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map) for (const [id, original] of poiFilters.current) {
+      map.setFilter(id, filterPois(original, props.pois));
+    }
+    setPoi(current => current && !props.pois[current.category] ? null : current);
+  }, [props.pois]);
   useEffect(() => { if (mapRef.current) updateData(mapRef.current, props); }, [props.shelters, props.selectedId, props.origin, props.radiusM, props.picking]);
   useEffect(() => {
     const map = mapRef.current; if (!map) return;
@@ -178,7 +188,7 @@ export function MapView(props: Props) {
   return <div className="map-wrap">
     <div ref={container} className="map-canvas" aria-label="내 주변 대피소와 비상급수시설 지도" />
     <button className="map-dimension" onClick={toggle3D} aria-pressed={threeD}>{threeD ? '2D' : '3D'}</button>
-    {!poi && <div className="poi-hint">편의점·마트·주유소 이름을 누르면 직선거리를 볼 수 있어요</div>}
+    {!poi && !props.picking && Object.values(props.pois).some(Boolean) && <div className="poi-hint">편의점·마트·주유소 이름을 누르면 직선거리를 볼 수 있어요</div>}
     {notice && <div className="map-notice" role="status">{notice}</div>}
   </div>;
 }
