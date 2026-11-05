@@ -178,7 +178,7 @@ export function MapView(props: Props) {
   return <div className="map-wrap">
     <div ref={container} className="map-canvas" aria-label="내 주변 대피소와 비상급수시설 지도" />
     <button className="map-dimension" onClick={toggle3D} aria-pressed={threeD}>{threeD ? '2D' : '3D'}</button>
-    <div className="poi-hint">편의점·마트·주유소 이름을 누르면 직선거리를 볼 수 있어요</div>
+    {!poi && <div className="poi-hint">편의점·마트·주유소 이름을 누르면 직선거리를 볼 수 있어요</div>}
     {notice && <div className="map-notice" role="status">{notice}</div>}
   </div>;
 }
