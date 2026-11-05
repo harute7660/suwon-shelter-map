@@ -53,7 +53,9 @@ def test_water_facility_defaults_and_metadata(monkeypatch):
     normalized = validate_items("facilities", [item])[0]
     assert normalized["water_usage"] == "unknown"
     assert normalized["water_quality_checked_at"] is None
-    item.update(address="TEST ADDRESS", water_usage="domestic", water_quality_checked_at="2026-01-01")
+    item.update(
+        address="TEST ADDRESS", water_usage="domestic", water_quality_checked_at="2026-01-01"
+    )
     stored = validate_items("facilities", [item])
     monkeypatch.setattr(db, "get_snapshot", lambda kind: {
         "items": stored, "source_url": "https://example.org/test-only",
