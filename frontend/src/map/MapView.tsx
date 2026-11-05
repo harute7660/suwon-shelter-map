@@ -5,26 +5,31 @@ import type { FeatureCollection } from 'geojson';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { toLngLat } from '../shared/geo';
 import type { Point } from '../shared/types';
-import { formatDistance, SEOUL, type NearbyShelter } from '../features/location/location';
+import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
+import { formatDistance, SEOUL } from '../features/location/location';
 
 maplibregl.setWorkerUrl(workerUrl);
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 export type MapFocus = { point: Point; zoom: number };
-type Props = { origin: Point | null; focus: MapFocus | null; shelters: NearbyShelter[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void };
+type Props = { origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void };
 
-function pinImage(color: string) {
+function pinImage(color: string, water = false) {
   const canvas = document.createElement('canvas'); canvas.width = 48; canvas.height = 60;
   const ctx = canvas.getContext('2d')!;
   ctx.beginPath(); ctx.moveTo(24, 57); ctx.bezierCurveTo(20, 47, 4, 36, 4, 23);
   ctx.bezierCurveTo(4, -3, 44, -3, 44, 23); ctx.bezierCurveTo(44, 36, 28, 47, 24, 57);
   ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  if (water) { ctx.moveTo(24, 10); ctx.bezierCurveTo(20, 17, 15, 22, 15, 27); ctx.bezierCurveTo(15, 39, 33, 39, 33, 27); ctx.bezierCurveTo(33, 22, 28, 17, 24, 10); ctx.fill(); }
+  else { ctx.moveTo(12, 23); ctx.lineTo(24, 12); ctx.lineTo(36, 23); ctx.moveTo(16, 22); ctx.lineTo(16, 34); ctx.lineTo(32, 34); ctx.lineTo(32, 22); ctx.moveTo(24, 34); ctx.lineTo(24, 26); ctx.stroke(); }
   return ctx.getImageData(0, 0, 48, 60);
 }
 function updateData(map: maplibregl.Map, props: Props) {
   const features: FeatureCollection = { type: 'FeatureCollection', features: props.shelters.map(s => ({
     type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(s.location) },
-    properties: { id: s.id, rank: s.rank, selected: s.id === props.selectedId },
+    properties: { id: s.id, kind: s.kind, rank: s.rank, selected: s.id === props.selectedId },
   })) };
   (map.getSource('shelters') as GeoJSONSource | undefined)?.setData(features);
   const range: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -66,16 +71,16 @@ export function MapView(props: Props) {
       map.addSource('search-range', { type: 'geojson', data: empty });
       map.addLayer({ id: 'range-fill', source: 'search-range', type: 'fill', paint: { 'fill-color': '#2b72c4', 'fill-opacity': .045 } });
       map.addLayer({ id: 'range-outline', source: 'search-range', type: 'line', paint: { 'line-color': '#357bc9', 'line-opacity': .4, 'line-width': 1.5, 'line-dasharray': [3, 3] } });
-      map.addSource('shelters', { type: 'geojson', data: empty, cluster: true, clusterRadius: 32, clusterMaxZoom: 14 });
-      map.addImage('shelter-pin', pinImage('#2869b5')); map.addImage('selected-pin', pinImage('#e88c31'));
+      map.addSource('shelters', { type: 'geojson', data: empty, cluster: true, clusterRadius: 32, clusterMaxZoom: 14, clusterProperties: { water_count: ['+', ['case', ['==', ['get', 'kind'], 'water'], 1, 0]] } });
+      map.addImage('shelter-pin', pinImage('#2869b5')); map.addImage('selected-pin', pinImage('#e88c31')); map.addImage('water-pin', pinImage('#008a83', true)); map.addImage('selected-water-pin', pinImage('#e88c31', true));
       map.addLayer({ id: 'shelter-clusters', type: 'circle', source: 'shelters', filter: ['has', 'point_count'], paint: {
-        'circle-color': '#2869b5', 'circle-radius': 21, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3,
+        'circle-color': ['case', ['==', ['get', 'water_count'], ['get', 'point_count']], '#008a83', ['>', ['get', 'water_count'], 0], '#153955', '#2869b5'], 'circle-radius': 21, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3,
       } });
       map.addLayer({ id: 'shelter-counts', type: 'symbol', source: 'shelters', filter: ['has', 'point_count'],
         layout: { 'text-field': ['get', 'point_count'], 'text-font': ['Noto Sans Regular'], 'text-size': 12 }, paint: { 'text-color': '#fff' } });
       map.addLayer({ id: 'shelter-pins', type: 'symbol', source: 'shelters', filter: ['!', ['has', 'point_count']], layout: {
-        'icon-image': ['case', ['get', 'selected'], 'selected-pin', 'shelter-pin'], 'icon-size': .7, 'icon-anchor': 'bottom', 'icon-allow-overlap': true,
-        'text-field': ['to-string', ['get', 'rank']], 'text-font': ['Noto Sans Regular'], 'text-size': 11,
+        'icon-image': ['case', ['==', ['get', 'kind'], 'water'], ['case', ['get', 'selected'], 'selected-water-pin', 'water-pin'], ['case', ['get', 'selected'], 'selected-pin', 'shelter-pin']], 'icon-size': .7, 'icon-anchor': 'bottom', 'icon-allow-overlap': true,
+        'text-field': '', 'text-font': ['Noto Sans Regular'], 'text-size': 11,
         'text-offset': [0, -2.3], 'text-allow-overlap': true,
       }, paint: { 'text-color': '#fff' } });
       const label = map.getStyle().layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
@@ -128,9 +133,10 @@ export function MapView(props: Props) {
     const map = mapRef.current, shelter = props.shelters.find(s => s.id === props.selectedId);
     if (!map || !shelter) return;
     const content = document.createElement('div'); content.className = 'shelter-popup';
-    const title = document.createElement('strong'); title.textContent = shelter.name;
+    const title = document.createElement('strong'); title.textContent = `${shelter.kind === 'water' ? '비상급수시설' : '민방위 대피소'} · ${shelter.name}`;
     const address = document.createElement('p'); address.textContent = shelter.address;
     const note = document.createElement('small'); note.textContent = `직선 ${formatDistance(shelter.distanceM)} · 등록시설 정보이며 현재 개방 여부는 확인이 필요합니다.`;
+    if (shelter.kind === 'water') note.textContent = `직선 ${formatDistance(shelter.distanceM)} · ${shelter.waterUsage === 'drinking' ? '등록 용도: 음용수' : shelter.waterUsage === 'domestic' ? '등록 용도: 생활용수' : '음용 여부 미확인'} · 현재 수질과 운영 여부는 현장 확인이 필요합니다.`;
     content.append(title, address, note);
     popupRef.current = new maplibregl.Popup({ maxWidth: '290px', offset: 32 }).setLngLat(toLngLat(shelter.location)).setDOMContent(content).addTo(map);
   }, [props.selectedId, props.shelters]);
@@ -140,7 +146,7 @@ export function MapView(props: Props) {
     map.easeTo({ pitch: next ? 45 : 0, bearing: 0, duration: 500 }); setThreeD(next);
   }
   return <div className="map-wrap">
-    <div ref={container} className="map-canvas" aria-label="내 주변 민방위 대피소 지도" />
+    <div ref={container} className="map-canvas" aria-label="내 주변 대피소와 비상급수시설 지도" />
     <button className="map-dimension" onClick={toggle3D} aria-pressed={threeD}>{threeD ? '2D' : '3D'}</button>
     {notice && <div className="map-notice" role="status">{notice}</div>}
   </div>;

@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CategoryFilters, FacilityIcon } from '../features/facilities/CategoryFilters';
+import { nearbyPlaces } from '../features/facilities/nearbyPlaces';
 import { MapView, type MapFocus } from '../map/MapView';
 import { useDataset } from '../shared/api';
-import type { Point, Shelter } from '../shared/types';
+import type { Facility, Point, Shelter } from '../shared/types';
 import { distanceMeters } from '../shared/geo';
 import { AreaFields, LocationDialog } from '../features/location/LocationDialog';
-import { buildSearchAreas, deviceLocation, formatDistance, isSupportedLocation, nearbyShelters, SEOUL, type LocationChoice, type PlaceOption } from '../features/location/location';
+import { buildSearchAreas, deviceLocation, formatDistance, isSupportedLocation, SEOUL, type LocationChoice, type PlaceOption } from '../features/location/location';
 
 export function App() {
+  const facilities = useDataset<Facility>('/facilities');
+  const [showShelters, setShowShelters] = useState(true);
+  const [showWater, setShowWater] = useState(false);
   const shelters = useDataset<Shelter>('/shelters');
   const all = useMemo(() => shelters.data?.items ?? [], [shelters.data]);
   const areas = useMemo(() => buildSearchAreas(all), [all]);
@@ -25,7 +30,7 @@ export function App() {
   const [listOpen, setListOpen] = useState(false);
   const [visibleRows, setVisibleRows] = useState(10);
   const requestId = useRef(0);
-  const nearby = useMemo(() => nearbyShelters(all, location?.point ?? null, radiusM), [all, location, radiusM]);
+  const nearby = useMemo(() => nearbyPlaces(all, facilities.data?.items ?? [], location?.point ?? null, radiusM, showShelters, showWater), [all, facilities.data, location, radiusM, showShelters, showWater]);
   const chooseLocation = useCallback((choice: LocationChoice) => {
     requestId.current += 1; setLocating(false); setLocationError('');
     setLocation(choice); setDialogOpen(false); setPicking(false); setDraft(null);
@@ -73,9 +78,10 @@ export function App() {
   }
   const areaProps = { areas, province, district, onProvince: changeProvince, onDistrict: changeDistrict, prefix: 'toolbar' };
   const moved = location && distanceMeters(location.point, center) > 200;
-  const totalText = nearby.total > nearby.items.length ? `${nearby.total}곳 중 가까운 ${nearby.items.length}곳` : `${nearby.total}곳`;
+  const pending = (showShelters && (shelters.loading || !!shelters.error || shelters.data?.meta.status !== 'ready')) || (showWater && (facilities.loading || !!facilities.error || facilities.data?.meta.status !== 'ready'));
+  const totalText = pending && nearby.total === 0 ? '데이터 확인 필요' : nearby.total > nearby.items.length ? `${nearby.total}곳 중 가까운 ${nearby.items.length}곳` : `${nearby.total}곳`;
   return <div className="app-shell">
-    <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon" aria-hidden="true">⌂</span><span>대피소<span className="brand-light">찾기</span><small>내 주변 민방위 대피시설</small></span></a>
+    <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon" aria-hidden="true">⌂</span><span>대피소<span className="brand-light">찾기</span><small>내 주변 대피소와 급수시설</small></span></a>
       <div className="header-note"><span className="live-dot" /> 행정안전부 등록정보</div>
       <button className="header-location" onClick={() => setDialogOpen(true)}>◎ <span>위치 설정</span></button>
     </header>
@@ -87,28 +93,33 @@ export function App() {
           <button className="building-search" onClick={() => setDialogOpen(true)}><span aria-hidden="true">⌕</span> 건물·주소 찾기</button></div>
         <button className="locate-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}>◎</button>
       </div>
-      {!picking && <aside className={`nearby-panel${listOpen ? ' is-open' : ''}`} aria-label="주변 대피소 목록">
-        <div className="panel-heading"><div><div className="eyebrow">NEARBY SHELTERS</div><h1>내 주변 대피소</h1></div><span className="shelter-type">민방위</span></div>
+      {!picking && <CategoryFilters shelters={showShelters} water={showWater}
+        onShelters={value => { setShowShelters(value); setSelectedId(null); setVisibleRows(10); }}
+        onWater={value => { setShowWater(value); setSelectedId(null); setVisibleRows(10); }} />}
+      {!picking && <aside className={`nearby-panel${listOpen ? ' is-open' : ''}`} aria-label="주변 시설 목록">
+        <div className="panel-heading"><div><div className="eyebrow">NEARBY FACILITIES</div><h1>내 주변 시설</h1></div><span className="shelter-type">선택한 시설</span></div>
         <button className="selected-location" onClick={() => setDialogOpen(true)}><span className="location-dot" aria-hidden="true" /><span><strong>{location?.name ?? '현재 위치를 설정해 주세요'}</strong><small>{location?.address ?? '위치를 정하면 가까운 대피소만 보여드려요.'}</small></span><span aria-hidden="true">›</span></button>
         {location?.accuracy && location.accuracy > 1000 && <p className="inline-message">기기 위치 오차가 큽니다. 지도에서 위치를 확인해 주세요.</p>}
         <div className="radius-control"><span>검색 반경</span><div>{[500, 1000, 2000, 5000].map(radius => <button key={radius} aria-pressed={radiusM === radius} onClick={() => { setRadiusM(radius); setSelectedId(null); setVisibleRows(10); }}>{radius < 1000 ? `${radius}m` : `${radius / 1000}km`}</button>)}</div></div>
         <div className="results-heading"><strong>{location ? totalText : '위치 설정 전'}</strong><span>직선거리 가까운 순</span></div>
         <div className="nearby-list">
+          {showShelters && (shelters.loading || shelters.error || shelters.data?.meta.status !== 'ready') && <p className="dataset-notice" role="status">{shelters.loading ? '대피소 불러오는 중…' : shelters.error ? '대피소 조회 실패 · 연결 상태를 확인해 주세요.' : '대피소 데이터 연동 준비 중'}</p>}
+          {showWater && <p className="dataset-notice water" role="status">{facilities.loading ? '비상급수시설 불러오는 중…' : facilities.error ? '비상급수시설 조회 실패 · 연결 상태를 확인해 주세요.' : facilities.data?.meta.status !== 'ready' ? '비상급수시설 데이터 연동 준비 중 · 시설이 없다는 뜻은 아닙니다.' : '급수시설 등록정보입니다. 음용 가능 여부와 현장 운영 상태를 확인해 주세요.'}</p>}
+
           {!location ? <div className="list-empty"><span aria-hidden="true">◎</span><strong>어디에서 찾을까요?</strong><p>현재 위치를 사용하거나<br />주변 건물을 선택해 주세요.</p><button className="button primary" onClick={() => setDialogOpen(true)}>위치 설정하기</button></div>
-            : shelters.loading ? <p className="list-message" role="status">대피소 정보를 불러오고 있습니다.</p>
-              : shelters.error ? <p className="list-message" role="alert">대피소 정보를 불러오지 못했습니다. 연결 상태를 확인해 주세요.</p>
-                : shelters.data?.meta.status !== 'ready' ? <p className="list-message">등록 데이터를 아직 불러오지 않았습니다. 대피소가 없다는 뜻은 아닙니다.</p>
-                  : !nearby.items.length ? <div className="list-empty"><strong>이 반경에서 찾지 못했어요</strong><p>검색 반경을 넓히거나<br />다른 위치를 선택해 주세요.</p></div>
+            : !showShelters && !showWater ? <div className="list-empty"><strong>표시할 시설을 선택해 주세요</strong><p>상단 카테고리를 체크하면<br />주변 시설이 지도에 나타나요.</p></div>
+              : pending && nearby.items.length === 0 ? null
+              : nearby.items.length === 0 ? <div className="list-empty"><strong>표시할 시설이 없습니다</strong><p>데이터 상태를 확인하거나<br />검색 반경을 넓혀 주세요.</p></div>
                     : nearby.items.slice(0, visibleRows).map(s => <button className={`shelter-result${selectedId === s.id ? ' is-selected' : ''}`} key={s.id} onClick={() => selectShelter(s.id)}>
-                      <span className="shelter-rank">{s.rank}</span><span className="shelter-result-text"><strong>{s.name}</strong><small>{s.address}</small><span className="result-tags"><em>직선 {formatDistance(s.distanceM)}</em><span>민방위 대피소</span></span></span><span className="result-arrow" aria-hidden="true">›</span>
+                      <span className={`shelter-rank ${s.kind}`}><FacilityIcon kind={s.kind} /></span><span className="shelter-result-text"><strong>{s.name}</strong><small>{s.address}</small><span className="result-tags"><em>직선 {formatDistance(s.distanceM)}</em><span>{s.kind === 'water' ? '비상급수시설' : '민방위 대피소'}</span></span></span><span className="result-arrow" aria-hidden="true">›</span>
                     </button>)}
           {visibleRows < nearby.items.length && <button className="more-results" onClick={() => setVisibleRows(count => count + 10)}>더 보기 ({visibleRows}/{nearby.items.length})</button>}
         </div>
-        <div className="panel-footer"><span>등록정보 기준 · 현재 개방 여부 확인 필요</span>{shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">자료 출처 ↗</a>}</div>
+        <div className="panel-footer"><span>등록정보 기준 · 현재 개방 여부 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div>
       </aside>}
       {picking ? <div className="pick-bar" role="status"><strong>{draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요'}</strong>{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={() => draft && chooseMapPoint(draft, '지도에서 선택한 위치')}>이 위치로 설정</button></div></div>
         : <div className="map-bottom-actions">{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}>↻ 현 지도 중심으로 검색</button>}
-          <button className="mobile-list-toggle" onClick={() => setListOpen(open => !open)}>{listOpen ? '지도 보기' : `주변 대피소 ${location ? nearby.items.length + '곳' : ''} 목록`}</button></div>}
+          <button className="mobile-list-toggle" onClick={() => setListOpen(open => !open)}>{listOpen ? '지도 보기' : `주변 시설 ${location ? nearby.items.length + '곳' : ''} 목록`}</button></div>}
       {!picking && location && <div className="map-status"><span className="status-pin" aria-hidden="true" />선택 위치 반경 {formatDistance(radiusM)} · {totalText}</div>}
     </main>
     <footer className="app-footer">평상시 사전 확인용 서비스입니다. 실제 비상시에는 공식 대피 안내를 따라 주세요.</footer>

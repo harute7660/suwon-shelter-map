@@ -45,3 +45,23 @@ def test_import_rejects_duplicate_identifiers():
             "location": {"longitude": 127, "latitude": 37}}
     with pytest.raises(ValueError, match="중복"):
         validate_items("shelters", [item, item])
+
+
+def test_water_facility_defaults_and_metadata(monkeypatch):
+    item = {"id": "water-test", "name": "TEST ONLY", "kind": "water",
+            "location": {"longitude": 127, "latitude": 37}}
+    normalized = validate_items("facilities", [item])[0]
+    assert normalized["water_usage"] == "unknown"
+    assert normalized["water_quality_checked_at"] is None
+    item.update(address="TEST ADDRESS", water_usage="domestic", water_quality_checked_at="2026-01-01")
+    stored = validate_items("facilities", [item])
+    monkeypatch.setattr(db, "get_snapshot", lambda kind: {
+        "items": stored, "source_url": "https://example.org/test-only",
+        "fetched_at": "2026-01-01T00:00:00Z",
+    })
+    response = client.get("/api/facilities").json()
+    assert response["items"][0]["address"] == "TEST ADDRESS"
+    assert response["items"][0]["water_usage"] == "domestic"
+    import pytest
+    with pytest.raises(ValueError):
+        validate_items("facilities", [{**item, "water_usage": "safe"}])

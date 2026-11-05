@@ -159,6 +159,21 @@ export interface components {
             location: components["schemas"]["Point"];
             /** Phone */
             phone?: string | null;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Water Usage
+             * @default unknown
+             * @enum {string}
+             */
+            water_usage: "drinking" | "domestic" | "unknown";
+            /** Water Quality Checked At */
+            water_quality_checked_at?: string | null;
+            /** Operating Status */
+            operating_status?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
