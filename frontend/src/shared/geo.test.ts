@@ -23,7 +23,7 @@ describe('geographic selection rules', () => {
     expect(selectNearbyIncidents(incidents, [])).toEqual([]);
   });
   it('sorts facilities by direct distance without claiming walking times', () => {
-    const result = selectNearbyFacilities(origin, [{ id: 'b', name: 'TEST', kind: 'water', location: { longitude: 127, latitude: 37.01 } }, { id: 'a', name: 'TEST', kind: 'emergency_medical', location: origin }]);
+    const result = selectNearbyFacilities(origin, [{ id: 'b', name: 'TEST', address: '', water_usage: 'unknown' as const, kind: 'water', location: { longitude: 127, latitude: 37.01 } }, { id: 'a', name: 'TEST', address: '', water_usage: 'unknown' as const, kind: 'emergency_medical', location: origin }]);
     expect(result[0].id).toBe('a');
     expect(result[0].straightDistanceM).toBe(0);
   });

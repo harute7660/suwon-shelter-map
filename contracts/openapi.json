@@ -287,6 +287,44 @@
               }
             ],
             "title": "Phone"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "default": ""
+          },
+          "water_usage": {
+            "type": "string",
+            "enum": [
+              "drinking",
+              "domestic",
+              "unknown"
+            ],
+            "title": "Water Usage",
+            "default": "unknown"
+          },
+          "water_quality_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Quality Checked At"
+          },
+          "operating_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Status"
           }
         },
         "type": "object",
