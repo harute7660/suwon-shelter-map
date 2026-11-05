@@ -86,7 +86,7 @@ export function App() {
       <button className="header-location" onClick={() => setDialogOpen(true)}>◎ <span>위치 설정</span></button>
     </header>
     <main className="map-stage">
-      <MapView origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
+      <MapView originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
         selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} />
       <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
