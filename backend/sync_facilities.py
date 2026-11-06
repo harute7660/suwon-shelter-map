@@ -1,4 +1,4 @@
-"""Fetch Suwon emergency water facilities and atomically replace the database snapshot."""
+"""Fetch nationwide emergency water facilities and atomically replace the database snapshot."""
 import argparse
 import json
 import os
@@ -6,7 +6,7 @@ import os
 from fastapi import HTTPException
 
 from app import db
-from app.providers.suwon_water import SOURCE_URL, ProviderError, collect_water_facilities
+from app.providers.mois_water import SOURCE_URL, ProviderError, collect_water_facilities
 
 
 def synchronize(key):

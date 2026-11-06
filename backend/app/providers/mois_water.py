@@ -1,5 +1,4 @@
-"""Suwon emergency water facilities (odcloud file-data API). Never invents records."""
-import hashlib
+"""MOIS nationwide emergency water facilities (Safety Data Platform). Never invents records."""
 import json
 import math
 from collections import Counter
@@ -11,14 +10,11 @@ from urllib.request import Request, urlopen
 
 from app.features.facilities import Facility
 
-SOURCE_URL = "https://www.data.go.kr/data/15040646/fileData.do"
-ENDPOINT = (
-    "https://api.odcloud.kr/api/15040646/v1/"
-    "uddi:e7b992ec-7ffc-4d31-96c3-b6a27bc58865"  # 2026-01-07 version
-)
+SOURCE_URL = "https://www.safetydata.go.kr/disaster-data/view?dataSn=89"
+ENDPOINT = "https://www.safetydata.go.kr/V2/api/DSSP-IF-00098"
 PAGE_SIZE = 100
-MAX_PAGES = 100
-USAGE = {"음용수": "drinking", "생활용수": "domestic"}
+MAX_PAGES = 900  # The platform allows at most 1,000 calls per day.
+EARTH_RADIUS_M = 6378137.0
 
 
 class ProviderError(RuntimeError):
@@ -38,36 +34,55 @@ def text(row, key):
     return "" if value is None else str(value).strip()
 
 
+def mercator_to_wgs84(x, y):
+    """Convert Web Mercator (EPSG:3857) metres to longitude/latitude degrees."""
+    lon = math.degrees(x / EARTH_RADIUS_M)
+    lat = math.degrees(2 * math.atan(math.exp(y / EARTH_RADIUS_M)) - math.pi / 2)
+    return lon, lat
+
+
+def build_address(row):
+    region = " ".join(p for p in (text(row, "CTPV_NM"), text(row, "SGG_NM")) if p)
+    road, main, sub = text(row, "ROAD_NM"), text(row, "ADDR_MNO"), text(row, "ADDR_SNO")
+    if road and main and main != "0":
+        number = main if sub in ("", "0") else f"{main}-{sub}"
+        return f"{region} {road} {number}".strip()
+    # Without a road address, fall back to the administrative area only.
+    emd = text(row, "EMD_NM")
+    return f"{region} {emd}".strip() if region and emd else ""
+
+
 def normalize(row):
     if not isinstance(row, dict):
         raise ProviderError("급수시설 응답의 항목 형식이 변경되었습니다.")
-    name = text(row, "비상급수시설명")
-    address = text(row, "도로명주소") or text(row, "지번주소")
-    if not name or not address:
+    if text(row, "RPRS_ADDR_YN") == "N":
+        return None, "non_representative_address"
+    number, name = text(row, "FCLT_MNG_NO"), text(row, "HALAREA_NM")
+    if not number or not name:
         return None, "missing_identity"
+    address = build_address(row)
+    if not address:
+        return None, "missing_address"
     try:
-        lat = float(text(row, "위도"))
-        lon = float(text(row, "경도"))
-    except ValueError:
+        lon, lat = mercator_to_wgs84(
+            float(text(row, "XMAP_CRTS")), float(text(row, "YMAP_CRTS"))
+        )
+    except (ValueError, OverflowError):
         return None, "invalid_coordinates"
     if not (math.isfinite(lat) and math.isfinite(lon)
             and 32 <= lat <= 40 and 124 <= lon <= 132):
         return None, "invalid_coordinates"
-    # The source has no stable identifier, so derive one from name + address.
-    digest = hashlib.sha1(f"{name}|{address}".encode()).hexdigest()[:12]
     return Facility(
-        id=f"suwon-water:{digest}", name=name, kind="water",
-        location={"latitude": lat, "longitude": lon},
-        phone=text(row, "문의연락처") or None,
-        address=address,
-        water_usage=USAGE.get(text(row, "용도"), "unknown"),
-        # The source has no water-quality date or operating status; leave them unset.
+        id=f"mois-water:{number}", name=name, kind="water",
+        location={"latitude": lat, "longitude": lon}, address=address,
+        # The source distinguishes neither drinking/domestic use nor phone numbers.
+        water_usage="unknown",
     ), None
 
 
 def fetch_page(key, page):
     query = urlencode({
-        "serviceKey": key, "page": page, "perPage": PAGE_SIZE, "returnType": "JSON",
+        "serviceKey": key, "pageNo": page, "numOfRows": PAGE_SIZE, "returnType": "json",
     })
     request = Request(ENDPOINT + "?" + query, headers={"Accept": "application/json"})
     try:
@@ -78,7 +93,7 @@ def fetch_page(key, page):
         return json.loads(raw)
     except HTTPError as exc:
         raise ProviderError(
-            f"급수시설 API HTTP {exc.code}: 인증키·활용승인·호출 한도를 확인하세요."
+            f"급수시설 API HTTP {exc.code}: 인증키·활용승인·허용 IP·호출 한도를 확인하세요."
         ) from None
     except (URLError, TimeoutError, OSError):
         raise ProviderError("급수시설 API 연결에 실패했습니다. 기존 자료는 유지합니다.") from None
@@ -89,10 +104,18 @@ def fetch_page(key, page):
 
 
 def parse_page(payload):
-    # odcloud shape: {"totalCount": n, "data": [...]} (differs from the shelter API).
+    # TODO: confirm against a real response once the key is approved.
     try:
+        if str(payload["header"]["resultCode"]) not in ("0", "00"):
+            raise ProviderError(
+                "급수시설 API가 오류를 반환했습니다. 인증키·승인·한도를 확인하세요."
+                )
         total = int(payload["totalCount"])
-        rows = payload["data"]
+        rows = payload.get("body")
+        if rows in (None, ""):
+            rows = []
+        if isinstance(rows, dict):
+            rows = [rows]
         if not isinstance(rows, list) or total < 0:
             raise ValueError
         return rows, total
@@ -102,7 +125,9 @@ def parse_page(payload):
 
 def collect_water_facilities(key, fetch=fetch_page):
     if not key or not key.strip():
-        raise ProviderError("DATA_GO_KR_SERVICE_KEY가 없습니다. 공공데이터포털에서 발급하세요.")
+        raise ProviderError(
+            "DATA_GO_KR_SERVICE_KEY가 없습니다. 재난안전데이터 공유플랫폼에서 발급하세요."
+            )
     key = key.strip()
     collected = {}
     excluded = Counter()
@@ -120,7 +145,6 @@ def collect_water_facilities(key, fetch=fetch_page):
             if reason:
                 excluded[reason] += 1
             elif facility.id in collected:
-                # Same name + address listed twice in the source; keep one.
                 excluded["duplicate"] += 1
             else:
                 collected[facility.id] = facility
