@@ -7,7 +7,6 @@ from urllib.request import Request, urlopen
 
 from app.common import Point
 
-
 TMAP_PEDESTRIAN_URL = "https://apis.openapi.sk.com/tmap/routes/pedestrian"
 
 
