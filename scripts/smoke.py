@@ -28,7 +28,7 @@ request = Request(
 try:
     urlopen(request, timeout=10)
 except HTTPError as error:
-    assert error.code == 501, error.code
+    assert error.code in (404, 503), error.code
 else:
-    raise AssertionError("Provider integration changed: update the route smoke contract.")
-print("PASS: web → API → database; empty-data status and unimplemented routing checked.")
+    raise AssertionError("Route comparison unexpectedly returned a route.")
+print("PASS: web → API → database; data endpoints and route error handling checked.")

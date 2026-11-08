@@ -21,11 +21,12 @@ def test_unloaded_data_is_distinct_from_an_empty_real_dataset(monkeypatch):
     assert client.get("/api/shelters").json()["meta"]["status"] == "ready"
 
 
-def test_unimplemented_routing_never_returns_invented_durations():
+def test_route_comparison_requires_shelter_snapshot(monkeypatch):
+    monkeypatch.setattr(db, "get_snapshot", lambda kind: None)
     response = client.post("/api/routes/compare", json={
         "origin": {"longitude": 127.0, "latitude": 37.3}, "shelter_ids": ["test-only"],
     })
-    assert response.status_code == 501
+    assert response.status_code == 503
 
 
 def test_invalid_location_and_too_many_candidates_are_rejected():
