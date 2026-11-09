@@ -1,94 +1,133 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapView, CAMPUS } from '../map/MapView';
-import { useDataset, apiFetch } from '../shared/api';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CategoryFilters, FacilityIcon } from '../features/facilities/CategoryFilters';
+import { nearbyPlaces } from '../features/facilities/nearbyPlaces';
+import type { PoiVisibility } from '../map/poi';
+import { MapView, type MapFocus } from '../map/MapView';
+import { useDataset } from '../shared/api';
+import type { Facility, Point, Shelter } from '../shared/types';
 import { distanceMeters } from '../shared/geo';
-import type { Point, Shelter, Incident, Facility, WalkingRoute } from '../shared/types';
-import { RoutePanel } from '../features/routes/RoutePanel';
-import { selectCandidates } from '../features/routes/selectCandidates';
-import { IncidentPanel } from '../features/incidents/IncidentPanel';
-import { selectNearbyIncidents } from '../features/incidents/selectNearbyIncidents';
-import { FacilityPanel } from '../features/facilities/FacilityPanel';
-import { selectNearbyFacilities } from '../features/facilities/selectNearbyFacilities';
+import { AreaFields, LocationDialog } from '../features/location/LocationDialog';
+import { buildSearchAreas, deviceLocation, formatDistance, isSupportedLocation, SEOUL, type LocationChoice, type PlaceOption } from '../features/location/location';
 
 export function App() {
-  const [tab, setTab] = useState(0);
-  const [origin, setOrigin] = useState<Point>(CAMPUS);
-  const [focusPoint, setFocusPoint] = useState<Point | null>(null);
-  const [locationMessage, setLocationMessage] = useState('경기대 수원캠퍼스 부근');
-  const [routes, setRoutes] = useState<WalkingRoute[]>([]);
-  const [routeError, setRouteError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const request = useRef<AbortController | null>(null);
-  const shelters = useDataset<Shelter>('/shelters');
-  const incidents = useDataset<Incident>('/incidents');
   const facilities = useDataset<Facility>('/facilities');
-  const candidates = useMemo(() => selectCandidates(origin, shelters.data?.items ?? []), [origin, shelters.data]);
-  const nearbyIncidents = useMemo(() => selectNearbyIncidents(incidents.data?.items ?? [], routes), [incidents.data, routes]);
-  const nearbyFacilities = useMemo(() => {
-    const selected = candidates.flatMap(s => selectNearbyFacilities(s.location, facilities.data?.items ?? []));
-    return [...new Map(selected.map(item => [item.id, item])).values()];
-  }, [candidates, facilities.data]);
-
-  useEffect(() => {
-    request.current?.abort();
-    setRoutes([]); setRouteError(null); setBusy(false);
-    return () => request.current?.abort();
-  }, [origin, shelters.data]);
-
-  function chooseOrigin(point: Point) {
-    setOrigin(point); setLocationMessage('지도에서 선택한 출발 위치');
-  }
-  function reset() {
-    setOrigin({ ...CAMPUS }); setFocusPoint({ ...CAMPUS }); setLocationMessage('경기대 수원캠퍼스 부근');
-  }
-  function locate() {
-    if (!navigator.geolocation) { setLocationMessage('이 브라우저는 현재 위치를 지원하지 않습니다.'); return; }
-    setLocationMessage('현재 위치 확인 중…');
-    navigator.geolocation.getCurrentPosition(position => {
-      const point = { longitude: position.coords.longitude, latitude: position.coords.latitude };
-      setOrigin(point); setFocusPoint(point); setLocationMessage('기기에서 확인한 현재 위치');
-    }, () => setLocationMessage('위치 확인 실패. 지도에서 출발 위치를 선택해 주세요.'), { timeout: 10000, maximumAge: 60000 });
-  }
-  async function compare() {
-    request.current?.abort();
-    const controller = new AbortController(); request.current = controller;
-    setBusy(true); setRouteError(null);
+  const [showShelters, setShowShelters] = useState(true);
+  const [showWater, setShowWater] = useState(false);
+  const [pois, setPois] = useState<PoiVisibility>({ fuel: true, convenience: true, supermarket: true });
+  const shelters = useDataset<Shelter>('/shelters');
+  const all = useMemo(() => shelters.data?.items ?? [], [shelters.data]);
+  const areas = useMemo(() => buildSearchAreas(all), [all]);
+  const [location, setLocation] = useState<LocationChoice | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(true);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [province, setProvince] = useState('');
+  const [district, setDistrict] = useState('');
+  const [radiusM, setRadiusM] = useState(2000);
+  const [focus, setFocus] = useState<MapFocus | null>(null);
+  const [center, setCenter] = useState<Point>(SEOUL);
+  const [picking, setPicking] = useState(false);
+  const [draft, setDraft] = useState<Point | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [visibleRows, setVisibleRows] = useState(10);
+  const requestId = useRef(0);
+  const nearby = useMemo(() => nearbyPlaces(all, facilities.data?.items ?? [], location?.point ?? null, radiusM, showShelters, showWater), [all, facilities.data, location, radiusM, showShelters, showWater]);
+  const chooseLocation = useCallback((choice: LocationChoice) => {
+    requestId.current += 1; setLocating(false); setLocationError('');
+    setLocation(choice); setDialogOpen(false); setPicking(false); setDraft(null);
+    setSelectedId(null); setVisibleRows(10); setListOpen(false);
+    setFocus({ point: choice.point, zoom: 14 });
+  }, []);
+  const locate = useCallback(async () => {
+    const id = ++requestId.current; setLocating(true); setLocationError('');
     try {
-      const result = await apiFetch<WalkingRoute[]>('/routes/compare', {
-        method: 'POST', signal: controller.signal,
-        body: JSON.stringify({ origin, shelter_ids: candidates.map(s => s.id) }),
-      });
-      if (!controller.signal.aborted) setRoutes(result);
+      const choice = await deviceLocation(navigator.geolocation);
+      if (id === requestId.current) chooseLocation(choice);
     } catch (error) {
-      if (!controller.signal.aborted) setRouteError(error instanceof Error ? error.message : '경로 조회 실패');
-    } finally { if (!controller.signal.aborted) setBusy(false); }
+      if (id === requestId.current) { setLocationError(error instanceof Error ? error.message : '현재 위치를 확인하지 못했습니다.'); setDialogOpen(true); }
+    } finally { if (id === requestId.current) setLocating(false); }
+  }, [chooseLocation]);
+  useEffect(() => { void locate(); return () => { requestId.current += 1; }; }, [locate]);
+  function changeProvince(value: string) { requestId.current += 1; setLocating(false); setProvince(value); setDistrict(''); }
+  function changeDistrict(value: string) {
+    requestId.current += 1; setLocating(false); setDistrict(value);
+    const area = areas.find(a => a.province === province && a.district === value);
+    if (area) setFocus({ point: area.center, zoom: 11.5 });
   }
-
+  function choosePlace(place: PlaceOption) {
+    chooseLocation({ point: place.location, name: place.name, address: place.address, source: 'search' });
+  }
+  function startPicking() {
+    requestId.current += 1; setLocating(false); setLocationError(''); setDraft(null); setSelectedId(null);
+    setPicking(true); setDialogOpen(false); setListOpen(false);
+  }
+  function pickPoint(point: Point) {
+    if (!isSupportedLocation(point)) { setLocationError('대한민국 주변에서 위치를 선택해 주세요.'); return; }
+    setLocationError(''); setDraft(point);
+  }
+  function chooseMapPoint(point: Point, name: string) {
+    if (!isSupportedLocation(point)) { setLocationError('대한민국 주변에서 위치를 선택해 주세요.'); setDialogOpen(true); return; }
+    chooseLocation({ point, name, address: `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)} · 지도에서 선택`, source: 'map' });
+  }
+  function selectShelter(id: string) {
+    const shelter = nearby.items.find(s => s.id === id); if (!shelter) return;
+    setSelectedId(id); setListOpen(false); setFocus({ point: shelter.location, zoom: 16 });
+  }
+  function cancelPicking() {
+    setPicking(false); setDraft(null); setLocationError('');
+    if (location) setFocus({ point: location.point, zoom: 14 }); else setDialogOpen(true);
+  }
+  const areaProps = { areas, province, district, onProvince: changeProvince, onDistrict: changeDistrict, prefix: 'toolbar' };
+  const moved = location && distanceMeters(location.point, center) > 200;
+  const pending = (showShelters && (shelters.loading || !!shelters.error || shelters.data?.meta.status !== 'ready')) || (showWater && (facilities.loading || !!facilities.error || facilities.data?.meta.status !== 'ready'));
+  const totalText = pending && nearby.total === 0 ? '데이터 확인 필요' : nearby.total > nearby.items.length ? `${nearby.total}곳 중 가까운 ${nearby.items.length}곳` : `${nearby.total}곳`;
   return <div className="app-shell">
-    <header className="app-header">
-      <a className="brand" href="/" aria-label="수원 대피소 비교 지도 홈"><span className="brand-icon">S</span><span>수원 대피소<span className="brand-sub">비교 지도</span></span></a>
-      <span className="header-caption">어디로 갈지, 함께 비교하다</span>
-      <span className="version-badge">개발 시작 버전</span>
+    <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon" aria-hidden="true">⌂</span><span>대피소<span className="brand-light">찾기</span><small>내 주변 대피소와 급수시설</small></span></a>
+      <div className="header-note"><span className="live-dot" /> 행정안전부 등록정보</div>
+      <button className="header-location" onClick={() => setDialogOpen(true)}>◎ <span>위치 설정</span></button>
     </header>
-    <main className="main-layout">
-      <aside className="sidebar">
-        <div className="intro"><div className="eyebrow">SUWON SHELTER MAP</div><h1>내 주변 대피소,<br /><em>한눈에 비교하세요.</em></h1><p>이동시간부터 주변 시설까지.</p></div>
-        <div className="origin-card"><span className="origin-caption">출발 위치</span><strong>{locationMessage}</strong><small>{origin.latitude.toFixed(5)}, {origin.longitude.toFixed(5)}</small><div className="location-actions"><button onClick={locate}>◎ 내 위치</button><button onClick={reset}>경기대로 이동</button></div></div>
-        <div className="tabs" role="tablist" aria-label="비교 기능">
-          {['도보 경로', '도로 통제', '주변 시설'].map((label, i) => <button key={label} role="tab" id={`tab-${i}`} aria-selected={tab === i} aria-controls="feature-content" onClick={() => setTab(i)}>{label}</button>)}
-        </div>
-        <div id="feature-content" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          {tab === 0 && <RoutePanel origin={origin} shelters={shelters} routes={routes} busy={busy} error={routeError} onCompare={compare} />}
-          {tab === 1 && <IncidentPanel incidents={incidents} routes={routes} />}
-          {tab === 2 && <FacilityPanel facilities={facilities} shelters={candidates} />}
-        </div>
-        <div className="sidebar-footer">지도 클릭으로 출발 위치를 바꿀 수 있습니다.<br />현재 위치는 서버에 자동 저장하지 않습니다.</div>
-      </aside>
-      <div className="map-column">
-        <MapView origin={origin} focusPoint={focusPoint} onOriginChange={chooseOrigin} shelters={candidates} routes={routes} incidents={nearbyIncidents} facilities={tab === 2 ? nearbyFacilities : []} />
-        <div className="map-bottom"><span>경기대 기준 직선 <strong>{(distanceMeters(CAMPUS, origin) / 1000).toFixed(2)} km</strong></span><span>실제 지도 · 공공데이터 연동 개발 예정</span></div>
+    <main className="map-stage">
+      <MapView pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
+        selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} />
+      <div className="map-toolbar">
+        <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
+          <button className="building-search" onClick={() => setDialogOpen(true)}><span aria-hidden="true">⌕</span> 건물·주소 찾기</button></div>
+        <button className="locate-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}>◎</button>
       </div>
+      {!picking && <CategoryFilters pois={pois} onPoi={(kind, value) => setPois(current => ({ ...current, [kind]: value }))} shelters={showShelters} water={showWater}
+        onShelters={value => { setShowShelters(value); setSelectedId(null); setVisibleRows(10); }}
+        onWater={value => { setShowWater(value); setSelectedId(null); setVisibleRows(10); }} />}
+      {!picking && <aside className={`nearby-panel${listOpen ? ' is-open' : ''}`} aria-label="주변 시설 목록">
+        <div className="panel-heading"><div><div className="eyebrow">NEARBY FACILITIES</div><h1>대피소·급수시설</h1></div><span className="shelter-type">선택한 시설</span></div>
+        <button className="selected-location" onClick={() => setDialogOpen(true)}><span className="location-dot" aria-hidden="true" /><span><strong>{location?.name ?? '현재 위치를 설정해 주세요'}</strong><small>{location?.address ?? '위치를 정하면 가까운 대피소만 보여드려요.'}</small></span><span aria-hidden="true">›</span></button>
+        {location?.accuracy && location.accuracy > 1000 && <p className="inline-message">기기 위치 오차가 큽니다. 지도에서 위치를 확인해 주세요.</p>}
+        <div className="radius-control"><span>검색 반경</span><div>{[500, 1000, 2000, 5000].map(radius => <button key={radius} aria-pressed={radiusM === radius} onClick={() => { setRadiusM(radius); setSelectedId(null); setVisibleRows(10); }}>{radius < 1000 ? `${radius}m` : `${radius / 1000}km`}</button>)}</div></div>
+        <div className="results-heading"><strong>{location ? totalText : '위치 설정 전'}</strong><span>직선거리 가까운 순</span></div>
+        <div className="nearby-list">
+          {showShelters && (shelters.loading || shelters.error || shelters.data?.meta.status !== 'ready') && <p className="dataset-notice" role="status">{shelters.loading ? '대피소 불러오는 중…' : shelters.error ? '대피소 조회 실패 · 연결 상태를 확인해 주세요.' : '대피소 데이터 연동 준비 중'}</p>}
+          {showWater && <p className="dataset-notice water" role="status">{facilities.loading ? '비상급수시설 불러오는 중…' : facilities.error ? '비상급수시설 조회 실패 · 연결 상태를 확인해 주세요.' : facilities.data?.meta.status !== 'ready' ? '비상급수시설 데이터 연동 준비 중 · 시설이 없다는 뜻은 아닙니다.' : '급수시설 등록정보입니다. 음용 가능 여부와 현장 운영 상태를 확인해 주세요.'}</p>}
+
+          {!location ? <div className="list-empty"><span aria-hidden="true">◎</span><strong>어디에서 찾을까요?</strong><p>현재 위치를 사용하거나<br />주변 건물을 선택해 주세요.</p><button className="button primary" onClick={() => setDialogOpen(true)}>위치 설정하기</button></div>
+            : !showShelters && !showWater ? <div className="list-empty"><strong>대피소·급수시설 선택 꺼짐</strong><p>편의점·마트·주유소는<br />카테고리를 켜고 지도에서 확인해 주세요.</p></div>
+              : pending && nearby.items.length === 0 ? null
+              : nearby.items.length === 0 ? <div className="list-empty"><strong>표시할 시설이 없습니다</strong><p>데이터 상태를 확인하거나<br />검색 반경을 넓혀 주세요.</p></div>
+                    : nearby.items.slice(0, visibleRows).map(s => <button className={`shelter-result${selectedId === s.id ? ' is-selected' : ''}`} key={s.id} onClick={() => selectShelter(s.id)}>
+                      <span className={`shelter-rank ${s.kind}`}><FacilityIcon kind={s.kind} /></span><span className="shelter-result-text"><strong>{s.name}</strong><small>{s.address}</small><span className="result-tags"><em>직선 {formatDistance(s.distanceM)}</em><span>{s.kind === 'water' ? '비상급수시설' : '민방위 대피소'}</span></span></span><span className="result-arrow" aria-hidden="true">›</span>
+                    </button>)}
+          {visibleRows < nearby.items.length && <button className="more-results" onClick={() => setVisibleRows(count => count + 10)}>더 보기 ({visibleRows}/{nearby.items.length})</button>}
+        </div>
+        <div className="panel-footer"><span>등록정보 기준 · 현재 개방 여부 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div>
+      </aside>}
+      {picking ? <div className="pick-bar" role="status"><strong>{draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요'}</strong>{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={() => draft && chooseMapPoint(draft, '지도에서 선택한 위치')}>이 위치로 설정</button></div></div>
+        : <div className="map-bottom-actions">{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}>↻ 현 지도 중심으로 검색</button>}
+          <button className="mobile-list-toggle" onClick={() => setListOpen(open => !open)}>{listOpen ? '지도 보기' : `대피소·급수시설 ${location ? nearby.items.length + '곳' : ''} 목록`}</button></div>}
+      {!picking && location && <div className="map-status"><span className="status-pin" aria-hidden="true" />선택 위치 반경 {formatDistance(radiusM)} · 대피소·급수 {totalText}</div>}
     </main>
-    <footer className="app-footer">평상시 사전 비교를 위한 개발 프로젝트입니다. 실제 비상시에는 공식 대피 안내를 따라 주세요.</footer>
+    <footer className="app-footer">평상시 사전 확인용 서비스입니다. 실제 비상시에는 공식 대피 안내를 따라 주세요.</footer>
+    {dialogOpen && <LocationDialog {...areaProps} shelters={all} locating={locating} locationError={locationError}
+      onManualInput={() => { requestId.current += 1; setLocating(false); }}
+      onLocate={() => void locate()} onChoose={choosePlace} onPickMap={startPicking} hasLocation={!!location}
+      onClose={() => { requestId.current += 1; setLocating(false); setDialogOpen(false); setPicking(false); setDraft(null); if (location) setFocus({ point: location.point, zoom: 14 }); }} />}
   </div>;
 }

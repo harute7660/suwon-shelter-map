@@ -28,10 +28,12 @@ services:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     environment:
       DATABASE_URL: postgresql://shelter:${POSTGRES_PASSWORD:-local-development-only}@db:5432/shelter
+      DATA_GO_KR_SERVICE_KEY: ${DATA_GO_KR_SERVICE_KEY:-}
       GG_API_KEY: ${GG_API_KEY:-}
       TMAP_API_KEY: ${TMAP_API_KEY:-}
       UTIC_API_KEY: ${UTIC_API_KEY:-}
       NMC_API_KEY: ${NMC_API_KEY:-}
+      PLACE_SEARCH_URL: ${PLACE_SEARCH_URL-https://photon.komoot.io/api/}
     volumes:
       - ./backend:/app
     depends_on:

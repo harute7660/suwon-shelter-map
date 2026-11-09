@@ -15,6 +15,7 @@
 
 | GitHub 계정 | 브랜치 | PR 대상 |
 |---|---|---|
+| harute7660 | personal/harute7660 | develop |
 | Leeyewon2179 | personal/leeyewon2179 | develop |
 | SiRang2327 | personal/sirang2327 | develop |
 

@@ -113,6 +113,47 @@
         }
       }
     },
+    "/api/places/search": {
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Search Places",
+        "operationId": "search_places_api_places_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceResults"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health/live": {
       "get": {
         "tags": [
@@ -246,6 +287,44 @@
               }
             ],
             "title": "Phone"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "default": ""
+          },
+          "water_usage": {
+            "type": "string",
+            "enum": [
+              "drinking",
+              "domestic",
+              "unknown"
+            ],
+            "title": "Water Usage",
+            "default": "unknown"
+          },
+          "water_quality_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Quality Checked At"
+          },
+          "operating_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Status"
           }
         },
         "type": "object",
@@ -360,6 +439,107 @@
           "message"
         ],
         "title": "Metadata"
+      },
+      "Place": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "address",
+          "location",
+          "kind"
+        ],
+        "title": "Place"
+      },
+      "PlaceResults": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "© OpenStreetMap contributors"
+          },
+          "attribution_url": {
+            "type": "string",
+            "title": "Attribution Url",
+            "default": "https://www.openstreetmap.org/copyright"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "PlaceResults"
+      },
+      "PlaceSearch": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Query"
+          },
+          "west": {
+            "type": "number",
+            "maximum": 132.3,
+            "minimum": 124.0,
+            "title": "West"
+          },
+          "south": {
+            "type": "number",
+            "maximum": 39.0,
+            "minimum": 32.5,
+            "title": "South"
+          },
+          "east": {
+            "type": "number",
+            "maximum": 132.3,
+            "minimum": 124.0,
+            "title": "East"
+          },
+          "north": {
+            "type": "number",
+            "maximum": 39.0,
+            "minimum": 32.5,
+            "title": "North"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "west",
+          "south",
+          "east",
+          "north"
+        ],
+        "title": "PlaceSearch"
       },
       "Point": {
         "properties": {

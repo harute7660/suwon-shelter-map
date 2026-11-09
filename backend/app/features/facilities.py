@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter
@@ -13,6 +14,11 @@ class Facility(BaseModel):
     kind: Literal["water", "emergency_medical"]
     location: Point
     phone: str | None = None
+    address: str = ""
+    water_usage: Literal["drinking", "domestic", "unknown"] = "unknown"
+    water_quality_checked_at: date | None = None
+    # Registration is not evidence of current availability or water safety.
+    operating_status: str | None = None
 
 
 router = APIRouter(prefix="/facilities", tags=["facilities"])

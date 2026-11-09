@@ -6,8 +6,11 @@ export function DataState<T>({ resource }: { resource: Resource<T> }) {
   if (!resource.data || resource.data.meta.status === 'not_loaded') {
     return <div className="empty-state"><span className="empty-icon" aria-hidden="true">＋</span>
       <strong>실제 데이터 연결 전</strong>
-      <p>현재는 수원 지도를 둘러볼 수 있어요.<br />데이터가 연결되면 이곳에 표시됩니다.</p>
+      <p>현재는 지도를 둘러볼 수 있어요.<br />데이터가 연결되면 이곳에 표시됩니다.</p>
     </div>;
   }
-  return <p className="data-state">수집 {resource.data.meta.fetched_at ? new Date(resource.data.meta.fetched_at).toLocaleString('ko-KR') : '시각 미상'} · {resource.data.items.length}건</p>;
+  return <div className="data-state"><p>수집 {resource.data.meta.fetched_at ? new Date(resource.data.meta.fetched_at).toLocaleString('ko-KR') : '시각 미상'} · {resource.data.items.length.toLocaleString('ko-KR')}건</p>
+    <p>{resource.data.meta.message}</p>
+    {resource.data.meta.source_url?.startsWith('https://') && <a href={resource.data.meta.source_url} target="_blank" rel="noreferrer">공공데이터 출처 보기 ↗</a>}
+  </div>;
 }
