@@ -24,19 +24,19 @@ def test_unloaded_data_is_distinct_from_an_empty_real_dataset(monkeypatch):
 def test_route_comparison_requires_shelter_snapshot(monkeypatch):
     monkeypatch.setattr(db, "get_snapshot", lambda kind: None)
     response = client.post("/api/routes/compare", json={
-        "origin": {"longitude": 127.0, "latitude": 37.3}, "shelter_ids": ["test-only"],
+        "origin": {"longitude": 127.0, "latitude": 37.3},
     })
     assert response.status_code == 503
 
 
-def test_invalid_location_and_too_many_candidates_are_rejected():
-    for origin, ids in [
-        ({"longitude": 200, "latitude": 37}, ["a"]),
-        ({"longitude": 127, "latitude": 37}, ["a", "b", "c", "d"]),
-        ({"longitude": 127, "latitude": 37}, ["a", "a"]),
+def test_invalid_route_origin_is_rejected():
+    for origin in [
+        {"longitude": 200, "latitude": 37},
+        {"longitude": 127, "latitude": 91},
+        {"longitude": 127},
     ]:
         assert client.post("/api/routes/compare", json={
-            "origin": origin, "shelter_ids": ids,
+            "origin": origin,
         }).status_code == 422
 
 

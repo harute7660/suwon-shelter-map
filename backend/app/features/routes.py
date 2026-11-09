@@ -1,5 +1,8 @@
+from heapq import nsmallest
+from math import atan2, cos, radians, sin, sqrt
+
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from app import db
 from app.common import Point
@@ -8,17 +11,9 @@ from app.features.tmap_routes import TmapRouteError, get_walking_route
 
 
 class RouteRequest(BaseModel):
-    origin: Point
-    shelter_ids: list[str] = Field(min_length=1, max_length=3)
+    model_config = ConfigDict(extra="forbid")
 
-    @field_validator("shelter_ids")
-    @classmethod
-    def validate_shelter_ids(cls, value: list[str]) -> list[str]:
-        if len(value) != len(set(value)):
-            raise ValueError("대피소 ID는 중복될 수 없습니다.")
-        if any(not shelter_id.strip() for shelter_id in value):
-            raise ValueError("대피소 ID는 비어 있을 수 없습니다.")
-        return value
+    origin: Point
 
 
 class WalkingRoute(BaseModel):
@@ -31,6 +26,19 @@ class WalkingRoute(BaseModel):
 router = APIRouter(prefix="/routes", tags=["routes"])
 
 
+def straight_distance_m(origin: Point, destination: Point) -> float:
+    """Great-circle distance for selecting candidates, never walking time."""
+    latitude_delta = radians(destination.latitude - origin.latitude)
+    longitude_delta = radians(destination.longitude - origin.longitude)
+    a = (
+        sin(latitude_delta / 2) ** 2
+        + cos(radians(origin.latitude)) * cos(radians(destination.latitude))
+        * sin(longitude_delta / 2) ** 2
+    )
+    a = min(1.0, max(0.0, a))
+    return 6371008.8 * 2 * atan2(sqrt(a), sqrt(1 - a))
+
+
 @router.post("/compare", response_model=list[WalkingRoute])
 def compare_routes(request: RouteRequest) -> list[WalkingRoute]:
     snapshot = db.get_snapshot("shelters")
@@ -41,29 +49,23 @@ def compare_routes(request: RouteRequest) -> list[WalkingRoute]:
         )
 
     shelters = [Shelter.model_validate(item) for item in snapshot["items"]]
-    shelters_by_id = {shelter.id: shelter for shelter in shelters}
-
-    missing_ids = [
-        shelter_id
-        for shelter_id in request.shelter_ids
-        if shelter_id not in shelters_by_id
-    ]
-    if missing_ids:
-        raise HTTPException(
-            status_code=404,
-            detail="요청한 대피소를 찾을 수 없습니다.",
-        )
+    candidates = nsmallest(
+        3, shelters,
+        key=lambda shelter: (
+            straight_distance_m(request.origin, shelter.location), shelter.id,
+        ),
+    )
 
     try:
         routes = []
-        for shelter_id in request.shelter_ids:
+        for shelter in candidates:
             result = get_walking_route(
                 origin=request.origin,
-                destination=shelters_by_id[shelter_id].location,
+                destination=shelter.location,
             )
             routes.append(
                 WalkingRoute(
-                    shelter_id=shelter_id,
+                    shelter_id=shelter.id,
                     distance_m=result.distance_m,
                     duration_s=result.duration_s,
                     path=result.path,

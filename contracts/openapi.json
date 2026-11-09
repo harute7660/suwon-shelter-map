@@ -568,21 +568,12 @@
         "properties": {
           "origin": {
             "$ref": "#/components/schemas/Point"
-          },
-          "shelter_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 3,
-            "minItems": 1,
-            "title": "Shelter Ids"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
-          "origin",
-          "shelter_ids"
+          "origin"
         ],
         "title": "RouteRequest"
       },

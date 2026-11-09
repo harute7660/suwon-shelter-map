@@ -21,14 +21,14 @@ for kind in ("shelters", "incidents", "facilities"):
     assert isinstance(body["items"], list)
 request = Request(
     base + "/api/routes/compare",
-    data=json.dumps({"origin": {"longitude": 127, "latitude": 37},
-                     "shelter_ids": ["contract-test-only"]}).encode(),
+    # Reject before candidate selection so smoke never spends TMAP quota.
+    data=json.dumps({"origin": {"longitude": 200, "latitude": 37}}).encode(),
     headers={"Content-Type": "application/json"},
 )
 try:
     urlopen(request, timeout=10)
 except HTTPError as error:
-    assert error.code in (404, 503), error.code
+    assert error.code == 422, error.code
 else:
     raise AssertionError("Route comparison unexpectedly returned a route.")
 print("PASS: web → API → database; data endpoints and route error handling checked.")

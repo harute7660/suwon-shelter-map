@@ -259,8 +259,6 @@ export interface components {
         /** RouteRequest */
         RouteRequest: {
             origin: components["schemas"]["Point"];
-            /** Shelter Ids */
-            shelter_ids: string[];
         };
         /** Shelter */
         Shelter: {
