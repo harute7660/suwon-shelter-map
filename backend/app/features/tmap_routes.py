@@ -14,6 +14,10 @@ class TmapRouteError(Exception):
     """TMAP 요청 또는 응답을 처리할 수 없을 때 발생합니다."""
 
 
+class TmapConfigurationError(TmapRouteError):
+    """TMAP 서비스 키가 아직 설정되지 않았습니다."""
+
+
 @dataclass(frozen=True)
 class TmapRouteResult:
     distance_m: float
@@ -35,7 +39,7 @@ def _line_coordinates(geometry: dict) -> list[list[float]]:
 def get_walking_route(origin: Point, destination: Point) -> TmapRouteResult:
     app_key = os.environ.get("TMAP_API_KEY", "").strip()
     if not app_key:
-        raise TmapRouteError("TMAP_API_KEY가 설정되지 않았습니다.")
+        raise TmapConfigurationError("TMAP_API_KEY가 설정되지 않았습니다.")
 
     payload = {
         "startX": f"{origin.longitude:.7f}",

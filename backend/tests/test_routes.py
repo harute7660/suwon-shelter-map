@@ -107,3 +107,15 @@ def test_candidate_distance_is_geographic_not_degrees():
         111195, abs=1,
     )
     assert routes.straight_distance_m(origin, Point(longitude=128, latitude=37)) < 90000
+
+
+def test_unconfigured_tmap_is_reported_as_unavailable_without_network(monkeypatch):
+    from app.features import tmap_routes
+    install_snapshot(monkeypatch, [shelter("a", 127.001)])
+    monkeypatch.delenv("TMAP_API_KEY", raising=False)
+    fetch = Mock()
+    monkeypatch.setattr(tmap_routes, "urlopen", fetch)
+    response = client.post("/api/routes/compare", json={"origin": ORIGIN})
+    assert response.status_code == 503
+    assert "준비되지 않았습니다" in response.json()["detail"]
+    fetch.assert_not_called()

@@ -8,7 +8,8 @@ import { loadNearbyPois } from './nearbyPois';
 import { addNearbyPoiLayers, setNearbyPoiData, POI_SOURCE, POI_CLUSTERS, POI_POINTS } from './nearbyPoiLayers';
 const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false };
 import { distanceMeters, toLngLat } from '../shared/geo';
-import type { Point } from '../shared/types';
+import type { Point, WalkingRoute } from '../shared/types';
+import { addWalkingRouteLayers, updateWalkingRoutes } from './walkingRouteLayers';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
 import { formatDistance, SEOUL } from '../features/location/location';
 
@@ -16,7 +17,7 @@ maplibregl.setWorkerUrl(workerUrl);
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 export type MapFocus = { point: Point; zoom: number };
-type Props = { pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void };
+type Props = { routes: WalkingRoute[]; selectedRouteId: string | null; onRouteSelect: (id: string | null) => void; pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void };
 
 function pinImage(color: string, water = false) {
   const canvas = document.createElement('canvas'); canvas.width = 48; canvas.height = 60;
@@ -106,6 +107,8 @@ export function MapView(props: Props) {
         'text-field': '', 'text-font': ['Noto Sans Regular'], 'text-size': 11,
         'text-offset': [0, -2.3], 'text-allow-overlap': true,
       }, paint: { 'text-color': '#fff' } });
+      addWalkingRouteLayers(map);
+      updateWalkingRoutes(map, latest.current.routes, latest.current.selectedRouteId, true);
       const label = map.getStyle().layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
       if (map.getSource('openmaptiles')) map.addLayer({
         id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
@@ -114,7 +117,7 @@ export function MapView(props: Props) {
           'fill-extrusion-base': ['max', 0, ['to-number', ['get', 'render_min_height'], 0]], 'fill-extrusion-opacity': .8 },
       }, label?.id);
       setNearbyPoiData(map, poiDataRef.current, latest.current.pois, latest.current.picking);
-      for (const layer of ['shelter-clusters', 'shelter-pins', POI_CLUSTERS, POI_POINTS]) {
+      for (const layer of ['shelter-clusters', 'shelter-pins', POI_CLUSTERS, POI_POINTS, 'walking-route-lines', 'walking-route-ends']) {
         map.on('mouseenter', layer, () => { if (!latest.current.picking) map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = latest.current.picking ? 'crosshair' : ''; });
       }
@@ -127,6 +130,8 @@ export function MapView(props: Props) {
     map.on('click', event => {
       if (latest.current.picking) { latest.current.onPick({ longitude: event.lngLat.lng, latitude: event.lngLat.lat }); return; }
       if (!map.getLayer('shelter-pins')) return;
+      const route = map.queryRenderedFeatures(event.point, { layers: ['walking-route-ends', 'walking-route-lines'] })[0];
+      if (route) { setPoi(null); popupRef.current?.remove(); latest.current.onRouteSelect(String(route.properties.id)); return; }
       const cluster = map.queryRenderedFeatures(event.point, { layers: ['shelter-clusters'] })[0];
       if (cluster?.geometry.type === 'Point') {
         setPoi(null);
@@ -158,6 +163,10 @@ export function MapView(props: Props) {
     if (map) setNearbyPoiData(map, poiData, props.pois, props.picking);
     setPoi(current => current && !props.pois[current.category] ? null : current);
   }, [poiData, props.pois, props.picking]);
+  useEffect(() => {
+    if (mapRef.current) updateWalkingRoutes(mapRef.current, props.picking ? [] : props.routes, props.selectedRouteId, !props.picking);
+    popupRef.current?.remove(); setPoi(null);
+  }, [props.routes, props.selectedRouteId, props.picking]);
   useEffect(() => { if (mapRef.current) updateData(mapRef.current, props); }, [props.shelters, props.selectedId, props.origin, props.radiusM, props.picking]);
   useEffect(() => {
     const map = mapRef.current; if (!map) return;

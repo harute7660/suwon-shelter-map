@@ -1,0 +1,33 @@
+import type { FeatureCollection, LineString, Point as GeoPoint } from 'geojson';
+import type { WalkingRoute } from '../../shared/types';
+
+export const ROUTE_COLORS = ['#2563c5', '#168571', '#8850b3'];
+
+export function formatWalkTime(seconds: number) {
+  if (seconds < 60) return '1분 미만';
+  const minutes = Math.ceil(seconds / 60);
+  return minutes < 60 ? `약 ${minutes}분` : `약 ${Math.floor(minutes / 60)}시간${minutes % 60 ? ` ${minutes % 60}분` : ''}`;
+}
+
+export function routeGeometry(routes: WalkingRoute[], selectedId: string | null): FeatureCollection<LineString | GeoPoint> {
+  const features: FeatureCollection<LineString | GeoPoint>['features'] = [];
+  routes.forEach((route, index) => {
+    if (route.path.length < 2) return;
+    const coordinates = route.path.map(p => [p.longitude, p.latitude]);
+    const properties = { id: route.shelter_id, rank: index + 1, color: ROUTE_COLORS[index % ROUTE_COLORS.length], active: selectedId === null || selectedId === route.shelter_id };
+    features.push(
+      { type: 'Feature', properties, geometry: { type: 'LineString', coordinates } },
+      { type: 'Feature', properties, geometry: { type: 'Point', coordinates: coordinates[coordinates.length - 1] } },
+    );
+  });
+  return { type: 'FeatureCollection', features };
+}
+
+export function routeBounds(routes: WalkingRoute[], selectedId: string | null): [[number, number], [number, number]] | null {
+  const points = routes.filter(r => selectedId === null || r.shelter_id === selectedId).flatMap(r => r.path);
+  if (!points.length) return null;
+  return points.reduce<[[number, number], [number, number]]>((bounds, point) => [
+    [Math.min(bounds[0][0], point.longitude), Math.min(bounds[0][1], point.latitude)],
+    [Math.max(bounds[1][0], point.longitude), Math.max(bounds[1][1], point.latitude)],
+  ], [[Infinity, Infinity], [-Infinity, -Infinity]]);
+}

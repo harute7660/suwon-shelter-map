@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app import db
 from app.common import Point
 from app.features.shelters import Shelter
-from app.features.tmap_routes import TmapRouteError, get_walking_route
+from app.features.tmap_routes import TmapConfigurationError, TmapRouteError, get_walking_route
 
 
 class RouteRequest(BaseModel):
@@ -72,6 +72,11 @@ def compare_routes(request: RouteRequest) -> list[WalkingRoute]:
                 )
             )
         return routes
+    except TmapConfigurationError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="도보 경로 서비스가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.",
+        ) from exc
     except TmapRouteError as exc:
         raise HTTPException(
             status_code=502,
