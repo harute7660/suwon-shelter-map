@@ -12,7 +12,7 @@ import { buildSearchAreas, deviceLocation, formatDistance, isSupportedLocation, 
 export function App() {
   const facilities = useDataset<Facility>('/facilities');
   const [showShelters, setShowShelters] = useState(true);
-  const [showWater, setShowWater] = useState(false);
+  const [showWater, setShowWater] = useState(true);
   const [pois, setPois] = useState<PoiVisibility>({ fuel: true, convenience: true, supermarket: true });
   const shelters = useDataset<Shelter>('/shelters');
   const all = useMemo(() => shelters.data?.items ?? [], [shelters.data]);
@@ -117,7 +117,11 @@ export function App() {
                     </button>)}
           {visibleRows < nearby.items.length && <button className="more-results" onClick={() => setVisibleRows(count => count + 10)}>더 보기 ({visibleRows}/{nearby.items.length})</button>}
         </div>
-        <div className="panel-footer"><span>등록정보 기준 · 현재 개방 여부 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div>
+        <div className="collection-dates" aria-label="시설 데이터 수집일">
+          {showShelters && shelters.data?.meta.fetched_at && <span>대피소 수집 {new Date(shelters.data.meta.fetched_at).toLocaleDateString('ko-KR')}</span>}
+          {showWater && facilities.data?.meta.fetched_at && <span>급수시설 수집 {new Date(facilities.data.meta.fetched_at).toLocaleDateString('ko-KR')}</span>}
+        </div>
+        <div className="panel-footer"><span>수집본 기준 · 현재 개방 여부 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div>
       </aside>}
       {picking ? <div className="pick-bar" role="status"><strong>{draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요'}</strong>{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={() => draft && chooseMapPoint(draft, '지도에서 선택한 위치')}>이 위치로 설정</button></div></div>
         : <div className="map-bottom-actions">{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}>↻ 현 지도 중심으로 검색</button>}

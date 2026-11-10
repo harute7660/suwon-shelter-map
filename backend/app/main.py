@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app import db
+from app.bootstrap import seed_missing_datasets
 from app.features import facilities, incidents, places, routes, shelters
 
 
@@ -11,6 +12,8 @@ from app.features import facilities, incidents, places, routes, shelters
 async def lifespan(app):
     if os.environ.get("DATABASE_URL"):
         db.initialize()
+        if os.environ.get("BOOTSTRAP_PUBLIC_DATA", "true").lower() == "true":
+            seed_missing_datasets()
     yield
 
 

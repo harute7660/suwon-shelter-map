@@ -31,3 +31,7 @@ MapLibre의 지도 저작자 표시를 유지합니다. OpenFreeMap은 지도 �
 환경 참고: https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/adding-a-dev-container-configuration/introduction-to-dev-containers
 
 개발 서버 설정: https://vite.dev/config/server-options
+
+## 동봉 공공데이터
+
+행정안전부 민방위대피시설(2026-11-03 수집)과 비상급수시설(2026-11-07 수집) 정규화 자료를 팀 초기 실행에 사용합니다. 데이터는 코드와 별도 이용 조건을 따릅니다. 시설 등록 정보이며 현재 이용 가능 여부를 보장하지 않습니다. 출처·건수·공공누리 조건은 [공공데이터 안내](backend/public_data/README.md)와 manifest를 참고하세요.
