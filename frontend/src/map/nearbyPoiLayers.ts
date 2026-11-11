@@ -6,7 +6,7 @@ export const POI_CLUSTERS = 'resource-clusters';
 export const POI_POINTS = 'resource-points';
 export function setNearbyPoiData(map: Map, items: MapPoi[], visible: PoiVisibility, picking: boolean) {
   const data: FeatureCollection = { type: 'FeatureCollection', features: items.filter(p => visible[p.category] && !picking).map(p => ({
-    type: 'Feature', properties: { name: p.name, subclass: p.category },
+    type: 'Feature', id: p.id, properties: { id: p.id, name: p.name, subclass: p.category },
     geometry: { type: 'Point', coordinates: [p.location.longitude, p.location.latitude] },
   })) };
   (map.getSource(POI_SOURCE) as GeoJSONSource | undefined)?.setData(data);
@@ -16,7 +16,7 @@ function facilityImage(kind: 'fuel' | 'convenience' | 'supermarket' | 'cluster')
   const cluster = kind === 'cluster';
   canvas.width = cluster ? 144 : 76; canvas.height = cluster ? 80 : 84;
   const ctx = canvas.getContext('2d')!; ctx.scale(2, 2);
-  const color = kind === 'fuel' ? '#b87825' : kind === 'convenience' ? '#32826b' : '#7962aa';
+  const color = kind === 'fuel' ? '#96601d' : kind === 'convenience' ? '#32826b' : '#7962aa';
   ctx.shadowColor = '#16344a30'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
   ctx.beginPath(); ctx.roundRect(3, 3, cluster ? 66 : 32, cluster ? 32 : 32, cluster ? 12 : 11);
   ctx.fillStyle = cluster ? '#ffffff' : color; ctx.fill();

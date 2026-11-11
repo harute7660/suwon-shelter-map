@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "count": 133823,
+  "sha256": "3ec0f5f085cf880be8623316923137ee372cf133a29eda0ce4a54d14e4275c64",
+  "source_url": "https://www.data.go.kr/data/15083033/fileData.do",
+  "fetched_at": "2026-11-11T07:28:25.606947+00:00",
+  "data_date": "2026-09-30",
+  "provider": "소상공인시장진흥공단",
+  "license": "이용허락범위 제한 없음",
+  "license_url": "https://www.data.go.kr/data/15083033/fileData.do",
+  "rawzipsha256": "c83b30e7a1d1144864a91d0e1818abf360f565972878d6e3c88d75ceafe2286a",
+  "category_codes": {
+    "G20405": "convenience",
+    "G20404": "supermarket",
+    "G21401": "fuel"
+  },
+  "category_counts": {
+    "convenience": 56568,
+    "fuel": 12498,
+    "supermarket": 64757
+  },
+  "cleanup_counts": {
+    "category_conflicts_resolved": 678,
+    "duplicate_identity_rows_removed": 2671,
+    "duplicate_source_rows_removed": 0,
+    "identity_coordinate_conflicts": 7,
+    "input_rows": 2753778,
+    "output_rows": 133823,
+    "position_review_rows": 543,
+    "rejected_coordinates": 0,
+    "rejected_missing_address": 0,
+    "rejected_missing_id_or_name": 0,
+    "selected_rows": 136494,
+    "source_coordinate_conflicts": 0
+  }
+}

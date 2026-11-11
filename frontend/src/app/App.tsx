@@ -7,6 +7,7 @@ import { MapView, type MapFocus } from '../map/MapView';
 import { useDataset } from '../shared/api';
 import type { Facility, Point, Shelter } from '../shared/types';
 import { distanceMeters } from '../shared/geo';
+import { UiIcon } from '../shared/UiIcon';
 import { AreaFields, LocationDialog } from '../features/location/LocationDialog';
 import { buildSearchAreas, deviceLocation, formatDistance, isSupportedLocation, SEOUL, type LocationChoice, type PlaceOption } from '../features/location/location';
 
@@ -141,31 +142,31 @@ export function App() {
   const pending = (showShelters && (shelters.loading || !!shelters.error || shelters.data?.meta.status !== 'ready')) || (showWater && (facilities.loading || !!facilities.error || facilities.data?.meta.status !== 'ready'));
   const totalText = pending && nearby.total === 0 ? '데이터 확인 필요' : nearby.total > nearby.items.length ? `${nearby.total}곳 중 가까운 ${nearby.items.length}곳` : `${nearby.total}곳`;
   return <div className="app-shell">
-    <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon" aria-hidden="true">⌂</span><span>대피소<span className="brand-light">찾기</span><small>내 주변 대피소와 급수시설</small></span></a>
+    <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon"><FacilityIcon kind="shelter" /></span><span>대피소<span className="brand-light">찾기</span><small>내 주변 대피소와 급수시설</small></span></a>
       <div className="header-note"><span className="live-dot" /> 행정안전부 등록정보</div>
-      <button className="header-location" disabled={routePicking} onClick={() => setDialogOpen(true)}>◎ <span>위치 설정</span></button>
+      <button className="header-location" disabled={routePicking} onClick={() => setDialogOpen(true)}><UiIcon name="locate" /><span>위치 설정</span></button>
     </header>
     <main className="map-stage">
       <MapView pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
         selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} />
       {!routePicking && <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
-          <button className="building-search" onClick={() => setDialogOpen(true)}><span aria-hidden="true">⌕</span> 건물·주소 찾기</button></div>
-        <button className="locate-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}>◎</button>
+          <button className="building-search" onClick={() => setDialogOpen(true)}><span><UiIcon name="search" /></span> 건물·주소 찾기</button></div>
+        <button className="locate-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}><UiIcon name="locate" /></button>
       </div>}
       {!picking && <CategoryFilters pois={pois} onPoi={(kind, value) => setPois(current => ({ ...current, [kind]: value }))} shelters={showShelters} water={showWater}
         onDirections={() => openDirections()}
         onShelters={value => { setShowShelters(value); setSelectedId(null); setVisibleRows(10); }}
         onWater={value => { setShowWater(value); setSelectedId(null); setVisibleRows(10); }} />}
       {!picking && <aside className={`nearby-panel${listOpen ? ' is-open' : ''}`} aria-label="주변 시설 목록">
-        <div className="panel-heading"><div><div className="eyebrow">NEARBY FACILITIES</div><h1>대피소·급수시설</h1></div><span className="shelter-type">선택한 시설</span></div>
+        <div className="panel-heading"><h1>대피소·급수시설</h1><button type="button" className="panel-expand" aria-expanded={listOpen} onClick={() => setListOpen(open => !open)}><span className="panel-expand-desktop">{listOpen ? '작게 보기' : '크게 보기'}</span><span className="panel-expand-mobile">지도 보기</span></button></div>
         <button className="selected-location" onClick={() => setDialogOpen(true)}><span className="location-dot" aria-hidden="true" /><span><strong>{location?.name ?? '현재 위치를 설정해 주세요'}</strong><small>{location?.address ?? '위치를 정하면 가까운 대피소만 보여드려요.'}</small></span><span aria-hidden="true">›</span></button>
         {location?.accuracy && location.accuracy > 1000 && <p className="inline-message">기기 위치 오차가 큽니다. 지도에서 위치를 확인해 주세요.</p>}
         <div className="radius-control"><span>검색 반경</span><div>{[500, 1000, 2000, 5000].map(radius => <button key={radius} aria-pressed={radiusM === radius} onClick={() => { setRadiusM(radius); setSelectedId(null); setVisibleRows(10); }}>{radius < 1000 ? `${radius}m` : `${radius / 1000}km`}</button>)}</div></div>
         <div className="results-heading"><strong>{location ? totalText : '위치 설정 전'}</strong><span>직선거리 가까운 순</span></div>
         <div className="nearby-list">
           {showShelters && (shelters.loading || shelters.error || shelters.data?.meta.status !== 'ready') && <p className="dataset-notice" role="status">{shelters.loading ? '대피소 불러오는 중…' : shelters.error ? '대피소 조회 실패 · 연결 상태를 확인해 주세요.' : '대피소 데이터 연동 준비 중'}</p>}
-          {showWater && <p className="dataset-notice water" role="status">{facilities.loading ? '비상급수시설 불러오는 중…' : facilities.error ? '비상급수시설 조회 실패 · 연결 상태를 확인해 주세요.' : facilities.data?.meta.status !== 'ready' ? '비상급수시설 데이터 연동 준비 중 · 시설이 없다는 뜻은 아닙니다.' : '급수시설 등록정보입니다. 음용 가능 여부와 현장 운영 상태를 확인해 주세요.'}</p>}
+          {showWater && (facilities.loading || facilities.error || facilities.data?.meta.status !== 'ready') && <p className="dataset-notice water" role="status">{facilities.loading ? '비상급수시설 불러오는 중…' : facilities.error ? '비상급수시설 조회 실패 · 연결 상태를 확인해 주세요.' : '비상급수시설 데이터 연동 준비 중 · 시설이 없다는 뜻은 아닙니다.'}</p>}
 
           {!location ? <div className="list-empty"><span aria-hidden="true">◎</span><strong>어디에서 찾을까요?</strong><p>현재 위치를 사용하거나<br />주변 건물을 선택해 주세요.</p><button className="button primary" onClick={() => setDialogOpen(true)}>위치 설정하기</button></div>
             : !showShelters && !showWater ? <div className="list-empty"><strong>대피소·급수시설 선택 꺼짐</strong><p>편의점·마트·주유소는<br />카테고리를 켜고 지도에서 확인해 주세요.</p></div>
@@ -176,14 +177,14 @@ export function App() {
                     </button>)}
           {visibleRows < nearby.items.length && <button className="more-results" onClick={() => setVisibleRows(count => count + 10)}>더 보기 ({visibleRows}/{nearby.items.length})</button>}
         </div>
-        <div className="collection-dates" aria-label="시설 데이터 수집일">
+        <details className="panel-data"><summary>데이터 기준·출처</summary><div className="collection-dates" aria-label="시설 데이터 수집일">
           {showShelters && shelters.data?.meta.fetched_at && <span>대피소 수집 {new Date(shelters.data.meta.fetched_at).toLocaleDateString('ko-KR')}</span>}
           {showWater && facilities.data?.meta.fetched_at && <span>급수시설 수집 {new Date(facilities.data.meta.fetched_at).toLocaleDateString('ko-KR')}</span>}
         </div>
-        <div className="panel-footer"><span>수집본 기준 · 현재 개방 여부 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div>
+        <div className="panel-footer"><span>수집본 기준 · 개방·음용·운영 여부는 현장 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div></details>
       </aside>}
       {picking ? <div className="pick-bar" role="status"><strong>{routePicking ? (draft ? '이곳을 출발지로 설정할까요?' : '지도에서 출발할 위치를 눌러 주세요') : (draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요')}</strong>{routePicking && routeDestination && <small className="pick-destination">도착 · {routeDestination.name}</small>}{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={confirmPickedLocation}>{routePicking ? '여기서 출발' : '이 위치로 설정'}</button></div></div>
-        : <div className="map-bottom-actions">{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}>↻ 현 지도 중심으로 검색</button>}
+        : <div className="map-bottom-actions">{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}><UiIcon name="refresh" />현 지도 중심으로 검색</button>}
           <button className="mobile-list-toggle" onClick={() => setListOpen(open => !open)}>{listOpen ? '지도 보기' : `대피소·급수시설 ${location ? nearby.items.length + '곳' : ''} 목록`}</button></div>}
       {!picking && location && <div className="map-status"><span className="status-pin" aria-hidden="true" />선택 위치 반경 {formatDistance(radiusM)} · 대피소·급수 {totalText}</div>}
     </main>

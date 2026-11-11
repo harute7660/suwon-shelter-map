@@ -1,77 +1,36 @@
-import { VectorTile } from '@mapbox/vector-tile';
-import { PbfReader } from 'pbf';
 import type { Point } from '../shared/types';
-import { distanceMeters } from '../shared/geo';
-import { readPoi, type MapPoi } from './poi';
+import type { MapPoi, PoiCategory } from './poi';
 
-const ZOOM = 14;
-const TTL = 10 * 60_000;
-const cache = new Map<string, { time: number; items: MapPoi[] }>();
-let manifest: { time: number; template: string } | undefined;
-export function nearbyTileIds(origin: Point, radiusM: number): Array<[number, number]> {
-  if (!Number.isFinite(radiusM) || radiusM < 0 || radiusM > 5000 ||
-    !Number.isFinite(origin.latitude) || !Number.isFinite(origin.longitude) ||
-    origin.latitude < 30 || origin.latitude > 44 || origin.longitude < 120 || origin.longitude > 135) throw new Error('지원 범위 밖의 위치입니다.');
-  const dy = radiusM / 110_000;
-  const dx = radiusM / (110_000 * Math.cos((origin.latitude + dy) * Math.PI / 180));
-  const x = (lon: number) => Math.floor((lon + 180) / 360 * 2 ** ZOOM);
-  const y = (lat: number) => Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** ZOOM);
-  const result: Array<[number, number]> = [];
-  for (let tx = x(origin.longitude - dx); tx <= x(origin.longitude + dx); tx++) {
-    for (let ty = y(origin.latitude + dy); ty <= y(origin.latitude - dy); ty++) result.push([tx, ty]);
-  }
-  if (result.length > 80) throw new Error('조회 범위가 너무 넓습니다.');
-  return result;
-}
-export function selectNearbyPois(items: MapPoi[], origin: Point, radiusM: number): MapPoi[] {
-  const unique = new Map<string, MapPoi>();
-  for (const item of items) {
-    if (distanceMeters(origin, item.location) > radiusM) continue;
-    // Buffered tile edges can repeat the same point in adjacent tiles.
-    const key = `${item.category}:${item.name}:${item.location.longitude.toFixed(6)}:${item.location.latitude.toFixed(6)}`;
-    unique.set(key, item);
-  }
-  return [...unique.values()];
-}
-async function checkedFetch(url: string, signal: AbortSignal) {
-  const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) });
-  if (!response.ok) throw new Error(`지도 시설 조회 실패 (${response.status})`);
-  return response;
-}
+const kinds: Record<PoiCategory, string> = { convenience: '편의점', supermarket: '마트', fuel: '주유소' };
+type PublicPoi = {
+  id: string; name: string; category: PoiCategory; address: string;
+  location: Point; position_note?: string | null;
+};
+type PublicPoiDataset = {
+  meta: { status: string; data_date: string; source_url: string; message?: string };
+  items: PublicPoi[];
+};
+
+// Query the bundled catalog on the local server, without provider keys or tile POIs.
 export async function loadNearbyPois(origin: Point, radiusM: number, signal: AbortSignal): Promise<MapPoi[]> {
-  const ids = nearbyTileIds(origin, radiusM);
-  if (!manifest || Date.now() - manifest.time > TTL) {
-    const data = await (await checkedFetch('https://tiles.openfreemap.org/planet', signal)).json();
-    const template: unknown = data.tiles?.[0];
-    if (typeof template !== 'string' || !template.startsWith('https://tiles.openfreemap.org/') || !template.includes('{z}/{x}/{y}')) throw new Error('지도 시설 주소를 확인하지 못했습니다.');
-    manifest = { time: Date.now(), template };
+  if (!Number.isFinite(radiusM) || radiusM < 1 || radiusM > 5000 ||
+    !Number.isFinite(origin.latitude) || !Number.isFinite(origin.longitude) ||
+    origin.latitude < 32 || origin.latitude > 40 || origin.longitude < 124 || origin.longitude > 132) {
+    throw new Error('지원 범위 밖의 위치입니다.');
   }
-  const template = manifest.template;
-  const batches: MapPoi[][] = [];
-  let next = 0;
-  // Fixed-detail tiles are limited to the search radius, never the whole viewport/world.
-  await Promise.all(Array.from({ length: Math.min(4, ids.length) }, async () => {
-    while (next < ids.length) {
-      signal.throwIfAborted();
-      const [x, y] = ids[next++];
-      const url = template.replace('{z}', String(ZOOM)).replace('{x}', String(x)).replace('{y}', String(y));
-      const cached = cache.get(url);
-      if (cached && Date.now() - cached.time < TTL) { batches.push(cached.items); continue; }
-      const tile = new VectorTile(new PbfReader(new Uint8Array(await (await checkedFetch(url, signal)).arrayBuffer())));
-      const layer = tile.layers.poi;
-      const items: MapPoi[] = [];
-      if (layer) for (let i = 0; i < layer.length; i++) {
-        const feature = layer.feature(i);
-        if (!['convenience', 'supermarket', 'fuel'].includes(String(feature.properties.subclass))) continue;
-        const geo = feature.toGeoJSON(x, y, ZOOM);
-        const poi = readPoi({ ...geo, sourceLayer: 'poi' });
-        if (poi) items.push(poi);
-      }
-      cache.set(url, { time: Date.now(), items });
-      if (cache.size > 128) cache.delete(cache.keys().next().value!);
-      batches.push(items);
-    }
-  }));
+  const params = new URLSearchParams({ longitude: String(origin.longitude), latitude: String(origin.latitude), radius_m: String(radiusM) });
+  const response = await fetch(`/api/pois?${params}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) });
+  if (!response.ok) throw new Error(`주변 시설 조회 실패 (${response.status})`);
+  const data = await response.json() as PublicPoiDataset;
+  if (data.meta?.status !== 'ready' || !Array.isArray(data.items)) throw new Error('상가정보가 아직 준비되지 않았습니다.');
   signal.throwIfAborted();
-  return selectNearbyPois(batches.flat(), origin, radiusM);
+  return data.items.map(item => {
+    if (!item.id || !item.name || !Object.hasOwn(kinds, item.category) ||
+      !Number.isFinite(item.location?.longitude) || !Number.isFinite(item.location?.latitude) ||
+      item.location.longitude < 124 || item.location.longitude > 132 ||
+      item.location.latitude < 32 || item.location.latitude > 40) throw new Error('시설 위치 정보를 확인하지 못했습니다.');
+    return { id: item.id, name: item.name, kind: kinds[item.category], category: item.category,
+      location: item.location, address: item.address, positionNote: item.position_note || undefined,
+      dataDate: data.meta.data_date, sourceUrl: data.meta.source_url };
+  });
 }
