@@ -1,4 +1,5 @@
 import type { PoiCategory, PoiVisibility } from '../../map/poi';
+import { UiIcon } from '../../shared/UiIcon';
 
 type FacilityKind = 'shelter' | 'water' | PoiCategory;
 export function FacilityIcon({ kind }: { kind: FacilityKind }) {
@@ -38,8 +39,8 @@ export function CategoryFilters(props: { shelters: boolean; water: boolean; pois
       </div>
     </div>)}
     <button type="button" className="category-directions" onClick={props.onDirections} aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2" /><path d="M6 16V9a3 3 0 0 1 3-3h10m-4-4 4 4-4 4" /></svg>
-      <span>도보 길찾기<small>내 현재 위치에서 대피소까지</small></span><span className="directions-chevron" aria-hidden="true">↗</span>
+      <UiIcon name="walk" />
+      <span>도보 길찾기</span><span className="directions-chevron"><UiIcon name="arrow" /></span>
     </button>
   </fieldset>;
 }

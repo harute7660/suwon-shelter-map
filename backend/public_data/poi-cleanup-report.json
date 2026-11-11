@@ -1,0 +1,197 @@
+{
+  "source_url": "https://www.data.go.kr/data/15083033/fileData.do",
+  "fetched_at": "2026-11-11T07:28:25.606947+00:00",
+  "data_date": "2026-09-30",
+  "counts": {
+    "category_conflicts_resolved": 678,
+    "duplicate_identity_rows_removed": 2671,
+    "duplicate_source_rows_removed": 0,
+    "identity_coordinate_conflicts": 7,
+    "input_rows": 2753778,
+    "output_rows": 133823,
+    "position_review_rows": 543,
+    "rejected_coordinates": 0,
+    "rejected_missing_address": 0,
+    "rejected_missing_id_or_name": 0,
+    "selected_rows": 136494,
+    "source_coordinate_conflicts": 0
+  },
+  "category_counts": {
+    "convenience": 56568,
+    "fuel": 12498,
+    "supermarket": 64757
+  },
+  "duplicate_examples": [
+    {
+      "name": "365할인마트",
+      "source_ids": [
+        "MA010120220810956462",
+        "MA0106202201A1779444"
+      ]
+    },
+    {
+      "name": "CU남동공단점",
+      "source_ids": [
+        "MA0106202201A0393871",
+        "MA0106202210A2416569"
+      ]
+    },
+    {
+      "name": "DC마트할인매장",
+      "source_ids": [
+        "MA010120220809450588",
+        "MA0106202201A1527459",
+        "MA0106202202A1526947"
+      ]
+    },
+    {
+      "name": "emart24대전태평새롬점",
+      "source_ids": [
+        "MA010120220805759849",
+        "MA0106202201A0890437"
+      ]
+    },
+    {
+      "name": "EMART24황물로점영서철물상사 동대문",
+      "source_ids": [
+        "MA010120220803629276",
+        "MA0106202201A0538319"
+      ]
+    },
+    {
+      "name": "GS25N가덕도점",
+      "source_ids": [
+        "MA0106202310A1821872",
+        "MA0106202508A0118664"
+      ]
+    },
+    {
+      "name": "GS25N기초군사교육단점",
+      "source_ids": [
+        "MA0106202404A1817334",
+        "MA0106202508A0118665"
+      ]
+    },
+    {
+      "name": "GS25N김포포30중점",
+      "source_ids": [
+        "MA0106202201A0379217",
+        "MA0106202508A0118605"
+      ]
+    },
+    {
+      "name": "GS25N소해점",
+      "source_ids": [
+        "MA0106202201A0167218",
+        "MA0106202508A0118639"
+      ]
+    },
+    {
+      "name": "GS25N연평9방공대점",
+      "source_ids": [
+        "MA0106202405A0162819",
+        "MA0106202508A0118666"
+      ]
+    },
+    {
+      "name": "GS25N연평수색점",
+      "source_ids": [
+        "MA0106202201A0167209",
+        "MA0106202508A0118652"
+      ]
+    },
+    {
+      "name": "GS25N용강리중 본점",
+      "source_ids": [
+        "MA0106202405A0350607",
+        "MA0106202508A0118618"
+      ]
+    },
+    {
+      "name": "GS25N포항16 연대점",
+      "source_ids": [
+        "MA0106202304A1500259",
+        "MA0106202508A0118617"
+      ]
+    },
+    {
+      "name": "GS25N흑산도전진점",
+      "source_ids": [
+        "MA0106202201A1229739",
+        "MA0106202508A0118688"
+      ]
+    },
+    {
+      "name": "GS25W 타워점",
+      "source_ids": [
+        "MA0106202201A1865651",
+        "MA0106202501A1891566"
+      ]
+    },
+    {
+      "name": "GS25가산엘리시아",
+      "source_ids": [
+        "MA0106202307A0557162",
+        "MA0106202308A0556341"
+      ]
+    },
+    {
+      "name": "GS25가장 산단점",
+      "source_ids": [
+        "MA010120220806406570",
+        "MA0106202201A1005200"
+      ]
+    },
+    {
+      "name": "GS25강북 구청점",
+      "source_ids": [
+        "MA0106202201A0591297",
+        "MA0106202605A0554752"
+      ]
+    },
+    {
+      "name": "GS25거제대교점",
+      "source_ids": [
+        "MA010120220813364995",
+        "MA0106202201A2191250"
+      ]
+    },
+    {
+      "name": "GS25광주창뜰점",
+      "source_ids": [
+        "MA010120220806910151",
+        "MA0106202201A1088277"
+      ]
+    }
+  ],
+  "coordinate_conflict_examples": [
+    {
+      "name": "동국대학교소비자생활협동조합",
+      "address": "서울특별시 중구 필동로1길 30"
+    },
+    {
+      "name": "씨유온천 보라점",
+      "address": "부산광역시 동래구 아시아드대로 234"
+    },
+    {
+      "name": "이마트24대구과학대학교점",
+      "address": "대구광역시 북구 태전로 92"
+    },
+    {
+      "name": "지에스25S2잠실역점",
+      "address": "서울특별시 송파구 올림픽로 265"
+    },
+    {
+      "name": "지에스25S9구반포역점",
+      "address": "서울특별시 서초구 신반포로 17"
+    },
+    {
+      "name": "지에스25포항 푸르지오점",
+      "address": "경상북도 포항시 북구 침촌지구로 160"
+    },
+    {
+      "name": "풀무원푸드앤컬처",
+      "address": "경기도 성남시 수정구 창업로40번길 20"
+    }
+  ]
+}

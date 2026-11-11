@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pois": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Nearby Pois */
+        get: operations["list_nearby_pois_api_pois_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/live": {
         parameters: {
             query?: never;
@@ -209,6 +226,14 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** NearbyPois */
+        NearbyPois: {
+            meta: components["schemas"]["PoiMetadata"];
+            /** Items */
+            items: components["schemas"]["PublicPoi"][];
+            /** Total */
+            total: number;
+        };
         /** Place */
         Place: {
             /** Id */
@@ -249,12 +274,57 @@ export interface components {
             /** North */
             north: number;
         };
+        /** PoiMetadata */
+        PoiMetadata: {
+            /**
+             * Status
+             * @default ready
+             * @constant
+             */
+            status: "ready";
+            /** Source Url */
+            source_url: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /**
+             * Data Date
+             * Format: date
+             */
+            data_date: string;
+            /**
+             * Message
+             * @default 공공 상가정보 기준 위치입니다. 실제 점포 위치와 차이가 있을 수 있습니다.
+             */
+            message: string;
+        };
         /** Point */
         Point: {
             /** Longitude */
             longitude: number;
             /** Latitude */
             latitude: number;
+        };
+        /** PublicPoi */
+        PublicPoi: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "convenience" | "supermarket" | "fuel";
+            /** Address */
+            address: string;
+            location: components["schemas"]["Point"];
+            /** Position Note */
+            position_note?: string | null;
+            /** Source Ids */
+            source_ids: string[];
         };
         /** RouteRequest */
         RouteRequest: {
@@ -420,6 +490,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaceResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_nearby_pois_api_pois_get: {
+        parameters: {
+            query: {
+                longitude: number;
+                latitude: number;
+                radius_m?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyPois"];
                 };
             };
             /** @description Validation Error */
