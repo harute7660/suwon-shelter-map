@@ -98,7 +98,8 @@ def test_only_requested_categories_are_included_and_output_is_deterministic():
     items, _ = merge_rows(rows)
     reversed_items, _ = merge_rows(reversed(rows))
     assert items == reversed_items
-    assert len(items) == 1
+    assert len(items) == 2
+    assert {item["category"] for item in items} == {"convenience", "pharmacy"}
     meta = {"data_date": "2026-09-30", "fetched_at": "2026-11-11T07:28:25+00:00"}
     payload = encode_snapshot(items, meta)
     assert payload == encode_snapshot(reversed_items, meta)
@@ -110,3 +111,18 @@ def test_duplicate_source_id_does_not_create_multiple_points():
     assert len(items) == 1
     assert items[0]["source_ids"] == ["A"]
     assert report["counts"]["duplicate_source_rows_removed"] == 1
+
+
+def test_pharmacy_duplicates_merge_but_never_merge_with_same_named_retail_store():
+    original_retail = row("A", name="한마음", branch="")
+    items, report = merge_rows([
+        original_retail,
+        row("B", name="한마음", branch="", code="G21501"),
+        row("C", name="한마음", branch="", code="G21501"),
+    ])
+    assert len(items) == 2
+    retail = next(item for item in items if item["category"] == "convenience")
+    pharmacy = next(item for item in items if item["category"] == "pharmacy")
+    assert retail == merge_rows([original_retail])[0][0]
+    assert pharmacy["source_ids"] == ["B", "C"]
+    assert report["counts"]["duplicate_identity_rows_removed"] == 1

@@ -7,7 +7,7 @@ import { filterPois, type MapPoi, type PoiVisibility } from './poi';
 import { loadNearbyPois } from './nearbyPois';
 import { collectPoiChoices } from './poiChoices';
 import { addNearbyPoiLayers, setNearbyPoiData, POI_SOURCE, POI_CLUSTERS, POI_POINTS } from './nearbyPoiLayers';
-const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false };
+const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false, pharmacy: false };
 import { distanceMeters, toLngLat } from '../shared/geo';
 import type { Point } from '../shared/types';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
@@ -68,10 +68,10 @@ export function MapView(props: Props) {
     const controller = new AbortController();
     setPoiData([]); setPoi(null); setPoiChoices([]); setPoiFailed(false);
     if (!props.origin || props.picking || !anyPoiEnabled) { setPoiStatus(''); return; }
-    setPoiStatus('주유소·편의점·마트 불러오는 중…');
+    setPoiStatus('주유소·편의점·마트·약국 불러오는 중…');
     loadNearbyPois(props.origin, props.radiusM, controller.signal)
-      .then(items => { if (!controller.signal.aborted) { setPoiData(items); setPoiStatus(items.length ? '' : '조회된 상점·주유소 정보가 없습니다. 일부 시설은 누락될 수 있습니다.'); } })
-      .catch(() => { if (!controller.signal.aborted) { controller.abort(); setPoiStatus('주변 상점·주유소를 불러오지 못했습니다.'); setPoiFailed(true); } });
+      .then(items => { if (!controller.signal.aborted) { setPoiData(items); setPoiStatus(items.length ? '' : '조회된 상점·주유소·약국 정보가 없습니다. 일부 시설은 누락될 수 있습니다.'); } })
+      .catch(() => { if (!controller.signal.aborted) { controller.abort(); setPoiStatus('주변 상점·주유소·약국을 불러오지 못했습니다.'); setPoiFailed(true); } });
     return () => controller.abort();
   }, [props.origin, props.radiusM, props.picking, anyPoiEnabled, retry]);
   poiDataRef.current = poiData;

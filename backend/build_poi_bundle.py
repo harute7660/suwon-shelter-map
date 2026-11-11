@@ -23,10 +23,11 @@ CATEGORY_CODES = {
     "G20405": "convenience",
     "G20404": "supermarket",
     "G21401": "fuel",
+    "G21501": "pharmacy",
 }
 # Documented extension points, deliberately excluded from the published snapshot.
-OPTIONAL_CATEGORY_CODES = {"G21501": "pharmacy", "G21001": "hardware"}
-PRIORITY = {"convenience": 0, "supermarket": 1, "fuel": 2}
+OPTIONAL_CATEGORY_CODES = {"G21001": "hardware"}
+PRIORITY = {"convenience": 0, "supermarket": 1, "fuel": 2, "pharmacy": 3}
 CAMPUS_NOTE = "사업장 주소 기준 위치입니다. 교내 실제 매장 위치는 확인이 필요합니다."
 CONFLICT_NOTE = "같은 사업장의 서로 다른 좌표가 있어 실제 매장 위치 확인이 필요합니다."
 
@@ -128,7 +129,12 @@ def merge_rows(rows):
         if any(distance_m(coordinate(item), coordinate(other)) > 30 for other in candidates[1:]):
             item["position_note"] = CONFLICT_NOTE
             counts["source_coordinate_conflicts"] += 1
-        family = "fuel" if item["category"] == "fuel" else "retail"
+        # Only convenience/supermarket records can represent the same retail store.
+        # A pharmacy stays independent even when its name/address matches a shop.
+        family = (
+            "retail" if item["category"] in {"convenience", "supermarket"}
+            else item["category"]
+        )
         key = (
             identity_text(item["name"]),
             identity_text(item["address"]),

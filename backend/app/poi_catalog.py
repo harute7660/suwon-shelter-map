@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 class PublicPoi(BaseModel):
     id: str = Field(min_length=1)
     name: str = Field(min_length=1)
-    category: Literal["convenience", "supermarket", "fuel"]
+    category: Literal["convenience", "supermarket", "fuel", "pharmacy"]
     address: str = Field(min_length=1)
     location: Point
     position_note: str | None = None
@@ -92,14 +92,32 @@ def initialize_catalog():
             CREATE TABLE IF NOT EXISTS public_pois (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
-                category TEXT NOT NULL CHECK (
-                    category IN ('convenience', 'supermarket', 'fuel')
+                category TEXT NOT NULL CONSTRAINT public_pois_category_check CHECK (
+                    category IN ('convenience', 'supermarket', 'fuel', 'pharmacy')
                 ),
                 address TEXT NOT NULL,
                 longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN 124 AND 132),
                 latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN 32 AND 40),
                 position_note TEXT,
                 source_ids TEXT[] NOT NULL
+            )
+        """)
+        # Existing installations retain the old three-category CHECK constraint.
+        # DDL is transactional and protected by the same lock as catalog seeding.
+        conn.execute("""
+            ALTER TABLE public_pois DROP CONSTRAINT IF EXISTS public_pois_category_check
+        """)
+        conn.execute("""
+            ALTER TABLE public_pois ADD CONSTRAINT public_pois_category_check
+            CHECK (category IN ('convenience', 'supermarket', 'fuel', 'pharmacy'))
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS public_poi_seeded_categories (
+                category TEXT PRIMARY KEY,
+                source_url TEXT NOT NULL,
+                fetched_at TIMESTAMPTZ NOT NULL,
+                data_date DATE NOT NULL,
+                record_count INTEGER NOT NULL CHECK (record_count >= 0)
             )
         """)
         conn.execute("""
@@ -111,32 +129,96 @@ def initialize_catalog():
         """)
 
 
+def copy_items(conn, statement: str, items: list[PublicPoi]):
+    with conn.cursor() as cursor:
+        with cursor.copy(statement) as copy:
+            for item in items:
+                copy.write_row((
+                    item.id, item.name, item.category, item.address,
+                    item.location.longitude, item.location.latitude,
+                    item.position_note, item.source_ids,
+                ))
+
+
+def mark_seeded_categories(conn, categories: set[str], metadata: PoiMetadata):
+    for category in sorted(categories):
+        # Counts describe the actual catalog, including retained existing rows.
+        conn.execute("""
+            INSERT INTO public_poi_seeded_categories
+            (category, source_url, fetched_at, data_date, record_count)
+            SELECT %s, %s, %s, %s, COUNT(*) FROM public_pois WHERE category = %s
+            ON CONFLICT (category) DO NOTHING
+        """, (category, metadata.source_url, metadata.fetched_at, metadata.data_date, category))
+
+
+def append_missing_pharmacies(conn, existing_metadata, directory: Path) -> int:
+    if conn.execute("""
+        SELECT category FROM public_poi_seeded_categories WHERE category = 'pharmacy'
+    """).fetchone() is not None:
+        return 0
+    items, metadata = load_bundle(directory)
+    existing = PoiMetadata.model_validate(existing_metadata)
+    provenance = ("source_url", "fetched_at", "data_date")
+    if any(getattr(existing, key) != getattr(metadata, key) for key in provenance):
+        logger.warning(
+            "Skipping bundled pharmacies: existing catalog provenance differs; "
+            "existing records and metadata have been preserved"
+        )
+        return 0
+    pharmacies = [item for item in items if item.category == "pharmacy"]
+    if not pharmacies:
+        return 0
+    conn.execute("""
+        CREATE TEMP TABLE public_poi_seed_staging
+        (LIKE public_pois INCLUDING DEFAULTS) ON COMMIT DROP
+    """)
+    copy_items(conn, """
+        COPY public_poi_seed_staging
+        (id, name, category, address, longitude, latitude, position_note, source_ids)
+        FROM STDIN
+    """, pharmacies)
+    inserted = conn.execute("""
+        INSERT INTO public_pois
+        (id, name, category, address, longitude, latitude, position_note, source_ids)
+        SELECT id, name, category, address, longitude, latitude, position_note, source_ids
+        FROM public_poi_seed_staging
+        ON CONFLICT (id) DO NOTHING
+    """).rowcount
+    mark_seeded_categories(conn, {"pharmacy"}, metadata)
+    conn.execute("""
+        UPDATE public_poi_metadata SET record_count = (SELECT COUNT(*) FROM public_pois)
+        WHERE singleton = TRUE
+    """)
+    logger.info(
+        "Added %d bundled pharmacies; retained %d existing identifiers",
+        inserted, len(pharmacies) - inserted,
+    )
+    return inserted
+
+
 def seed_missing_catalog(directory: Path = BUNDLE_DIR) -> int:
-    """Populate an absent catalog atomically; never replace existing user data."""
+    """Seed missing data atomically, adding pharmacies to matching older catalogs only."""
     with db.connection() as conn:
         conn.execute("SELECT pg_advisory_xact_lock(20260930, 3)")
-        if conn.execute("SELECT singleton FROM public_poi_metadata").fetchone() is not None:
-            return 0
+        existing = conn.execute("""
+            SELECT source_url, fetched_at, data_date FROM public_poi_metadata
+        """).fetchone()
+        if existing is not None:
+            return append_missing_pharmacies(conn, existing, directory)
         if conn.execute("SELECT id FROM public_pois LIMIT 1").fetchone() is not None:
             raise ValueError("Public POIs exist without metadata; refusing to overwrite")
         items, metadata = load_bundle(directory)
-        with conn.cursor() as cursor:
-            with cursor.copy("""
-                COPY public_pois
-                (id, name, category, address, longitude, latitude, position_note, source_ids)
-                FROM STDIN
-            """) as copy:
-                for item in items:
-                    copy.write_row((
-                        item.id, item.name, item.category, item.address,
-                        item.location.longitude, item.location.latitude,
-                        item.position_note, item.source_ids,
-                    ))
+        copy_items(conn, """
+            COPY public_pois
+            (id, name, category, address, longitude, latitude, position_note, source_ids)
+            FROM STDIN
+        """, items)
         conn.execute("""
             INSERT INTO public_poi_metadata
             (singleton, source_url, fetched_at, data_date, record_count)
             VALUES (TRUE, %s, %s, %s, %s)
         """, (metadata.source_url, metadata.fetched_at, metadata.data_date, len(items)))
+        mark_seeded_categories(conn, {item.category for item in items}, metadata)
         logger.info("Loaded %d bundled public POIs (%s)", len(items), metadata.data_date)
         return len(items)
 

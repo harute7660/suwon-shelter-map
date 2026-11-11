@@ -4,24 +4,53 @@
   "data_date": "2026-09-30",
   "counts": {
     "category_conflicts_resolved": 678,
-    "duplicate_identity_rows_removed": 2671,
+    "duplicate_identity_rows_removed": 2985,
     "duplicate_source_rows_removed": 0,
     "identity_coordinate_conflicts": 7,
     "input_rows": 2753778,
-    "output_rows": 133823,
-    "position_review_rows": 543,
+    "output_rows": 158526,
+    "position_review_rows": 565,
     "rejected_coordinates": 0,
     "rejected_missing_address": 0,
     "rejected_missing_id_or_name": 0,
-    "selected_rows": 136494,
+    "selected_rows": 161511,
     "source_coordinate_conflicts": 0
   },
   "category_counts": {
     "convenience": 56568,
     "fuel": 12498,
+    "pharmacy": 24703,
     "supermarket": 64757
   },
   "duplicate_examples": [
+    {
+      "name": "123약국 광화문",
+      "source_ids": [
+        "MA010120220804374516",
+        "MA0101202503A0076304"
+      ]
+    },
+    {
+      "name": "2번출구약국 강남역",
+      "source_ids": [
+        "MA0101202406A0231586",
+        "MA0101202602A0030082"
+      ]
+    },
+    {
+      "name": "2층루마약국",
+      "source_ids": [
+        "MA0101202503A0069974",
+        "MA0101202607A0008855"
+      ]
+    },
+    {
+      "name": "365스마일약국",
+      "source_ids": [
+        "MA0101202210A0071423",
+        "MA0101202601A0020006"
+      ]
+    },
     {
       "name": "365할인마트",
       "source_ids": [
@@ -133,34 +162,6 @@
       "source_ids": [
         "MA0106202307A0557162",
         "MA0106202308A0556341"
-      ]
-    },
-    {
-      "name": "GS25가장 산단점",
-      "source_ids": [
-        "MA010120220806406570",
-        "MA0106202201A1005200"
-      ]
-    },
-    {
-      "name": "GS25강북 구청점",
-      "source_ids": [
-        "MA0106202201A0591297",
-        "MA0106202605A0554752"
-      ]
-    },
-    {
-      "name": "GS25거제대교점",
-      "source_ids": [
-        "MA010120220813364995",
-        "MA0106202201A2191250"
-      ]
-    },
-    {
-      "name": "GS25광주창뜰점",
-      "source_ids": [
-        "MA010120220806910151",
-        "MA0106202201A1088277"
       ]
     }
   ],

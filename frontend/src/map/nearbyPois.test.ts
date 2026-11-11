@@ -16,6 +16,18 @@ describe('bundled public POI lookup', () => {
     expect(items[0]).toMatchObject({ id: 'sbiz:1', name: dataset.items[0].name, kind: '편의점',
       address: '광교산로 154-42', positionNote: '주소 기준 위치', dataDate: '2026-09-30', sourceUrl: source });
   });
+  it('maps a pharmacy without losing the existing shop or public source details', async () => {
+    const pharmacy = { id: 'sbiz:pharmacy', name: '테스트 약국', category: 'pharmacy',
+      location: origin, address: '테스트 도로 12', position_note: null };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true,
+      json: async () => ({ ...dataset, items: [...dataset.items, pharmacy] }) }));
+    const items = await loadNearbyPois(origin, 2000, new AbortController().signal);
+    expect(items).toHaveLength(2);
+    expect(items[0].category).toBe('convenience');
+    expect(items[1]).toEqual({ id: pharmacy.id, name: pharmacy.name, category: 'pharmacy', kind: '약국',
+      location: origin, address: pharmacy.address, positionNote: undefined,
+      dataDate: '2026-09-30', sourceUrl: source });
+  });
   it('does not treat a failed or unseeded database as an empty area or fall back to tiles', async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: false, status: 503 }); vi.stubGlobal('fetch', fetcher);
     await expect(loadNearbyPois(origin, 2000, new AbortController().signal)).rejects.toThrow('503');
