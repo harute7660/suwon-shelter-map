@@ -1,0 +1,78 @@
+.route-ui-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  border: 1px solid #dfe9e3;
+  border-radius: 24px;
+  background: #fff;
+  color: #29483e;
+  box-shadow: 0 24px 90px #153c3533;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.route-ui-dialog::backdrop { background: #153c3566; backdrop-filter: blur(4px); }
+.route-ui-heading { display: flex; align-items: center; gap: 13px; padding: 25px 25px 21px; border-bottom: 1px solid #edf2ee; }
+.route-ui-walking-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 15px; background: #edf6f1; color: #26775d; }
+.route-ui-walking-icon svg { width: 26px; height: 26px; }
+.route-ui-heading h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.7px; }
+.route-ui-heading p { margin: 5px 0 0; font-size: 11px; color: #7a8e83; }
+.route-ui-close { display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin-left: auto; padding: 8px; border: 0; border-radius: 50%; background: #f4f7f5; color: #687e72; }
+.route-ui-close svg { width: 20px; height: 20px; }
+.route-ui-body { padding: 24px 25px 0; }
+.route-ui-stop { position: relative; display: flex; align-items: flex-start; gap: 14px; }
+.route-ui-origin { padding-bottom: 25px; }
+.route-ui-origin::after { position: absolute; content: ''; left: 6px; top: 24px; bottom: 7px; border-left: 2px dotted #d5e3da; }
+.route-ui-stop-marker { position: relative; z-index: 1; flex: none; width: 14px; height: 14px; margin-top: 4px; border: 4px solid #2a8867; border-radius: 50%; background: #fff; }
+.route-ui-destination .route-ui-stop-marker { border: 0; border-radius: 4px; background: #e6a856; box-shadow: inset 0 0 0 4px #f7e6cf; }
+.route-ui-stop-content { flex: 1; min-width: 0; }
+.route-ui-label-row { display: flex; align-items: center; gap: 7px; min-height: 22px; margin-bottom: 5px; }
+.route-ui-label { font-size: 10px; font-weight: 700; color: #85958a; }
+.route-ui-origin-badge { padding: 2px 5px; border-radius: 4px; color: #30805f; background: #edf6f1; font-size: 8px; font-weight: 700; letter-spacing: .4px; }
+.route-ui-stop-content > strong { display: block; font-size: 14px; line-height: 1.6; letter-spacing: -.3px; overflow-wrap: anywhere; }
+.route-ui-stop-content > p { margin: 5px 0 0; font-size: 11px; line-height: 1.8; color: #7c8e83; overflow-wrap: anywhere; }
+.route-ui-origin-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.route-ui-locate { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 8px 12px; border: 1px solid #d7e8de; border-radius: 9px; background: #f3f9f5; color: #2a775a; font-size: 11px; font-weight: 600; }
+.route-ui-locate svg { flex: none; width: 16px; height: 16px; }
+.route-ui-pick-origin { background: #fff; }
+.route-ui-stop-content > .route-ui-error { margin-top: 10px; padding: 9px 11px; border: 1px solid #f0dfc6; border-radius: 8px; background: #fff9ef; color: #8b622e; font-size: 10px; }
+.route-ui-change { min-height: 30px; margin: -4px 0 -4px auto; padding: 5px 9px; border: 0; border-radius: 7px; background: #f3f7f4; color: #40745c; font-size: 10px; }
+.route-ui-candidates { max-height: 190px; margin: 12px 0 0; padding: 0; border: 1px solid #e2ebe5; border-radius: 11px; list-style: none; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.route-ui-candidates li + li { border-top: 1px solid #edf2ee; }
+.route-ui-candidates button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 61px; padding: 11px 12px; border: 0; background: #fff; color: #385446; text-align: left; }
+.route-ui-candidates button[aria-pressed='true'] { background: #eff7f2; }
+.route-ui-candidates button > span:first-child { flex: 1; min-width: 0; }
+.route-ui-candidates strong { display: block; font-size: 11px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.route-ui-candidates small { display: block; margin-top: 4px; font-size: 9px; line-height: 1.7; color: #819086; overflow-wrap: anywhere; }
+.route-ui-candidate-arrow { flex: none; font-size: 21px; color: #90ab99; }
+.route-ui-stop-content > .route-ui-empty { padding: 11px 12px; border-radius: 9px; background: #f6f8f6; }
+.route-ui-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 26px 0 0; }
+.route-ui-metrics > div { padding: 15px 16px; border: 1px solid #e7eee8; border-radius: 12px; background: #f7faf8; }
+.route-ui-metrics dt { font-size: 10px; color: #7b9082; }
+.route-ui-metrics dd { margin: 7px 0 0; font-size: 16px; font-weight: 700; color: #8b9f91; letter-spacing: -.4px; }
+.route-ui-note { margin: 12px 0 0; font-size: 10px; line-height: 1.8; color: #85958a; text-align: center; word-break: keep-all; }
+.route-ui-footer { padding: 20px 25px 25px; }
+.route-ui-pending:disabled { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; border: 1px solid #e3ebe5; border-radius: 12px; background: #f0f5f1; color: #8b9e91; font-size: 12px; font-weight: 600; opacity: 1; cursor: default; }
+.route-ui-pending svg { width: 19px; height: 19px; }
+.route-ui-dialog button:focus-visible { outline: 3px solid #72aa91; outline-offset: 3px; }
+.route-ui-candidates button:focus-visible { position: relative; outline-offset: -3px; }
+.route-ui-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .route-ui-dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - 20px); margin: 0; border-radius: 24px 24px 0 0; border-bottom: 0; }
+  .route-ui-heading { padding: 20px; }
+  .route-ui-heading h2 { font-size: 19px; }
+  .route-ui-body { padding: 20px 20px 0; }
+  .route-ui-footer { padding: 17px 20px max(20px, env(safe-area-inset-bottom)); }
+  .route-ui-origin { padding-bottom: 21px; }
+  .route-ui-metrics { margin-top: 22px; }
+  .route-ui-candidates { max-height: 165px; }
+}
+
+@media (max-width: 359px) {
+  .route-ui-heading { padding: 18px 16px; gap: 10px; }
+  .route-ui-body { padding: 18px 16px 0; }
+  .route-ui-footer { padding-right: 16px; padding-left: 16px; }
+  .route-ui-stop { gap: 11px; }
+  .route-ui-metrics > div { padding: 13px; }
+}
