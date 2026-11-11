@@ -62,12 +62,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .locate-button { display: grid; place-items: center; color: var(--ui-accent); border-color: var(--ui-border); border-radius: 8px; box-shadow: var(--ui-shadow); }
 .map-dimension { border-color: var(--ui-border); color: var(--ui-text); }
 
-.facility-categories { padding: 14px; border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); }
-.facility-categories legend { margin-bottom: 12px; font-size: 13px; color: var(--ui-text); }
-.filter-count { font-size: 11px; font-weight: 400; color: var(--ui-muted); }
+.facility-categories { padding: 10px; border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); }
+.facility-categories legend { margin-bottom: 8px; font-size: 13px; color: var(--ui-text); }
+.filter-count { font-size: 11px; font-weight: 700; color: #465159; }
 .category-group { gap: 8px; }
-.category-group-title, .category-group.daily .category-group-title { width: 25px; color: var(--ui-muted); font-size: 11px; font-weight: 400; }
-.category-group + .category-group { margin-top: 8px; }
+.category-group-title, .category-group.daily .category-group-title { width: 25px; color: #465159; font-size: 11px; font-weight: 700; }
+.category-group + .category-group { margin-top: 5px; }
 .category-options { gap: 5px; }
 .category-card {
   --accent: var(--ui-accent);
@@ -77,12 +77,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 44px;
-  padding: 8px 4px;
-  border: 1px solid var(--ui-border);
+  min-height: 34px;
+  padding: 5px 3px;
+  border: 2px solid #d7dde1;
   border-radius: 7px;
   background: #fff;
-  color: var(--ui-muted);
+  color: #465159;
   box-shadow: none;
   transition: background .15s, border-color .15s;
 }
@@ -92,9 +92,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .category-card.supermarket { --accent: #7962aa; --tint: #f3eff9; }
 .category-card.pharmacy { --accent: #187b87; --tint: #edf7f8; }
 .category-card.hospital { --accent: #b85b49; --tint: #fbf0ed; }
-.category-card.active { background: var(--tint); color: var(--accent); border-color: var(--accent); box-shadow: none; }
+.category-card.active { background: color-mix(in srgb, var(--accent) 20%, white); color: color-mix(in srgb, var(--accent) 75%, #17232b); border-color: var(--accent); box-shadow: none; }
 .category-card:hover { filter: none; background: var(--ui-surface); }
-.category-card.active:hover { background: var(--tint); }
+.category-card.active:hover { background: color-mix(in srgb, var(--accent) 27%, white); }
 .category-card:focus-within { outline: none; }
 .category-card:has(input:focus-visible) { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
 .category-card input {
@@ -111,14 +111,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .category-card input:focus-visible { outline: 0; }
 .category-icon svg { width: 16px; height: 16px; }
 .category-copy strong { font-size: 11px; font-weight: 700; letter-spacing: -.25px; }
-.category-card:not(.active) .category-copy strong { font-weight: 400; }
 .category-directions {
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 44px;
-  margin-top: 14px;
-  padding: 10px 12px;
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 6px 9px;
   border: 1px solid var(--ui-border);
   border-radius: 8px;
   background: #fff;
@@ -130,7 +129,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .directions-chevron { display: flex; margin-left: auto; color: var(--ui-muted); }
 .directions-chevron svg { width: 17px; height: 17px; }
 
-.nearby-panel { top: 366px; display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-color: var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); }
+.nearby-panel { top: 310px; display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-color: var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); }
 .nearby-panel.is-open { top: 90px; z-index: 4; }
 .nearby-list { overflow: visible; }
 .panel-heading { position: sticky; top: 0; z-index: 1; padding: 8px 14px; min-height: 44px; background: #fff; }
@@ -226,25 +225,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .building-search { padding: 8px; min-height: 40px; font-size: 0; }
   .locate-button { width: 31px; height: 34px; top: 159px; border-radius: 5px; }
   .locate-button svg { width: 20px; height: 20px; }
-  .facility-categories { padding: 12px; max-width: 340px; }
-  .facility-categories legend { font-size: 12px; margin-bottom: 10px; }
+  .facility-categories { padding: 10px; max-width: 340px; }
+  .facility-categories legend { font-size: 12px; margin-bottom: 8px; }
   .filter-count { font-size: 10px; }
   .category-group { gap: 6px; }
   .category-group-title, .category-group.daily .category-group-title { width: 23px; font-size: 10px; }
   .category-options { gap: 4px; }
-  .category-card { padding: 8px 3px; gap: 3px; }
+  .category-card { min-height: 40px; padding: 5px 3px; gap: 3px; }
   .category-card input { width: 12px; height: 12px; }
   .category-icon svg { width: 15px; height: 15px; }
   .category-copy strong { font-size: 11px; letter-spacing: -.5px; }
-  .category-directions { margin-top: 12px; }
+  .category-directions { min-height: 40px; margin-top: 8px; }
   .nearby-panel { display: none; top: 78px; }
   .nearby-panel.is-open { display: block; top: 78px; bottom: 110px; max-height: none; }
   .nearby-panel.is-open ~ .map-bottom-actions .search-here { display: none; }
   .panel-expand-desktop { display: none; }
   .panel-expand-mobile { display: inline; }
   .panel-expand { min-height: 36px; }
-  .poi-hint { top: 358px; font-size: 10px; padding: 7px 9px; }
-  .map-notice { top: 397px; }
+  .poi-hint { top: 326px; font-size: 10px; padding: 7px 9px; }
+  .map-notice { top: 365px; }
   .map-status { font-size: 10px; }
   .app-footer { font-size: 9px; }
   .location-dialog { padding: 22px; }
@@ -252,11 +251,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 @media (max-width: 390px) {
-  .category-card { flex-direction: column; gap: 5px; min-height: 56px; padding: 7px 16px 7px 4px; }
-  .category-card input { position: absolute; inset: 6px 5px auto auto; width: 12px; height: 12px; }
+  .category-card { gap: 4px; padding: 5px 3px; }
+  .category-icon { display: none; }
   .category-copy strong { font-size: 11px; }
-  .poi-hint { top: 394px; }
-  .map-notice { top: 433px; }
   .location-dialog { padding: 18px; }
 }
 
