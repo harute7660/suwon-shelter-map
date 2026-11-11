@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { collectPoiChoices } from './poiChoices';
 import type { MapPoi, PoiVisibility } from './poi';
 
-const visible: PoiVisibility = { convenience: true, supermarket: true, fuel: true, pharmacy: true };
+const visible: PoiVisibility = { convenience: true, supermarket: true, fuel: true, pharmacy: true, hospital: true };
 const store: MapPoi = { id: 'one', name: '교내 편의점', kind: '편의점', category: 'convenience',
   address: '광교산로 154-42', location: { longitude: 127.040063, latitude: 37.3002537 } };
 
@@ -28,4 +28,14 @@ it('keeps a pharmacy sharing a shop coordinate selectable and removes it when un
     { properties: { id: 'pharmacy' } }];
   expect(collectPoiChoices(hits, [store, pharmacy], visible)).toEqual([pharmacy, store]);
   expect(collectPoiChoices(hits, [store, pharmacy], { ...visible, pharmacy: false })).toEqual([store]);
+});
+
+it('keeps hospital and pharmacy choices separate and respects independent medical toggles', () => {
+  const hospital: MapPoi = { ...store, id: 'hospital', name: '테스트 의원', category: 'hospital', kind: '병원·의원' };
+  const pharmacy: MapPoi = { ...store, id: 'pharmacy', name: '테스트 약국', category: 'pharmacy', kind: '약국' };
+  const hits = [{ properties: { id: 'hospital' } }, { properties: { id: 'pharmacy' } },
+    { properties: { id: 'hospital' } }];
+  expect(collectPoiChoices(hits, [hospital, pharmacy], visible)).toEqual([hospital, pharmacy]);
+  expect(collectPoiChoices(hits, [hospital, pharmacy], { ...visible, hospital: false })).toEqual([pharmacy]);
+  expect(collectPoiChoices(hits, [hospital, pharmacy], { ...visible, pharmacy: false })).toEqual([hospital]);
 });

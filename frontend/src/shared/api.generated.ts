@@ -317,7 +317,7 @@ export interface components {
              * Category
              * @enum {string}
              */
-            category: "convenience" | "supermarket" | "fuel" | "pharmacy";
+            category: "convenience" | "supermarket" | "fuel" | "pharmacy" | "hospital";
             /** Address */
             address: string;
             location: components["schemas"]["Point"];
@@ -325,6 +325,8 @@ export interface components {
             position_note?: string | null;
             /** Source Ids */
             source_ids: string[];
+            /** Subcategory */
+            subcategory?: string | null;
         };
         /** RouteRequest */
         RouteRequest: {

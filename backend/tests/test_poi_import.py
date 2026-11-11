@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from build_poi_bundle import CAMPUS_NOTE, encode_snapshot, merge_rows
+from build_poi_bundle import CAMPUS_NOTE, HOSPITAL_CATEGORY_NAMES, encode_snapshot, merge_rows
 
 
 def row(source="A", name="GS25", branch="경기대점", code="G20405", **changes):
@@ -126,3 +126,57 @@ def test_pharmacy_duplicates_merge_but_never_merge_with_same_named_retail_store(
     assert retail == merge_rows([original_retail])[0][0]
     assert pharmacy["source_ids"] == ["B", "C"]
     assert report["counts"]["duplicate_identity_rows_removed"] == 1
+
+
+@pytest.mark.parametrize("code,name", list(HOSPITAL_CATEGORY_NAMES.items()))
+def test_hospital_and_clinic_categories_keep_original_subcategory(code, name):
+    items, _ = merge_rows([row(
+        name="한마음의원", branch="", code=code, **{"상권업종소분류명": name},
+    )])
+    assert len(items) == 1
+    assert items[0]["category"] == "hospital"
+    assert items[0]["subcategory"] == name
+
+
+@pytest.mark.parametrize("code", [
+    "Q10103", "Q10104", "Q10105", "Q10210", "Q10211", "Q10212", "M11101", "Q10402", "G21502",
+])
+def test_non_general_medical_categories_are_excluded(code):
+    items, _ = merge_rows([row(name="기관 이름에 병원이 들어가도", code=code)])
+    assert items == []
+
+
+def test_hospital_deduplication_is_independent_and_does_not_change_existing_rows():
+    existing = [
+        row("A", name="한마음", branch=""),
+        row("B", name="한마음", branch="", code="G21501"),
+    ]
+    hospitals = [
+        row("C", name="한마음", branch="", code="Q10102", **{"상권업종소분류명": "일반병원"}),
+        row("D", name="한마음", branch="", code="Q10102", **{"상권업종소분류명": "일반병원"}),
+    ]
+    items, report = merge_rows(existing + hospitals)
+    assert [item for item in items if item["category"] != "hospital"] == merge_rows(existing)[0]
+    hospital = next(item for item in items if item["category"] == "hospital")
+    assert hospital["source_ids"] == ["C", "D"]
+    assert hospital["subcategory"] == "일반병원"
+    assert all("subcategory" not in item for item in items if item["category"] != "hospital")
+    assert report["counts"]["duplicate_identity_rows_removed"] == 1
+
+
+@pytest.mark.parametrize("name", [
+    "강동맑은치과의원", "청우한방병원", "블루힐요양병원", "한마음동물병원",
+])
+def test_explicit_excluded_medical_names_are_rejected_even_with_general_code(name):
+    items, report = merge_rows([row(name=name, branch="", code="Q10102")])
+    assert items == []
+    assert report["counts"]["rejected_hospital_name_conflict"] == 1
+    assert report["excluded_medical_name_examples"][0]["name"] == name
+
+
+@pytest.mark.parametrize("name", ["대한의원", "행복한의원", "연세속편한의원"])
+def test_ambiguous_korean_name_substrings_do_not_remove_general_clinics(name):
+    items, report = merge_rows([row(name=name, branch="", code="Q10209")])
+    assert len(items) == 1
+    assert items[0]["name"] == name
+    assert report["counts"]["rejected_hospital_name_conflict"] == 0

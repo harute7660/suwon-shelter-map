@@ -28,6 +28,20 @@ describe('bundled public POI lookup', () => {
       location: origin, address: pharmacy.address, positionNote: undefined,
       dataDate: '2026-09-30', sourceUrl: source });
   });
+  it('maps hospitals and clinics with their source classification while keeping pharmacy records', async () => {
+    const hospital = { id: 'sbiz:hospital', name: '테스트 의원', category: 'hospital',
+      subcategory: '내과/소아과 의원', location: origin, address: '테스트 도로 24', position_note: null };
+    const pharmacy = { ...dataset.items[0], id: 'sbiz:pharmacy', category: 'pharmacy', name: '테스트 약국' };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true,
+      json: async () => ({ ...dataset, items: [hospital, pharmacy, ...dataset.items] }) }));
+    const items = await loadNearbyPois(origin, 2000, new AbortController().signal);
+    expect(items).toHaveLength(3);
+    expect(items[0]).toEqual({ id: hospital.id, name: hospital.name, category: 'hospital', kind: '병원·의원',
+      location: origin, address: hospital.address, positionNote: undefined, subcategory: hospital.subcategory,
+      dataDate: '2026-09-30', sourceUrl: source });
+    expect(items[1]).toMatchObject({ category: 'pharmacy', kind: '약국' });
+    expect(items[2].category).toBe('convenience');
+  });
   it('does not treat a failed or unseeded database as an empty area or fall back to tiles', async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: false, status: 503 }); vi.stubGlobal('fetch', fetcher);
     await expect(loadNearbyPois(origin, 2000, new AbortController().signal)).rejects.toThrow('503');

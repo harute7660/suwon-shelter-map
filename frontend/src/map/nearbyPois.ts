@@ -1,10 +1,10 @@
 import type { Point } from '../shared/types';
 import type { MapPoi, PoiCategory } from './poi';
 
-const kinds: Record<PoiCategory, string> = { convenience: '편의점', supermarket: '마트', fuel: '주유소', pharmacy: '약국' };
+const kinds: Record<PoiCategory, string> = { convenience: '편의점', supermarket: '마트', fuel: '주유소', pharmacy: '약국', hospital: '병원·의원' };
 type PublicPoi = {
   id: string; name: string; category: PoiCategory; address: string;
-  location: Point; position_note?: string | null;
+  location: Point; position_note?: string | null; subcategory?: string | null;
 };
 type PublicPoiDataset = {
   meta: { status: string; data_date: string; source_url: string; message?: string };
@@ -31,6 +31,8 @@ export async function loadNearbyPois(origin: Point, radiusM: number, signal: Abo
       item.location.latitude < 32 || item.location.latitude > 40) throw new Error('시설 위치 정보를 확인하지 못했습니다.');
     return { id: item.id, name: item.name, kind: kinds[item.category], category: item.category,
       location: item.location, address: item.address, positionNote: item.position_note || undefined,
-      dataDate: data.meta.data_date, sourceUrl: data.meta.source_url };
+      dataDate: data.meta.data_date, sourceUrl: data.meta.source_url,
+      ...(item.category === 'hospital' && typeof item.subcategory === 'string' && item.subcategory.trim()
+        ? { subcategory: item.subcategory.trim() } : {}) };
   });
 }

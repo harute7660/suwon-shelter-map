@@ -91,6 +91,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .category-card.convenience { --accent: #32826b; --tint: #edf6f1; }
 .category-card.supermarket { --accent: #7962aa; --tint: #f3eff9; }
 .category-card.pharmacy { --accent: #187b87; --tint: #edf7f8; }
+.category-card.hospital { --accent: #b85b49; --tint: #fbf0ed; }
 .category-card.active { background: var(--tint); color: var(--accent); border-color: var(--accent); box-shadow: none; }
 .category-card:hover { filter: none; background: var(--ui-surface); }
 .category-card.active:hover { background: var(--tint); }
@@ -129,7 +130,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .directions-chevron { display: flex; margin-left: auto; color: var(--ui-muted); }
 .directions-chevron svg { width: 17px; height: 17px; }
 
-.nearby-panel { top: 314px; display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-color: var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); }
+.nearby-panel { top: 366px; display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-color: var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); }
 .nearby-panel.is-open { top: 90px; z-index: 4; }
 .nearby-list { overflow: visible; }
 .panel-heading { position: sticky; top: 0; z-index: 1; padding: 8px 14px; min-height: 44px; background: #fff; }
@@ -242,8 +243,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .panel-expand-desktop { display: none; }
   .panel-expand-mobile { display: inline; }
   .panel-expand { min-height: 36px; }
-  .poi-hint { top: 306px; font-size: 10px; padding: 7px 9px; }
-  .map-notice { top: 345px; }
+  .poi-hint { top: 358px; font-size: 10px; padding: 7px 9px; }
+  .map-notice { top: 397px; }
   .map-status { font-size: 10px; }
   .app-footer { font-size: 9px; }
   .location-dialog { padding: 22px; }
@@ -254,8 +255,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .category-card { flex-direction: column; gap: 5px; min-height: 56px; padding: 7px 16px 7px 4px; }
   .category-card input { position: absolute; inset: 6px 5px auto auto; width: 12px; height: 12px; }
   .category-copy strong { font-size: 11px; }
-  .poi-hint { top: 330px; }
-  .map-notice { top: 369px; }
+  .poi-hint { top: 394px; }
+  .map-notice { top: 433px; }
   .location-dialog { padding: 18px; }
 }
 

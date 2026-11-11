@@ -15,7 +15,7 @@ export function App() {
   const facilities = useDataset<Facility>('/facilities');
   const [showShelters, setShowShelters] = useState(true);
   const [showWater, setShowWater] = useState(true);
-  const [pois, setPois] = useState<PoiVisibility>({ fuel: true, convenience: true, supermarket: true, pharmacy: true });
+  const [pois, setPois] = useState<PoiVisibility>({ fuel: true, convenience: true, supermarket: true, pharmacy: true, hospital: true });
   const shelters = useDataset<Shelter>('/shelters');
   const all = useMemo(() => shelters.data?.items ?? [], [shelters.data]);
   const areas = useMemo(() => buildSearchAreas(all), [all]);
@@ -169,7 +169,7 @@ export function App() {
           {showWater && (facilities.loading || facilities.error || facilities.data?.meta.status !== 'ready') && <p className="dataset-notice water" role="status">{facilities.loading ? '비상급수시설 불러오는 중…' : facilities.error ? '비상급수시설 조회 실패 · 연결 상태를 확인해 주세요.' : '비상급수시설 데이터 연동 준비 중 · 시설이 없다는 뜻은 아닙니다.'}</p>}
 
           {!location ? <div className="list-empty"><span aria-hidden="true">◎</span><strong>어디에서 찾을까요?</strong><p>현재 위치를 사용하거나<br />주변 건물을 선택해 주세요.</p><button className="button primary" onClick={() => setDialogOpen(true)}>위치 설정하기</button></div>
-            : !showShelters && !showWater ? <div className="list-empty"><strong>대피소·급수시설 선택 꺼짐</strong><p>편의점·마트·약국·주유소는<br />카테고리를 켜고 지도에서 확인해 주세요.</p></div>
+            : !showShelters && !showWater ? <div className="list-empty"><strong>대피소·급수시설 선택 꺼짐</strong><p>편의점·마트·주유소·병원·약국은<br />카테고리를 켜고 지도에서 확인해 주세요.</p></div>
               : pending && nearby.items.length === 0 ? null
               : nearby.items.length === 0 ? <div className="list-empty"><strong>표시할 시설이 없습니다</strong><p>데이터 상태를 확인하거나<br />검색 반경을 넓혀 주세요.</p></div>
                     : nearby.items.slice(0, visibleRows).map(s => <button className={`shelter-result${selectedId === s.id ? ' is-selected' : ''}`} key={s.id} onClick={() => selectShelter(s.id)}>

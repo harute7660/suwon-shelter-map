@@ -17,17 +17,21 @@ from app.common import Point
 
 BUNDLE_DIR = Path(__file__).resolve().parent.parent / "public_data"
 EARTH_RADIUS_M = 6_371_008.8
+# The original three categories predate per-category completion markers.
+# Only explicitly added categories may be appended to an existing catalog.
+ADDITIVE_CATEGORIES = frozenset({"pharmacy", "hospital"})
 logger = logging.getLogger(__name__)
 
 
 class PublicPoi(BaseModel):
     id: str = Field(min_length=1)
     name: str = Field(min_length=1)
-    category: Literal["convenience", "supermarket", "fuel", "pharmacy"]
+    category: Literal["convenience", "supermarket", "fuel", "pharmacy", "hospital"]
     address: str = Field(min_length=1)
     location: Point
     position_note: str | None = None
     source_ids: list[str] = Field(min_length=1)
+    subcategory: str | None = None
 
 
 class PoiMetadata(BaseModel):
@@ -93,23 +97,25 @@ def initialize_catalog():
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
                 category TEXT NOT NULL CONSTRAINT public_pois_category_check CHECK (
-                    category IN ('convenience', 'supermarket', 'fuel', 'pharmacy')
+                    category IN ('convenience', 'supermarket', 'fuel', 'pharmacy', 'hospital')
                 ),
                 address TEXT NOT NULL,
                 longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN 124 AND 132),
                 latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN 32 AND 40),
                 position_note TEXT,
-                source_ids TEXT[] NOT NULL
+                source_ids TEXT[] NOT NULL,
+                subcategory TEXT
             )
         """)
-        # Existing installations retain the old three-category CHECK constraint.
+        conn.execute("ALTER TABLE public_pois ADD COLUMN IF NOT EXISTS subcategory TEXT")
+        # Existing installations retain an older category CHECK constraint.
         # DDL is transactional and protected by the same lock as catalog seeding.
         conn.execute("""
             ALTER TABLE public_pois DROP CONSTRAINT IF EXISTS public_pois_category_check
         """)
         conn.execute("""
             ALTER TABLE public_pois ADD CONSTRAINT public_pois_category_check
-            CHECK (category IN ('convenience', 'supermarket', 'fuel', 'pharmacy'))
+            CHECK (category IN ('convenience', 'supermarket', 'fuel', 'pharmacy', 'hospital'))
         """)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS public_poi_seeded_categories (
@@ -136,7 +142,7 @@ def copy_items(conn, statement: str, items: list[PublicPoi]):
                 copy.write_row((
                     item.id, item.name, item.category, item.address,
                     item.location.longitude, item.location.latitude,
-                    item.position_note, item.source_ids,
+                    item.position_note, item.source_ids, item.subcategory,
                 ))
 
 
@@ -151,22 +157,26 @@ def mark_seeded_categories(conn, categories: set[str], metadata: PoiMetadata):
         """, (category, metadata.source_url, metadata.fetched_at, metadata.data_date, category))
 
 
-def append_missing_pharmacies(conn, existing_metadata, directory: Path) -> int:
-    if conn.execute("""
-        SELECT category FROM public_poi_seeded_categories WHERE category = 'pharmacy'
-    """).fetchone() is not None:
+def append_missing_categories(conn, existing_metadata, directory: Path) -> int:
+    completed = {
+        row["category"] for row in conn.execute(
+            "SELECT category FROM public_poi_seeded_categories"
+        ).fetchall()
+    }
+    pending = ADDITIVE_CATEGORIES - completed
+    if not pending:
         return 0
     items, metadata = load_bundle(directory)
     existing = PoiMetadata.model_validate(existing_metadata)
     provenance = ("source_url", "fetched_at", "data_date")
     if any(getattr(existing, key) != getattr(metadata, key) for key in provenance):
         logger.warning(
-            "Skipping bundled pharmacies: existing catalog provenance differs; "
+            "Skipping bundled categories: existing catalog provenance differs; "
             "existing records and metadata have been preserved"
         )
         return 0
-    pharmacies = [item for item in items if item.category == "pharmacy"]
-    if not pharmacies:
+    additions = [item for item in items if item.category in pending]
+    if not additions:
         return 0
     conn.execute("""
         CREATE TEMP TABLE public_poi_seed_staging
@@ -174,43 +184,45 @@ def append_missing_pharmacies(conn, existing_metadata, directory: Path) -> int:
     """)
     copy_items(conn, """
         COPY public_poi_seed_staging
-        (id, name, category, address, longitude, latitude, position_note, source_ids)
+        (id, name, category, address, longitude, latitude, position_note, source_ids, subcategory)
         FROM STDIN
-    """, pharmacies)
+    """, additions)
     inserted = conn.execute("""
         INSERT INTO public_pois
-        (id, name, category, address, longitude, latitude, position_note, source_ids)
-        SELECT id, name, category, address, longitude, latitude, position_note, source_ids
+        (id, name, category, address, longitude, latitude, position_note, source_ids, subcategory)
+        SELECT id, name, category, address, longitude, latitude, position_note, source_ids,
+               subcategory
         FROM public_poi_seed_staging
         ON CONFLICT (id) DO NOTHING
     """).rowcount
-    mark_seeded_categories(conn, {"pharmacy"}, metadata)
+    mark_seeded_categories(conn, {item.category for item in additions}, metadata)
     conn.execute("""
         UPDATE public_poi_metadata SET record_count = (SELECT COUNT(*) FROM public_pois)
         WHERE singleton = TRUE
     """)
     logger.info(
-        "Added %d bundled pharmacies; retained %d existing identifiers",
-        inserted, len(pharmacies) - inserted,
+        "Added %d bundled POIs in %s; retained %d existing identifiers",
+        inserted, sorted({item.category for item in additions}), len(additions) - inserted,
     )
     return inserted
 
 
 def seed_missing_catalog(directory: Path = BUNDLE_DIR) -> int:
-    """Seed missing data atomically, adding pharmacies to matching older catalogs only."""
+    """Seed missing categories atomically, appending to matching older catalogs only."""
     with db.connection() as conn:
         conn.execute("SELECT pg_advisory_xact_lock(20260930, 3)")
         existing = conn.execute("""
             SELECT source_url, fetched_at, data_date FROM public_poi_metadata
         """).fetchone()
         if existing is not None:
-            return append_missing_pharmacies(conn, existing, directory)
+            return append_missing_categories(conn, existing, directory)
         if conn.execute("SELECT id FROM public_pois LIMIT 1").fetchone() is not None:
             raise ValueError("Public POIs exist without metadata; refusing to overwrite")
         items, metadata = load_bundle(directory)
         copy_items(conn, """
             COPY public_pois
-            (id, name, category, address, longitude, latitude, position_note, source_ids)
+            (id, name, category, address, longitude, latitude, position_note,
+             source_ids, subcategory)
             FROM STDIN
         """, items)
         conn.execute("""
@@ -239,7 +251,7 @@ def select_within_radius(rows, longitude: float, latitude: float, radius_m: int)
             item = PublicPoi(
                 id=row["id"], name=row["name"], category=row["category"],
                 address=row["address"], position_note=row["position_note"],
-                source_ids=row["source_ids"],
+                source_ids=row["source_ids"], subcategory=row.get("subcategory"),
                 location=Point(longitude=row["longitude"], latitude=row["latitude"]),
             )
             selected.append((distance, item.id, item))
@@ -259,7 +271,8 @@ def nearby_pois(longitude: float, latitude: float, radius_m: int) -> NearbyPois:
         if metadata is None:
             raise HTTPException(503, "공공 상가정보를 아직 불러오지 않았습니다.")
         rows = conn.execute("""
-            SELECT id, name, category, address, longitude, latitude, position_note, source_ids
+            SELECT id, name, category, address, longitude, latitude, position_note, source_ids,
+                   subcategory
             FROM public_pois
             WHERE longitude BETWEEN %s AND %s AND latitude BETWEEN %s AND %s
         """, (longitude - delta_lon, longitude + delta_lon,

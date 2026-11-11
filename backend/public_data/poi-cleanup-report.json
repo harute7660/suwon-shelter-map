@@ -4,21 +4,23 @@
   "data_date": "2026-09-30",
   "counts": {
     "category_conflicts_resolved": 678,
-    "duplicate_identity_rows_removed": 2985,
+    "duplicate_identity_rows_removed": 3163,
     "duplicate_source_rows_removed": 0,
-    "identity_coordinate_conflicts": 7,
+    "identity_coordinate_conflicts": 9,
     "input_rows": 2753778,
-    "output_rows": 158526,
-    "position_review_rows": 565,
+    "output_rows": 187062,
+    "position_review_rows": 591,
     "rejected_coordinates": 0,
+    "rejected_hospital_name_conflict": 69,
     "rejected_missing_address": 0,
     "rejected_missing_id_or_name": 0,
-    "selected_rows": 161511,
+    "selected_rows": 190294,
     "source_coordinate_conflicts": 0
   },
   "category_counts": {
     "convenience": 56568,
     "fuel": 12498,
+    "hospital": 28536,
     "pharmacy": 24703,
     "supermarket": 64757
   },
@@ -42,6 +44,20 @@
       "source_ids": [
         "MA0101202503A0069974",
         "MA0101202607A0008855"
+      ]
+    },
+    {
+      "name": "365다움의원파주운정",
+      "source_ids": [
+        "MA0101202504A0086045",
+        "MA0101202508A0004556"
+      ]
+    },
+    {
+      "name": "365드림의원",
+      "source_ids": [
+        "MA0106202201A1519110",
+        "MA0106202507A1534247"
       ]
     },
     {
@@ -149,23 +165,13 @@
         "MA0106202201A1229739",
         "MA0106202508A0118688"
       ]
-    },
-    {
-      "name": "GS25W 타워점",
-      "source_ids": [
-        "MA0106202201A1865651",
-        "MA0106202501A1891566"
-      ]
-    },
-    {
-      "name": "GS25가산엘리시아",
-      "source_ids": [
-        "MA0106202307A0557162",
-        "MA0106202308A0556341"
-      ]
     }
   ],
   "coordinate_conflict_examples": [
+    {
+      "name": "강원특별자치도원주의료원",
+      "address": "강원특별자치도 원주시 서원대로 387"
+    },
     {
       "name": "동국대학교소비자생활협동조합",
       "address": "서울특별시 중구 필동로1길 30"
@@ -193,6 +199,72 @@
     {
       "name": "풀무원푸드앤컬처",
       "address": "경기도 성남시 수정구 창업로40번길 20"
+    },
+    {
+      "name": "한림대학교춘천성심병원",
+      "address": "강원특별자치도 춘천시 삭주로 77"
+    }
+  ],
+  "excluded_medical_name_examples": [
+    {
+      "source_id": "MA0106202606A0659357",
+      "name": "서현의료재단바른요양병원",
+      "source_code": "Q10201",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0106202201A0253875",
+      "name": "하영의료재단철원요양병원",
+      "source_code": "Q10201",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA010120220801732389",
+      "name": "해창의료재단블루힐요양병원",
+      "source_code": "Q10101",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202310A0054657",
+      "name": "청우한방병원",
+      "source_code": "Q10204",
+      "reason": "상호에 제외 대상인 한방병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0984045",
+      "name": "다온요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0936129",
+      "name": "더조은치과의원",
+      "source_code": "Q10201",
+      "reason": "상호에 제외 대상인 치과 명시"
+    },
+    {
+      "source_id": "MA0101202410A0849727",
+      "name": "미라클요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0709380",
+      "name": "소망요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0992175",
+      "name": "의정부연세요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0894667",
+      "name": "메디누리요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
     }
   ]
 }

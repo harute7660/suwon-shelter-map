@@ -18,7 +18,8 @@ with urlopen(base + "/api/pois?longitude=127.0358&latitude=37.3005&radius_m=2000
     pois = json.load(response)
 assert pois["meta"]["status"] == "ready"
 assert pois["meta"]["source_url"] == "https://www.data.go.kr/data/15083033/fileData.do"
-assert {item["category"] for item in pois["items"]} == {"convenience", "supermarket", "fuel", "pharmacy"}
+assert {item["category"] for item in pois["items"]} == {"convenience", "supermarket", "fuel", "pharmacy", "hospital"}
+assert all(item.get("subcategory") for item in pois["items"] if item["category"] == "hospital")
 assert len({item["id"] for item in pois["items"]}) == pois["total"]
 for name in ("경기드림타워", "미래주유소", "성광주유소", "참누리마트"):
     assert any(name in item["name"].replace(" ", "") for item in pois["items"]), name
