@@ -711,7 +711,8 @@
               "convenience",
               "supermarket",
               "fuel",
-              "pharmacy"
+              "pharmacy",
+              "hospital"
             ],
             "title": "Category"
           },
@@ -741,6 +742,17 @@
             "type": "array",
             "minItems": 1,
             "title": "Source Ids"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory"
           }
         },
         "type": "object",

@@ -7,7 +7,7 @@ import { filterPois, type MapPoi, type PoiVisibility } from './poi';
 import { loadNearbyPois } from './nearbyPois';
 import { collectPoiChoices } from './poiChoices';
 import { addNearbyPoiLayers, setNearbyPoiData, POI_SOURCE, POI_CLUSTERS, POI_POINTS } from './nearbyPoiLayers';
-const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false, pharmacy: false };
+const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false, pharmacy: false, hospital: false };
 import { distanceMeters, toLngLat } from '../shared/geo';
 import type { Point } from '../shared/types';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
@@ -68,10 +68,10 @@ export function MapView(props: Props) {
     const controller = new AbortController();
     setPoiData([]); setPoi(null); setPoiChoices([]); setPoiFailed(false);
     if (!props.origin || props.picking || !anyPoiEnabled) { setPoiStatus(''); return; }
-    setPoiStatus('주유소·편의점·마트·약국 불러오는 중…');
+    setPoiStatus('주변 생활·의료시설 불러오는 중…');
     loadNearbyPois(props.origin, props.radiusM, controller.signal)
-      .then(items => { if (!controller.signal.aborted) { setPoiData(items); setPoiStatus(items.length ? '' : '조회된 상점·주유소·약국 정보가 없습니다. 일부 시설은 누락될 수 있습니다.'); } })
-      .catch(() => { if (!controller.signal.aborted) { controller.abort(); setPoiStatus('주변 상점·주유소·약국을 불러오지 못했습니다.'); setPoiFailed(true); } });
+      .then(items => { if (!controller.signal.aborted) { setPoiData(items); setPoiStatus(items.length ? '' : '조회된 생활·의료시설 정보가 없습니다. 일부 시설은 누락될 수 있습니다.'); } })
+      .catch(() => { if (!controller.signal.aborted) { controller.abort(); setPoiStatus('주변 생활·의료시설을 불러오지 못했습니다.'); setPoiFailed(true); } });
     return () => controller.abort();
   }, [props.origin, props.radiusM, props.picking, anyPoiEnabled, retry]);
   poiDataRef.current = poiData;
@@ -239,7 +239,8 @@ export function MapView(props: Props) {
     if (!map || !poi || props.picking) return;
     popupRef.current?.remove();
     const content = document.createElement('div'); content.className = 'shelter-popup poi-popup';
-    const category = document.createElement('span'); category.className = 'poi-kind'; category.textContent = poi.kind;
+    const category = document.createElement('span'); category.className = 'poi-kind';
+    category.textContent = poi.subcategory ? `${poi.kind} · ${poi.subcategory}` : poi.kind;
     const title = document.createElement('strong'); title.textContent = poi.name;
     const distance = document.createElement('p');
     distance.textContent = props.origin ? `${props.originLabel} 기준 직선 ${formatDistance(distanceMeters(props.origin, poi.location))}` : '현재 위치를 설정하면 직선거리를 볼 수 있어요.';

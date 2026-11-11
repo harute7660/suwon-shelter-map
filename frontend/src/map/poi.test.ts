@@ -5,7 +5,7 @@ const feature = { sourceLayer: 'poi', properties: { class: 'shop', subclass: 'co
   geometry: { type: 'Point', coordinates: [127.0006603, 37.3071879] } };
 it('reads the actual tile name, category and coordinates', () => {
   expect(readPoi(feature)).toEqual({ name: 'CU', kind: '편의점', category: 'convenience', location: { longitude: 127.0006603, latitude: 37.3071879 } });
-  for (const [subclass, kind] of [['supermarket', '마트'], ['fuel', '주유소'], ['pharmacy', '약국']]) {
+  for (const [subclass, kind] of [['supermarket', '마트'], ['fuel', '주유소'], ['pharmacy', '약국'], ['hospital', '병원·의원']]) {
     expect(readPoi({ ...feature, properties: { subclass } })?.kind).toBe(kind);
   }
 });
@@ -20,6 +20,13 @@ it('prefers Korean names and explicitly labels missing names', () => {
 });
 it('hides basemap pharmacies while preserving the original layer filter and other categories', () => {
   const original: FilterSpecification = ['==', ['get', 'rank'], 1];
-  expect(filterPois(original, { convenience: true, supermarket: true, fuel: true, pharmacy: false }))
+  expect(filterPois(original, { convenience: true, supermarket: true, fuel: true, pharmacy: false, hospital: true }))
     .toEqual(['all', original, ['!', ['in', ['get', 'subclass'], ['literal', ['pharmacy']]]]]);
+});
+it('hides hospital and clinic basemap labels together without hiding dentists', () => {
+  expect(filterPois(undefined, { convenience: true, supermarket: true, fuel: true, pharmacy: true, hospital: false }))
+    .toEqual(['all', ['literal', true], ['!', ['in', ['get', 'subclass'], ['literal', ['hospital', 'clinic', 'doctors']]]]]);
+  expect(readPoi({ ...feature, properties: { subclass: 'clinic', name: '테스트 의원' } }))
+    .toMatchObject({ category: 'hospital', kind: '병원·의원' });
+  expect(readPoi({ ...feature, properties: { subclass: 'dentist' } })).toBeNull();
 });

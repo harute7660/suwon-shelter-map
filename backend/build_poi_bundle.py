@@ -19,15 +19,32 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 SOURCE_URL = "https://www.data.go.kr/data/15083033/fileData.do"
+HOSPITAL_CATEGORY_NAMES = {
+    "Q10101": "종합병원",
+    "Q10102": "일반병원",
+    "Q10201": "내과/소아과 의원",
+    "Q10202": "외과 의원",
+    "Q10203": "신경/정신과 의원",
+    "Q10204": "피부/비뇨기과 의원",
+    "Q10205": "안과 의원",
+    "Q10206": "이비인후과 의원",
+    "Q10207": "산부인과 의원",
+    "Q10208": "성형외과 의원",
+    "Q10209": "기타 의원",
+}
+# Some source rows use a general medical code despite an explicitly out-of-scope name.
+# Do not match "한의원": names such as "대한의원" or "마음편한의원" are ambiguous.
+HOSPITAL_EXCLUDED_NAME_TERMS = ("치과", "한방병원", "요양병원", "동물병원")
 CATEGORY_CODES = {
     "G20405": "convenience",
     "G20404": "supermarket",
     "G21401": "fuel",
     "G21501": "pharmacy",
+    **{code: "hospital" for code in HOSPITAL_CATEGORY_NAMES},
 }
 # Documented extension points, deliberately excluded from the published snapshot.
 OPTIONAL_CATEGORY_CODES = {"G21001": "hardware"}
-PRIORITY = {"convenience": 0, "supermarket": 1, "fuel": 2, "pharmacy": 3}
+PRIORITY = {"convenience": 0, "supermarket": 1, "fuel": 2, "pharmacy": 3, "hospital": 4}
 CAMPUS_NOTE = "사업장 주소 기준 위치입니다. 교내 실제 매장 위치는 확인이 필요합니다."
 CONFLICT_NOTE = "같은 사업장의 서로 다른 좌표가 있어 실제 매장 위치 확인이 필요합니다."
 
@@ -59,7 +76,7 @@ def distance_m(a, b):
     return 12_742_017.6 * math.asin(min(1, math.sqrt(x)))
 
 
-def normalize_row(row, counts):
+def normalize_row(row, counts, excluded_medical_examples=None):
     code = clean(row.get("상권업종소분류코드"))
     category = CATEGORY_CODES.get(code)
     if category is None:
@@ -70,6 +87,20 @@ def normalize_row(row, counts):
     if not source_id or not name:
         counts["rejected_missing_id_or_name"] += 1
         return None
+    if category == "hospital":
+        excluded_term = next(
+            (term for term in HOSPITAL_EXCLUDED_NAME_TERMS if term in identity_text(name)), None
+        )
+        if excluded_term:
+            counts["rejected_hospital_name_conflict"] += 1
+            if excluded_medical_examples is not None and len(excluded_medical_examples) < 10:
+                excluded_medical_examples.append({
+                    "source_id": source_id,
+                    "name": name,
+                    "source_code": code,
+                    "reason": f"상호에 제외 대상인 {excluded_term} 명시",
+                })
+            return None
     try:
         lon, lat = float(row.get("경도", "")), float(row.get("위도", ""))
     except (ValueError, TypeError):
@@ -88,7 +119,7 @@ def normalize_row(row, counts):
     is_campus = "대학교" in building or "캠퍼스" in building or (
         "수원" in address and "광교산로 154-42" in address
     )
-    return {
+    item = {
         "source_id": source_id,
         "name": name,
         "category": category,
@@ -98,6 +129,10 @@ def normalize_row(row, counts):
         "unit": unit,
         "province": clean(row.get("시도명")),
     }
+    if category == "hospital":
+        # Keep the original medical classification; other categories remain byte-for-byte stable.
+        item["subcategory"] = clean(row.get("상권업종소분류명")) or HOSPITAL_CATEGORY_NAMES[code]
+    return item
 
 
 def coordinate(item):
@@ -111,11 +146,13 @@ def merge_rows(rows):
         "rejected_missing_address": 0,
         "rejected_coordinates": 0,
         "source_coordinate_conflicts": 0,
+        "rejected_hospital_name_conflict": 0,
     })
     by_source = defaultdict(list)
+    excluded_medical_examples = []
     for row in rows:
         counts["input_rows"] += 1
-        item = normalize_row(row, counts)
+        item = normalize_row(row, counts, excluded_medical_examples)
         if item:
             by_source[item["source_id"]].append(item)
 
@@ -130,7 +167,7 @@ def merge_rows(rows):
             item["position_note"] = CONFLICT_NOTE
             counts["source_coordinate_conflicts"] += 1
         # Only convenience/supermarket records can represent the same retail store.
-        # A pharmacy stays independent even when its name/address matches a shop.
+        # Pharmacies and hospitals stay independent when their names/addresses match a shop.
         family = (
             "retail" if item["category"] in {"convenience", "supermarket"}
             else item["category"]
@@ -184,6 +221,8 @@ def merge_rows(rows):
                 "position_note": note,
                 "source_ids": source_ids,
             }
+            if winner["category"] == "hospital":
+                item["subcategory"] = winner["subcategory"]
             output.append(item)
             if len(group) > 1 and len(duplicate_examples) < 20:
                 duplicate_examples.append({"name": item["name"], "source_ids": source_ids})
@@ -195,6 +234,7 @@ def merge_rows(rows):
         "category_counts": dict(sorted(Counter(p["category"] for p in output).items())),
         "duplicate_examples": duplicate_examples,
         "coordinate_conflict_examples": conflict_examples,
+        "excluded_medical_name_examples": excluded_medical_examples,
     }
     return output, report
 

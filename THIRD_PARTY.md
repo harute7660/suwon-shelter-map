@@ -35,7 +35,7 @@ MapLibre의 지도 저작자 표시를 유지합니다. OpenFreeMap은 지도 �
 
 ## 동봉 공공데이터
 
-편의점·마트·주유소·약국: [소상공인시장진흥공단 상가(상권)정보](https://www.data.go.kr/data/15083033/fileData.do),
+편의점·마트·주유소·약국·병원: [소상공인시장진흥공단 상가(상권)정보](https://www.data.go.kr/data/15083033/fileData.do),
 2026-09-30 기준 전국 CSV, 2026-11-11 다운로드. 무료·이용허락범위 제한 없음.
 필요 업종 추출·중복 정리·좌표 검증 후 `backend/public_data/pois.json.gz`로 배포하며,
 출처·원본 SHA-256·처리 건수는 `pois-manifest.json`과 [정리 기준](docs/public-pois.md)에 기록합니다.
