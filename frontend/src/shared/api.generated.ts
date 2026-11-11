@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pois": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Nearby Pois */
+        get: operations["list_nearby_pois_api_pois_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/live": {
         parameters: {
             query?: never;
@@ -159,6 +176,21 @@ export interface components {
             location: components["schemas"]["Point"];
             /** Phone */
             phone?: string | null;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Water Usage
+             * @default unknown
+             * @enum {string}
+             */
+            water_usage: "drinking" | "domestic" | "unknown";
+            /** Water Quality Checked At */
+            water_quality_checked_at?: string | null;
+            /** Operating Status */
+            operating_status?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -193,6 +225,14 @@ export interface components {
             fetched_at?: string | null;
             /** Message */
             message: string;
+        };
+        /** NearbyPois */
+        NearbyPois: {
+            meta: components["schemas"]["PoiMetadata"];
+            /** Items */
+            items: components["schemas"]["PublicPoi"][];
+            /** Total */
+            total: number;
         };
         /** Place */
         Place: {
@@ -234,12 +274,59 @@ export interface components {
             /** North */
             north: number;
         };
+        /** PoiMetadata */
+        PoiMetadata: {
+            /**
+             * Status
+             * @default ready
+             * @constant
+             */
+            status: "ready";
+            /** Source Url */
+            source_url: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /**
+             * Data Date
+             * Format: date
+             */
+            data_date: string;
+            /**
+             * Message
+             * @default 공공 상가정보 기준 위치입니다. 실제 점포 위치와 차이가 있을 수 있습니다.
+             */
+            message: string;
+        };
         /** Point */
         Point: {
             /** Longitude */
             longitude: number;
             /** Latitude */
             latitude: number;
+        };
+        /** PublicPoi */
+        PublicPoi: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "convenience" | "supermarket" | "fuel" | "pharmacy" | "hospital";
+            /** Address */
+            address: string;
+            location: components["schemas"]["Point"];
+            /** Position Note */
+            position_note?: string | null;
+            /** Source Ids */
+            source_ids: string[];
+            /** Subcategory */
+            subcategory?: string | null;
         };
         /** RouteRequest */
         RouteRequest: {
@@ -405,6 +492,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaceResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_nearby_pois_api_pois_get: {
+        parameters: {
+            query: {
+                longitude: number;
+                latitude: number;
+                radius_m?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyPois"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,270 @@
+{
+  "source_url": "https://www.data.go.kr/data/15083033/fileData.do",
+  "fetched_at": "2026-11-11T07:28:25.606947+00:00",
+  "data_date": "2026-09-30",
+  "counts": {
+    "category_conflicts_resolved": 678,
+    "duplicate_identity_rows_removed": 3163,
+    "duplicate_source_rows_removed": 0,
+    "identity_coordinate_conflicts": 9,
+    "input_rows": 2753778,
+    "output_rows": 187062,
+    "position_review_rows": 591,
+    "rejected_coordinates": 0,
+    "rejected_hospital_name_conflict": 69,
+    "rejected_missing_address": 0,
+    "rejected_missing_id_or_name": 0,
+    "selected_rows": 190294,
+    "source_coordinate_conflicts": 0
+  },
+  "category_counts": {
+    "convenience": 56568,
+    "fuel": 12498,
+    "hospital": 28536,
+    "pharmacy": 24703,
+    "supermarket": 64757
+  },
+  "duplicate_examples": [
+    {
+      "name": "123약국 광화문",
+      "source_ids": [
+        "MA010120220804374516",
+        "MA0101202503A0076304"
+      ]
+    },
+    {
+      "name": "2번출구약국 강남역",
+      "source_ids": [
+        "MA0101202406A0231586",
+        "MA0101202602A0030082"
+      ]
+    },
+    {
+      "name": "2층루마약국",
+      "source_ids": [
+        "MA0101202503A0069974",
+        "MA0101202607A0008855"
+      ]
+    },
+    {
+      "name": "365다움의원파주운정",
+      "source_ids": [
+        "MA0101202504A0086045",
+        "MA0101202508A0004556"
+      ]
+    },
+    {
+      "name": "365드림의원",
+      "source_ids": [
+        "MA0106202201A1519110",
+        "MA0106202507A1534247"
+      ]
+    },
+    {
+      "name": "365스마일약국",
+      "source_ids": [
+        "MA0101202210A0071423",
+        "MA0101202601A0020006"
+      ]
+    },
+    {
+      "name": "365할인마트",
+      "source_ids": [
+        "MA010120220810956462",
+        "MA0106202201A1779444"
+      ]
+    },
+    {
+      "name": "CU남동공단점",
+      "source_ids": [
+        "MA0106202201A0393871",
+        "MA0106202210A2416569"
+      ]
+    },
+    {
+      "name": "DC마트할인매장",
+      "source_ids": [
+        "MA010120220809450588",
+        "MA0106202201A1527459",
+        "MA0106202202A1526947"
+      ]
+    },
+    {
+      "name": "emart24대전태평새롬점",
+      "source_ids": [
+        "MA010120220805759849",
+        "MA0106202201A0890437"
+      ]
+    },
+    {
+      "name": "EMART24황물로점영서철물상사 동대문",
+      "source_ids": [
+        "MA010120220803629276",
+        "MA0106202201A0538319"
+      ]
+    },
+    {
+      "name": "GS25N가덕도점",
+      "source_ids": [
+        "MA0106202310A1821872",
+        "MA0106202508A0118664"
+      ]
+    },
+    {
+      "name": "GS25N기초군사교육단점",
+      "source_ids": [
+        "MA0106202404A1817334",
+        "MA0106202508A0118665"
+      ]
+    },
+    {
+      "name": "GS25N김포포30중점",
+      "source_ids": [
+        "MA0106202201A0379217",
+        "MA0106202508A0118605"
+      ]
+    },
+    {
+      "name": "GS25N소해점",
+      "source_ids": [
+        "MA0106202201A0167218",
+        "MA0106202508A0118639"
+      ]
+    },
+    {
+      "name": "GS25N연평9방공대점",
+      "source_ids": [
+        "MA0106202405A0162819",
+        "MA0106202508A0118666"
+      ]
+    },
+    {
+      "name": "GS25N연평수색점",
+      "source_ids": [
+        "MA0106202201A0167209",
+        "MA0106202508A0118652"
+      ]
+    },
+    {
+      "name": "GS25N용강리중 본점",
+      "source_ids": [
+        "MA0106202405A0350607",
+        "MA0106202508A0118618"
+      ]
+    },
+    {
+      "name": "GS25N포항16 연대점",
+      "source_ids": [
+        "MA0106202304A1500259",
+        "MA0106202508A0118617"
+      ]
+    },
+    {
+      "name": "GS25N흑산도전진점",
+      "source_ids": [
+        "MA0106202201A1229739",
+        "MA0106202508A0118688"
+      ]
+    }
+  ],
+  "coordinate_conflict_examples": [
+    {
+      "name": "강원특별자치도원주의료원",
+      "address": "강원특별자치도 원주시 서원대로 387"
+    },
+    {
+      "name": "동국대학교소비자생활협동조합",
+      "address": "서울특별시 중구 필동로1길 30"
+    },
+    {
+      "name": "씨유온천 보라점",
+      "address": "부산광역시 동래구 아시아드대로 234"
+    },
+    {
+      "name": "이마트24대구과학대학교점",
+      "address": "대구광역시 북구 태전로 92"
+    },
+    {
+      "name": "지에스25S2잠실역점",
+      "address": "서울특별시 송파구 올림픽로 265"
+    },
+    {
+      "name": "지에스25S9구반포역점",
+      "address": "서울특별시 서초구 신반포로 17"
+    },
+    {
+      "name": "지에스25포항 푸르지오점",
+      "address": "경상북도 포항시 북구 침촌지구로 160"
+    },
+    {
+      "name": "풀무원푸드앤컬처",
+      "address": "경기도 성남시 수정구 창업로40번길 20"
+    },
+    {
+      "name": "한림대학교춘천성심병원",
+      "address": "강원특별자치도 춘천시 삭주로 77"
+    }
+  ],
+  "excluded_medical_name_examples": [
+    {
+      "source_id": "MA0106202606A0659357",
+      "name": "서현의료재단바른요양병원",
+      "source_code": "Q10201",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0106202201A0253875",
+      "name": "하영의료재단철원요양병원",
+      "source_code": "Q10201",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA010120220801732389",
+      "name": "해창의료재단블루힐요양병원",
+      "source_code": "Q10101",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202310A0054657",
+      "name": "청우한방병원",
+      "source_code": "Q10204",
+      "reason": "상호에 제외 대상인 한방병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0984045",
+      "name": "다온요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0936129",
+      "name": "더조은치과의원",
+      "source_code": "Q10201",
+      "reason": "상호에 제외 대상인 치과 명시"
+    },
+    {
+      "source_id": "MA0101202410A0849727",
+      "name": "미라클요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0709380",
+      "name": "소망요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0992175",
+      "name": "의정부연세요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    },
+    {
+      "source_id": "MA0101202410A0894667",
+      "name": "메디누리요양병원",
+      "source_code": "Q10102",
+      "reason": "상호에 제외 대상인 요양병원 명시"
+    }
+  ]
+}
