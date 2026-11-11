@@ -36,3 +36,12 @@
 @media(max-width:959px){.facility-categories{padding:12px;right:52px;max-width:340px}.facility-categories legend{font-size:11px;margin-bottom:10px}.category-group{gap:7px}.category-options{gap:4px}.category-card{min-height:38px;padding:8px 2px;gap:3px}.category-copy strong{font-size:10px}.category-icon svg{width:16px;height:16px}.category-note{font-size:9px;margin-top:10px}.nearby-panel{top:78px}.poi-hint{top:252px;font-size:9px;padding:7px 8px}.map-notice{top:290px}}
 
 .collection-dates{display:flex;flex-wrap:wrap;gap:3px 10px;padding:7px 16px;color:#71877c;background:#f7faf8;font-size:9px;line-height:1.6;flex-shrink:0}
+
+/* Walking directions entry points; distances stay pending until routing is connected. */
+.category-directions{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:12px 14px;border:0;border-radius:12px;background:#173e43;color:#fff;text-align:left;box-shadow:0 3px 10px #173e4318}
+.category-directions>span:first-of-type{font-size:12px;font-weight:700}.category-directions small{display:block;margin-top:3px;font-size:9px;font-weight:400;color:#c7dfd8}.directions-chevron{margin-left:auto;font-size:20px;color:#b8dccf}
+.route-popup-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:13px 0 10px;padding:11px 12px;background:#f3f7f5;border:1px solid #e4ece7;border-radius:10px}
+.route-popup-metrics>div{display:flex;flex-direction:column;gap:5px}.route-popup-metrics span{color:#72857d;font:10px/1.4 'Noto Sans KR',sans-serif}.route-popup-metrics b{color:#5a7369;font:600 12px/1.5 'Noto Sans KR',sans-serif}
+.popup-directions{width:100%;border:0;border-radius:10px;background:#173e43;color:#fff;padding:11px 12px;font:600 11px/1.5 'Noto Sans KR',sans-serif}
+.nearby-panel{top:326px}
+@media(max-width:959px){.category-directions{margin-top:11px;padding:10px 12px;gap:8px}.category-directions>span:first-of-type{font-size:11px}.category-directions small{font-size:8px}.nearby-panel{top:78px}.poi-hint{top:298px}.map-notice{top:336px}}

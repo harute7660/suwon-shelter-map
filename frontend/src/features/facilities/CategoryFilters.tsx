@@ -12,7 +12,8 @@ export function FacilityIcon({ kind }: { kind: FacilityKind }) {
 }
 
 export function CategoryFilters(props: { shelters: boolean; water: boolean; pois: PoiVisibility;
-  onShelters: (value: boolean) => void; onWater: (value: boolean) => void; onPoi: (kind: PoiCategory, value: boolean) => void }) {
+  onShelters: (value: boolean) => void; onWater: (value: boolean) => void; onPoi: (kind: PoiCategory, value: boolean) => void;
+  onDirections: () => void }) {
   const groups = [
     { name: '생존', style: 'survival', items: [
       { kind: 'shelter', title: '대피소', checked: props.shelters, change: props.onShelters },
@@ -36,6 +37,9 @@ export function CategoryFilters(props: { shelters: boolean; water: boolean; pois
         </label>)}
       </div>
     </div>)}
-    <p className="category-note">필요한 시설만 켜고, 지도에서 비교하세요.</p>
+    <button type="button" className="category-directions" onClick={props.onDirections} aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2" /><path d="M6 16V9a3 3 0 0 1 3-3h10m-4-4 4 4-4 4" /></svg>
+      <span>도보 길찾기<small>내 현재 위치에서 대피소까지</small></span><span className="directions-chevron" aria-hidden="true">↗</span>
+    </button>
   </fieldset>;
 }

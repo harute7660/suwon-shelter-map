@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryFilters, FacilityIcon } from '../features/facilities/CategoryFilters';
-import { nearbyPlaces } from '../features/facilities/nearbyPlaces';
+import { nearbyPlaces, type NearbyPlace } from '../features/facilities/nearbyPlaces';
+import { WalkingRouteDialog, type RouteDestination } from '../features/routes/WalkingRouteDialog';
 import type { PoiVisibility } from '../map/poi';
 import { MapView, type MapFocus } from '../map/MapView';
 import { useDataset } from '../shared/api';
@@ -31,8 +32,40 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [visibleRows, setVisibleRows] = useState(10);
+  const [routeOpen, setRouteOpen] = useState(false);
+  const [routeDestination, setRouteDestination] = useState<RouteDestination | null>(null);
+  const [routeOrigin, setRouteOrigin] = useState<LocationChoice | null>(null);
+  const [routeLocating, setRouteLocating] = useState(false);
+  const [routeLocationError, setRouteLocationError] = useState('');
+  const routeLocationRequest = useRef(0);
   const requestId = useRef(0);
   const nearby = useMemo(() => nearbyPlaces(all, facilities.data?.items ?? [], location?.point ?? null, radiusM, showShelters, showWater), [all, facilities.data, location, radiusM, showShelters, showWater]);
+  // Destination IDs remain backend IDs; prefixed IDs are for map markers only.
+  const routeCandidates = useMemo(() => nearbyPlaces(all, [], routeOrigin?.point ?? location?.point ?? null, radiusM, true, false).items
+    .map(toRouteDestination), [all, routeOrigin, location, radiusM]);
+  function openDirections(shelter?: NearbyPlace) {
+    const target = shelter ?? nearby.items.find(item => item.id === selectedId && item.kind === 'shelter');
+    setRouteDestination(target ? toRouteDestination(target) : null);
+    setRouteOrigin(location?.source === 'gps' ? location : null);
+    setRouteLocationError(''); setRouteLocating(false); setRouteOpen(true); setListOpen(false);
+  }
+  function closeDirections() {
+    routeLocationRequest.current += 1;
+    setRouteLocating(false); setRouteOpen(false);
+  }
+  async function locateRouteOrigin() {
+    const id = ++routeLocationRequest.current;
+    setRouteLocating(true); setRouteLocationError(''); setRouteOrigin(null);
+    try {
+      const choice = await deviceLocation(navigator.geolocation);
+      if (id === routeLocationRequest.current) setRouteOrigin(choice);
+    } catch {
+      if (id === routeLocationRequest.current) setRouteLocationError('현재 위치를 확인하지 못했습니다. 브라우저의 위치 권한과 기기 위치 설정을 확인해 주세요.');
+    } finally {
+      if (id === routeLocationRequest.current) setRouteLocating(false);
+    }
+  }
+  useEffect(() => () => { routeLocationRequest.current += 1; }, []);
   const chooseLocation = useCallback((choice: LocationChoice) => {
     requestId.current += 1; setLocating(false); setLocationError('');
     setLocation(choice); setDialogOpen(false); setPicking(false); setDraft(null);
@@ -89,13 +122,14 @@ export function App() {
     </header>
     <main className="map-stage">
       <MapView pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
-        selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} />
+        selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} />
       <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
           <button className="building-search" onClick={() => setDialogOpen(true)}><span aria-hidden="true">⌕</span> 건물·주소 찾기</button></div>
         <button className="locate-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}>◎</button>
       </div>
       {!picking && <CategoryFilters pois={pois} onPoi={(kind, value) => setPois(current => ({ ...current, [kind]: value }))} shelters={showShelters} water={showWater}
+        onDirections={() => openDirections()}
         onShelters={value => { setShowShelters(value); setSelectedId(null); setVisibleRows(10); }}
         onWater={value => { setShowWater(value); setSelectedId(null); setVisibleRows(10); }} />}
       {!picking && <aside className={`nearby-panel${listOpen ? ' is-open' : ''}`} aria-label="주변 시설 목록">
@@ -129,9 +163,16 @@ export function App() {
       {!picking && location && <div className="map-status"><span className="status-pin" aria-hidden="true" />선택 위치 반경 {formatDistance(radiusM)} · 대피소·급수 {totalText}</div>}
     </main>
     <footer className="app-footer">평상시 사전 확인용 서비스입니다. 실제 비상시에는 공식 대피 안내를 따라 주세요.</footer>
+    {routeOpen && <WalkingRouteDialog origin={routeOrigin} destination={routeDestination} candidates={routeCandidates}
+      locating={routeLocating} locationError={routeLocationError} onLocate={() => void locateRouteOrigin()}
+      onSelect={setRouteDestination} onClose={closeDirections} />}
     {dialogOpen && <LocationDialog {...areaProps} shelters={all} locating={locating} locationError={locationError}
       onManualInput={() => { requestId.current += 1; setLocating(false); }}
       onLocate={() => void locate()} onChoose={choosePlace} onPickMap={startPicking} hasLocation={!!location}
       onClose={() => { requestId.current += 1; setLocating(false); setDialogOpen(false); setPicking(false); setDraft(null); if (location) setFocus({ point: location.point, zoom: 14 }); }} />}
   </div>;
+}
+
+function toRouteDestination(place: NearbyPlace): RouteDestination {
+  return { id: place.id.slice('shelter:'.length), name: place.name, address: place.address, location: place.location };
 }

@@ -16,7 +16,7 @@ maplibregl.setWorkerUrl(workerUrl);
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 export type MapFocus = { point: Point; zoom: number };
-type Props = { pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void };
+type Props = { pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void };
 
 function pinImage(color: string, water = false) {
   const canvas = document.createElement('canvas'); canvas.width = 48; canvas.height = 60;
@@ -184,6 +184,20 @@ export function MapView(props: Props) {
     const note = document.createElement('small'); note.textContent = `직선 ${formatDistance(shelter.distanceM)} · 등록시설 정보이며 현재 개방 여부는 확인이 필요합니다.`;
     if (shelter.kind === 'water') note.textContent = `직선 ${formatDistance(shelter.distanceM)} · ${shelter.waterUsage === 'drinking' ? '등록 용도: 음용수' : shelter.waterUsage === 'domestic' ? '등록 용도: 생활용수' : '음용 여부 미확인'} · 현재 수질과 운영 여부는 현장 확인이 필요합니다.`;
     content.append(title, address, note);
+    if (shelter.kind === 'shelter') {
+      const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
+      for (const label of ['도보 거리', '예상 시간']) {
+        const metric = document.createElement('div');
+        const caption = document.createElement('span'); caption.textContent = label;
+        const value = document.createElement('b'); value.textContent = '연동 대기';
+        metric.append(caption, value); metrics.append(metric);
+      }
+      const directions = document.createElement('button'); directions.type = 'button';
+      directions.className = 'popup-directions'; directions.textContent = '이 대피소로 길찾기 ↗';
+      directions.setAttribute('aria-haspopup', 'dialog');
+      directions.addEventListener('click', () => latest.current.onDirections(shelter));
+      content.append(metrics, directions);
+    }
     popupRef.current = new maplibregl.Popup({ maxWidth: '290px', offset: 32 }).setLngLat(toLngLat(shelter.location)).setDOMContent(content).addTo(map);
   }, [props.selectedId, props.shelters, poi, props.picking]);
   useEffect(() => { if (props.picking) setPoi(null); }, [props.picking]);
