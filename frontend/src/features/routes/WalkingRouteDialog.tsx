@@ -12,6 +12,7 @@ type Props = {
   locating: boolean;
   locationError: string;
   onLocate: () => void;
+  onPickOrigin: () => void;
   onSelect: (destination: RouteDestination) => void;
   onClose: () => void;
 };
@@ -22,12 +23,13 @@ function WalkingIcon() {
   </svg>;
 }
 
-export function WalkingRouteDialog({ origin, destination, candidates, locating, locationError, onLocate, onSelect, onClose }: Props) {
+export function WalkingRouteDialog({ origin, destination, candidates, locating, locationError, onLocate, onPickOrigin, onSelect, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
   const [choosing, setChoosing] = useState(false);
   const gpsOrigin = origin?.source === 'gps' ? origin : null;
+  const mapOrigin = origin?.source === 'map' ? origin : null;
   const accuracy = gpsOrigin?.accuracy;
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="route-ui-heading">
       <span className="route-ui-walking-icon"><WalkingIcon /></span>
-      <div><h2 id={titleId}>도보 길찾기</h2><p id={descriptionId}>내 위치에서 대피소까지</p></div>
+      <div><h2 id={titleId}>도보 길찾기</h2><p id={descriptionId}>출발지에서 대피소까지</p></div>
       <button type="button" className="route-ui-close" onClick={onClose} aria-label="도보 길찾기 닫기">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
       </button>
@@ -59,15 +61,22 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
       <section className="route-ui-stop route-ui-origin" aria-label="출발지">
         <span className="route-ui-stop-marker" aria-hidden="true" />
         <div className="route-ui-stop-content">
-          <div className="route-ui-label-row"><span className="route-ui-label">출발</span>{gpsOrigin && <span className="route-ui-gps-badge">GPS</span>}</div>
-          <strong>{gpsOrigin ? '내 현재 위치' : '현재 위치 확인 필요'}</strong>
+          <div className="route-ui-label-row"><span className="route-ui-label">출발</span>{(gpsOrigin || mapOrigin) && <span className="route-ui-origin-badge">{mapOrigin ? '직접 선택' : '기기 위치'}</span>}</div>
+          <strong>{mapOrigin ? '지도에서 선택한 출발지' : gpsOrigin ? '내 현재 위치' : '출발지를 설정해 주세요'}</strong>
           {gpsOrigin ? <p>{accuracy !== undefined && Number.isFinite(accuracy)
             ? `기기 위치 · 오차 약 ${Math.round(accuracy).toLocaleString()}m` : '기기에서 확인한 위치를 출발지로 사용합니다.'}</p>
-            : <p>{origin ? '지도·검색으로 고른 위치는 현재 GPS 위치가 아닙니다.' : '기기 위치를 확인해 출발지를 설정해 주세요.'}</p>}
-          <button type="button" className="route-ui-locate" disabled={locating} onClick={onLocate}>
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="10" cy="10" r="5" /><circle cx="10" cy="10" r="1.5" /><path d="M10 1v3m0 12v3M1 10h3m12 0h3" /></svg>
-            {locating ? '현재 위치 확인 중…' : gpsOrigin ? '다시 확인' : '현재 위치 확인'}
-          </button>
+            : mapOrigin ? <p>{mapOrigin.address || `${mapOrigin.point.latitude.toFixed(5)}, ${mapOrigin.point.longitude.toFixed(5)} · 지도에서 선택`}</p>
+              : <p>현재 위치를 확인하거나 지도에서 출발지를 직접 선택해 주세요.</p>}
+          <div className="route-ui-origin-actions">
+            <button type="button" className="route-ui-locate" disabled={locating} onClick={onLocate}>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="10" cy="10" r="5" /><circle cx="10" cy="10" r="1.5" /><path d="M10 1v3m0 12v3M1 10h3m12 0h3" /></svg>
+              {locating ? '현재 위치 확인 중…' : gpsOrigin ? '현재 위치 다시 확인' : '현재 위치 확인'}
+            </button>
+            <button type="button" className="route-ui-locate route-ui-pick-origin" onClick={onPickOrigin}>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><path d="m2 5 5-2 6 2 5-2v12l-5 2-6-2-5 2V5Zm5-2v12m6-10v12" /></svg>
+              지도에서 출발지 선택
+            </button>
+          </div>
           {locating && <span className="route-ui-sr-only" role="status">현재 위치를 확인하고 있습니다.</span>}
           {locationError && <p className="route-ui-error" role="status">{locationError}</p>}
         </div>

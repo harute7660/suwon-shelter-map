@@ -33,6 +33,7 @@ export function App() {
   const [listOpen, setListOpen] = useState(false);
   const [visibleRows, setVisibleRows] = useState(10);
   const [routeOpen, setRouteOpen] = useState(false);
+  const [routePicking, setRoutePicking] = useState(false);
   const [routeDestination, setRouteDestination] = useState<RouteDestination | null>(null);
   const [routeOrigin, setRouteOrigin] = useState<LocationChoice | null>(null);
   const [routeLocating, setRouteLocating] = useState(false);
@@ -46,21 +47,39 @@ export function App() {
   function openDirections(shelter?: NearbyPlace) {
     const target = shelter ?? nearby.items.find(item => item.id === selectedId && item.kind === 'shelter');
     setRouteDestination(target ? toRouteDestination(target) : null);
-    setRouteOrigin(location?.source === 'gps' ? location : null);
+    setRouteOrigin(location?.source === 'gps' || location?.source === 'map' ? location : null);
     setRouteLocationError(''); setRouteLocating(false); setRouteOpen(true); setListOpen(false);
   }
   function closeDirections() {
     routeLocationRequest.current += 1;
     setRouteLocating(false); setRouteOpen(false);
   }
+  function pickRouteOrigin() {
+    // Switching to manual selection must invalidate any pending device position.
+    routeLocationRequest.current += 1;
+    requestId.current += 1;
+    setRouteLocating(false); setLocating(false); setRouteLocationError(''); setLocationError('');
+    setRouteOpen(false); setDialogOpen(false); setRoutePicking(true); setPicking(true);
+    setDraft(null); setSelectedId(null); setListOpen(false);
+    const point = routeOrigin?.point ?? location?.point;
+    if (point) setFocus({ point, zoom: 16 });
+  }
+  function confirmPickedLocation() {
+    if (!draft) return;
+    if (!routePicking) { chooseMapPoint(draft, '지도에서 선택한 위치'); return; }
+    const choice: LocationChoice = { point: draft, name: '지도에서 선택한 출발지',
+      address: `${draft.latitude.toFixed(5)}, ${draft.longitude.toFixed(5)} · 직접 선택`, source: 'map' };
+    chooseLocation(choice);
+    setRouteOrigin(choice); setRoutePicking(false); setRouteOpen(true);
+  }
   async function locateRouteOrigin() {
     const id = ++routeLocationRequest.current;
-    setRouteLocating(true); setRouteLocationError(''); setRouteOrigin(null);
+    setRouteLocating(true); setRouteLocationError('');
     try {
       const choice = await deviceLocation(navigator.geolocation);
       if (id === routeLocationRequest.current) setRouteOrigin(choice);
     } catch {
-      if (id === routeLocationRequest.current) setRouteLocationError('현재 위치를 확인하지 못했습니다. 브라우저의 위치 권한과 기기 위치 설정을 확인해 주세요.');
+      if (id === routeLocationRequest.current) setRouteLocationError('현재 위치를 확인하지 못했습니다. 지도에서 출발지를 직접 선택할 수 있어요.');
     } finally {
       if (id === routeLocationRequest.current) setRouteLocating(false);
     }
@@ -93,7 +112,7 @@ export function App() {
   }
   function startPicking() {
     requestId.current += 1; setLocating(false); setLocationError(''); setDraft(null); setSelectedId(null);
-    setPicking(true); setDialogOpen(false); setListOpen(false);
+    setRoutePicking(false); setPicking(true); setDialogOpen(false); setListOpen(false);
   }
   function pickPoint(point: Point) {
     if (!isSupportedLocation(point)) { setLocationError('대한민국 주변에서 위치를 선택해 주세요.'); return; }
@@ -109,6 +128,12 @@ export function App() {
   }
   function cancelPicking() {
     setPicking(false); setDraft(null); setLocationError('');
+    if (routePicking) {
+      setRoutePicking(false); setRouteOpen(true);
+      const point = routeOrigin?.point ?? location?.point;
+      if (point) setFocus({ point, zoom: 14 });
+      return;
+    }
     if (location) setFocus({ point: location.point, zoom: 14 }); else setDialogOpen(true);
   }
   const areaProps = { areas, province, district, onProvince: changeProvince, onDistrict: changeDistrict, prefix: 'toolbar' };
@@ -118,16 +143,16 @@ export function App() {
   return <div className="app-shell">
     <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon" aria-hidden="true">⌂</span><span>대피소<span className="brand-light">찾기</span><small>내 주변 대피소와 급수시설</small></span></a>
       <div className="header-note"><span className="live-dot" /> 행정안전부 등록정보</div>
-      <button className="header-location" onClick={() => setDialogOpen(true)}>◎ <span>위치 설정</span></button>
+      <button className="header-location" disabled={routePicking} onClick={() => setDialogOpen(true)}>◎ <span>위치 설정</span></button>
     </header>
     <main className="map-stage">
       <MapView pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
         selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} />
-      <div className="map-toolbar">
+      {!routePicking && <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
           <button className="building-search" onClick={() => setDialogOpen(true)}><span aria-hidden="true">⌕</span> 건물·주소 찾기</button></div>
         <button className="locate-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}>◎</button>
-      </div>
+      </div>}
       {!picking && <CategoryFilters pois={pois} onPoi={(kind, value) => setPois(current => ({ ...current, [kind]: value }))} shelters={showShelters} water={showWater}
         onDirections={() => openDirections()}
         onShelters={value => { setShowShelters(value); setSelectedId(null); setVisibleRows(10); }}
@@ -157,7 +182,7 @@ export function App() {
         </div>
         <div className="panel-footer"><span>수집본 기준 · 현재 개방 여부 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div>
       </aside>}
-      {picking ? <div className="pick-bar" role="status"><strong>{draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요'}</strong>{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={() => draft && chooseMapPoint(draft, '지도에서 선택한 위치')}>이 위치로 설정</button></div></div>
+      {picking ? <div className="pick-bar" role="status"><strong>{routePicking ? (draft ? '이곳을 출발지로 설정할까요?' : '지도에서 출발할 위치를 눌러 주세요') : (draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요')}</strong>{routePicking && routeDestination && <small className="pick-destination">도착 · {routeDestination.name}</small>}{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={confirmPickedLocation}>{routePicking ? '여기서 출발' : '이 위치로 설정'}</button></div></div>
         : <div className="map-bottom-actions">{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}>↻ 현 지도 중심으로 검색</button>}
           <button className="mobile-list-toggle" onClick={() => setListOpen(open => !open)}>{listOpen ? '지도 보기' : `대피소·급수시설 ${location ? nearby.items.length + '곳' : ''} 목록`}</button></div>}
       {!picking && location && <div className="map-status"><span className="status-pin" aria-hidden="true" />선택 위치 반경 {formatDistance(radiusM)} · 대피소·급수 {totalText}</div>}
@@ -165,7 +190,7 @@ export function App() {
     <footer className="app-footer">평상시 사전 확인용 서비스입니다. 실제 비상시에는 공식 대피 안내를 따라 주세요.</footer>
     {routeOpen && <WalkingRouteDialog origin={routeOrigin} destination={routeDestination} candidates={routeCandidates}
       locating={routeLocating} locationError={routeLocationError} onLocate={() => void locateRouteOrigin()}
-      onSelect={setRouteDestination} onClose={closeDirections} />}
+      onPickOrigin={pickRouteOrigin} onSelect={setRouteDestination} onClose={closeDirections} />}
     {dialogOpen && <LocationDialog {...areaProps} shelters={all} locating={locating} locationError={locationError}
       onManualInput={() => { requestId.current += 1; setLocating(false); }}
       onLocate={() => void locate()} onChoose={choosePlace} onPickMap={startPicking} hasLocation={!!location}

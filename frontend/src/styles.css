@@ -43,5 +43,6 @@
 .route-popup-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:13px 0 10px;padding:11px 12px;background:#f3f7f5;border:1px solid #e4ece7;border-radius:10px}
 .route-popup-metrics>div{display:flex;flex-direction:column;gap:5px}.route-popup-metrics span{color:#72857d;font:10px/1.4 'Noto Sans KR',sans-serif}.route-popup-metrics b{color:#5a7369;font:600 12px/1.5 'Noto Sans KR',sans-serif}
 .popup-directions{width:100%;border:0;border-radius:10px;background:#173e43;color:#fff;padding:11px 12px;font:600 11px/1.5 'Noto Sans KR',sans-serif}
+.pick-bar>.pick-destination{color:#6f8378;max-width:340px;overflow-wrap:anywhere;font-size:11px;line-height:1.7}
 .nearby-panel{top:326px}
 @media(max-width:959px){.category-directions{margin-top:11px;padding:10px 12px;gap:8px}.category-directions>span:first-of-type{font-size:11px}.category-directions small{font-size:8px}.nearby-panel{top:78px}.poi-hint{top:298px}.map-notice{top:336px}}

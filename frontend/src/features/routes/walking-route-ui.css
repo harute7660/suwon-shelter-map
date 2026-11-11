@@ -28,11 +28,13 @@
 .route-ui-stop-content { flex: 1; min-width: 0; }
 .route-ui-label-row { display: flex; align-items: center; gap: 7px; min-height: 22px; margin-bottom: 5px; }
 .route-ui-label { font-size: 10px; font-weight: 700; color: #85958a; }
-.route-ui-gps-badge { padding: 2px 5px; border-radius: 4px; color: #30805f; background: #edf6f1; font-size: 8px; font-weight: 700; letter-spacing: .4px; }
+.route-ui-origin-badge { padding: 2px 5px; border-radius: 4px; color: #30805f; background: #edf6f1; font-size: 8px; font-weight: 700; letter-spacing: .4px; }
 .route-ui-stop-content > strong { display: block; font-size: 14px; line-height: 1.6; letter-spacing: -.3px; overflow-wrap: anywhere; }
 .route-ui-stop-content > p { margin: 5px 0 0; font-size: 11px; line-height: 1.8; color: #7c8e83; overflow-wrap: anywhere; }
-.route-ui-locate { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; margin-top: 12px; padding: 8px 12px; border: 1px solid #d7e8de; border-radius: 9px; background: #f3f9f5; color: #2a775a; font-size: 11px; font-weight: 600; }
-.route-ui-locate svg { width: 16px; height: 16px; }
+.route-ui-origin-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.route-ui-locate { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 8px 12px; border: 1px solid #d7e8de; border-radius: 9px; background: #f3f9f5; color: #2a775a; font-size: 11px; font-weight: 600; }
+.route-ui-locate svg { flex: none; width: 16px; height: 16px; }
+.route-ui-pick-origin { background: #fff; }
 .route-ui-stop-content > .route-ui-error { margin-top: 10px; padding: 9px 11px; border: 1px solid #f0dfc6; border-radius: 8px; background: #fff9ef; color: #8b622e; font-size: 10px; }
 .route-ui-change { min-height: 30px; margin: -4px 0 -4px auto; padding: 5px 9px; border: 0; border-radius: 7px; background: #f3f7f4; color: #40745c; font-size: 10px; }
 .route-ui-candidates { max-height: 190px; margin: 12px 0 0; padding: 0; border: 1px solid #e2ebe5; border-radius: 11px; list-style: none; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
