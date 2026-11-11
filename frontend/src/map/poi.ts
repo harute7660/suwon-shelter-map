@@ -1,13 +1,13 @@
 import type { Point } from '../shared/types';
 import type { FilterSpecification } from 'maplibre-gl';
 
-export type PoiCategory = 'convenience' | 'supermarket' | 'fuel';
+export type PoiCategory = 'convenience' | 'supermarket' | 'fuel' | 'pharmacy';
 export type PoiVisibility = Record<PoiCategory, boolean>;
 export type MapPoi = { id?: string; name: string; kind: string; category: PoiCategory; location: Point;
   address?: string; positionNote?: string; dataDate?: string; sourceUrl?: string };
 type TileFeature = { sourceLayer?: string; properties: Record<string, unknown> | null;
   geometry: { type: string; coordinates?: unknown } };
-const kinds: Record<string, string> = { convenience: '편의점', supermarket: '마트', fuel: '주유소' };
+const kinds: Record<string, string> = { convenience: '편의점', supermarket: '마트', fuel: '주유소', pharmacy: '약국' };
 
 // Always compose from the original filter to preserve rank and geometry rules.
 export function filterPois(original: FilterSpecification | undefined, visible: PoiVisibility): FilterSpecification {

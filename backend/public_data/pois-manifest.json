@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "count": 133823,
-  "sha256": "3ec0f5f085cf880be8623316923137ee372cf133a29eda0ce4a54d14e4275c64",
+  "count": 158526,
+  "sha256": "042327585d408e95be63acb9618896296813ac8ee23f7c24b6b71dc8cfd0ceba",
   "source_url": "https://www.data.go.kr/data/15083033/fileData.do",
   "fetched_at": "2026-11-11T07:28:25.606947+00:00",
   "data_date": "2026-09-30",
@@ -12,25 +12,27 @@
   "category_codes": {
     "G20405": "convenience",
     "G20404": "supermarket",
-    "G21401": "fuel"
+    "G21401": "fuel",
+    "G21501": "pharmacy"
   },
   "category_counts": {
     "convenience": 56568,
     "fuel": 12498,
+    "pharmacy": 24703,
     "supermarket": 64757
   },
   "cleanup_counts": {
     "category_conflicts_resolved": 678,
-    "duplicate_identity_rows_removed": 2671,
+    "duplicate_identity_rows_removed": 2985,
     "duplicate_source_rows_removed": 0,
     "identity_coordinate_conflicts": 7,
     "input_rows": 2753778,
-    "output_rows": 133823,
-    "position_review_rows": 543,
+    "output_rows": 158526,
+    "position_review_rows": 565,
     "rejected_coordinates": 0,
     "rejected_missing_address": 0,
     "rejected_missing_id_or_name": 0,
-    "selected_rows": 136494,
+    "selected_rows": 161511,
     "source_coordinate_conflicts": 0
   }
 }

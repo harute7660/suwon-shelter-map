@@ -710,7 +710,8 @@
             "enum": [
               "convenience",
               "supermarket",
-              "fuel"
+              "fuel",
+              "pharmacy"
             ],
             "title": "Category"
           },

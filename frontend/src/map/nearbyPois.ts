@@ -1,7 +1,7 @@
 import type { Point } from '../shared/types';
 import type { MapPoi, PoiCategory } from './poi';
 
-const kinds: Record<PoiCategory, string> = { convenience: '편의점', supermarket: '마트', fuel: '주유소' };
+const kinds: Record<PoiCategory, string> = { convenience: '편의점', supermarket: '마트', fuel: '주유소', pharmacy: '약국' };
 type PublicPoi = {
   id: string; name: string; category: PoiCategory; address: string;
   location: Point; position_note?: string | null;

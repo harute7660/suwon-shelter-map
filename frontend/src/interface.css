@@ -90,6 +90,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .category-card.fuel { --accent: #96601d; --tint: #fbf4e9; }
 .category-card.convenience { --accent: #32826b; --tint: #edf6f1; }
 .category-card.supermarket { --accent: #7962aa; --tint: #f3eff9; }
+.category-card.pharmacy { --accent: #187b87; --tint: #edf7f8; }
 .category-card.active { background: var(--tint); color: var(--accent); border-color: var(--accent); box-shadow: none; }
 .category-card:hover { filter: none; background: var(--ui-surface); }
 .category-card.active:hover { background: var(--tint); }

@@ -317,7 +317,7 @@ export interface components {
              * Category
              * @enum {string}
              */
-            category: "convenience" | "supermarket" | "fuel";
+            category: "convenience" | "supermarket" | "fuel" | "pharmacy";
             /** Address */
             address: string;
             location: components["schemas"]["Point"];
