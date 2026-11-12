@@ -71,6 +71,47 @@
         }
       }
     },
+    "/api/routes/directions": {
+      "post": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "Route To Destination",
+        "operationId": "route_to_destination_api_routes_directions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationRoute"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/incidents": {
       "get": {
         "tags": [
@@ -254,6 +295,83 @@
           "items"
         ],
         "title": "Dataset[Shelter]"
+      },
+      "DestinationRequest": {
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "destination_type": {
+            "type": "string",
+            "enum": [
+              "shelter",
+              "facility"
+            ],
+            "title": "Destination Type"
+          },
+          "destination_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Destination Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "origin",
+          "destination_type",
+          "destination_id"
+        ],
+        "title": "DestinationRequest"
+      },
+      "DestinationRoute": {
+        "properties": {
+          "destination_id": {
+            "type": "string",
+            "title": "Destination Id"
+          },
+          "destination_name": {
+            "type": "string",
+            "title": "Destination Name"
+          },
+          "destination_category": {
+            "type": "string",
+            "enum": [
+              "shelter",
+              "water",
+              "emergency_medical"
+            ],
+            "title": "Destination Category"
+          },
+          "distance_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Distance M"
+          },
+          "duration_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Duration S"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "type": "array",
+            "minItems": 2,
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "destination_id",
+          "destination_name",
+          "destination_category",
+          "distance_m",
+          "duration_s",
+          "path"
+        ],
+        "title": "DestinationRoute"
       },
       "Facility": {
         "properties": {
