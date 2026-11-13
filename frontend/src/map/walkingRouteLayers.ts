@@ -23,7 +23,12 @@ export function updateWalkingRoutes(map: Map, routes: WalkingRoute[], selectedId
   if (!source) return;
   source.setData(routeGeometry(routes, selectedId));
   const bounds = routeBounds(routes, selectedId);
-  if (fit && bounds) map.fitBounds(bounds, { maxZoom: 16.5, duration: 650,
-    padding: window.innerWidth >= 960 ? { top: 100, bottom: 90, left: 400, right: 90 } : { top: 270, bottom: 145, left: 45, right: 60 },
-  });
+  if (fit && bounds) {
+    const { clientWidth: width, clientHeight: height } = map.getContainer();
+    // Replace the padding left by location flyTo; adding it again can push routes off-screen.
+    map.fitBounds(bounds, { maxZoom: 16.5, duration: 650, absolutePadding: true,
+      padding: width >= 960 ? { top: 100, bottom: 90, left: 400, right: 90 }
+        : { top: Math.min(320, height * .46), bottom: Math.min(190, height * .27), left: 30, right: 45 },
+    });
+  }
 }

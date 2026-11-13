@@ -92,6 +92,7 @@ export function MapView(props: Props) {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
     map.on('moveend', () => { const center = map.getCenter(); latest.current.onCenter({ longitude: center.lng, latitude: center.lat }); });
+    map.on('resize', () => updateWalkingRoutes(map, latest.current.routes, latest.current.selectedRouteId, true));
     map.on('load', () => {
       setNotice('');
       const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
