@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { Point } from '../../shared/types';
+import type { Point, Shelter, WalkingRoute } from '../../shared/types';
 import type { LocationChoice } from '../location/location';
+import { formatDistance } from '../location/location';
+import { formatWalkTime, ROUTE_COLORS } from './routeGeometry';
 import './walking-route-ui.css';
 
 export type RouteDestination = { id: string; name: string; address: string; location: Point };
@@ -15,6 +17,15 @@ type Props = {
   onPickOrigin: () => void;
   onSelect: (destination: RouteDestination) => void;
   onClose: () => void;
+  routes: WalkingRoute[];
+  shelters: Shelter[];
+  busy: boolean;
+  error: string | null;
+  completed: boolean;
+  selectedRouteId: string | null;
+  onFind: () => void;
+  onCompare: () => void;
+  onSelectRoute: (id: string) => void;
 };
 
 function WalkingIcon() {
@@ -23,7 +34,8 @@ function WalkingIcon() {
   </svg>;
 }
 
-export function WalkingRouteDialog({ origin, destination, candidates, locating, locationError, onLocate, onPickOrigin, onSelect, onClose }: Props) {
+export function WalkingRouteDialog({ origin, destination, candidates, locating, locationError, onLocate, onPickOrigin, onSelect, onClose,
+  routes, shelters, busy, error, completed, selectedRouteId, onFind, onCompare, onSelectRoute }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -31,6 +43,8 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
   const gpsOrigin = origin?.source === 'gps' ? origin : null;
   const mapOrigin = origin?.source === 'map' ? origin : null;
   const accuracy = gpsOrigin?.accuracy;
+  const result = destination ? routes.find(route => route.shelter_id === destination.id) : undefined;
+  const emptyMetric = busy ? '조회 중…' : error ? '조회 실패' : '조회 전';
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -90,7 +104,7 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
           </div>
           <strong>{destination?.name ?? '대피소를 선택해 주세요'}</strong>
           {destination && <p>{destination.address}</p>}
-          {(!destination || choosing) && (candidates.length > 0
+          {(choosing || (!destination && routes.length === 0)) && (candidates.length > 0
             ? <ul className="route-ui-candidates" aria-label="도착할 대피소 선택">{candidates.map(candidate => <li key={candidate.id}>
               <button type="button" onClick={() => selectDestination(candidate)} aria-pressed={destination?.id === candidate.id}>
                 <span><strong>{candidate.name}</strong><small>{candidate.address}</small></span><span className="route-ui-candidate-arrow" aria-hidden="true">›</span>
@@ -100,13 +114,35 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
         </div>
       </section>
 
-      <dl className="route-ui-metrics" aria-label="도보 경로 정보">
-        <div><dt>도보 거리</dt><dd>연동 대기</dd></div>
-        <div><dt>예상시간</dt><dd>연동 대기</dd></div>
+      {routes.length > 1 && <ul className="route-ui-candidates route-ui-results" aria-label="주변 대피소 도보 비교 결과">
+        {routes.map((route, index) => <li key={route.shelter_id}><button type="button" aria-pressed={selectedRouteId === route.shelter_id}
+          onClick={() => { onSelectRoute(route.shelter_id); setChoosing(false); }}>
+          <b className="route-ui-number" style={{ backgroundColor: ROUTE_COLORS[index % ROUTE_COLORS.length] }}>{index + 1}</b>
+          <span><strong>{shelters.find(item => item.id === route.shelter_id)?.name ?? '대피소'}</strong>
+            <small>도보 {formatDistance(route.distance_m)} · {formatWalkTime(route.duration_s)}</small></span>
+        </button></li>)}
+      </ul>}
+      {routes.length === 1 && !destination && <button type="button" className="route-ui-locate"
+        onClick={() => onSelectRoute(routes[0].shelter_id)}>조회된 대피소 결과 선택</button>}
+      <dl className="route-ui-metrics" aria-label="도보 경로 정보" aria-live="polite">
+        <div><dt>도보 거리</dt><dd>{result ? formatDistance(result.distance_m) : routes.length ? '결과 선택' : emptyMetric}</dd></div>
+        <div><dt>예상시간</dt><dd>{result ? formatWalkTime(result.duration_s) : routes.length ? '결과 선택' : emptyMetric}</dd></div>
       </dl>
-      <p className="route-ui-note">도보 거리와 예상시간은 경로 서비스 연결 후 표시됩니다.</p>
+      {error && <p className="route-ui-error" role="alert">{error}</p>}
+      {busy && <p className="route-ui-note" role="status">TMAP 도보 경로를 조회하고 있습니다.</p>}
+      {completed && !routes.length && <p className="route-ui-note" role="status">비교할 등록 대피소가 없습니다.</p>}
+      <p className="route-ui-note">경로 제공 · TMAP<br />일반 보행 경로이며 재난 시 통제·통행 가능 여부를 보장하지 않습니다.</p>
     </div>
 
-    <footer className="route-ui-footer"><button type="button" disabled className="route-ui-pending"><WalkingIcon />경로 연결 준비 중</button></footer>
+    <footer className="route-ui-footer">
+      <button type="button" className="route-ui-submit" disabled={!origin || !destination || locating || busy} onClick={onFind}>
+        <WalkingIcon />{busy ? '경로 확인 중…' : result ? '선택한 대피소 경로 다시 조회' : '선택한 대피소 경로 확인'}
+      </button>
+      <div className="route-ui-secondary-actions">
+        <button type="button" className="route-ui-locate" disabled={!origin || locating || busy} onClick={onCompare}>주변 대피소 3곳 비교</button>
+        {routes.length > 0 && <button type="button" className="route-ui-locate" onClick={onClose}>지도에서 경로 보기</button>}
+      </div>
+      <p className="route-ui-note">3곳 비교는 출발지에서 직선거리로 가까운 후보를 조회합니다.</p>
+    </footer>
   </dialog>;
 }

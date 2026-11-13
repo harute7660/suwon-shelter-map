@@ -9,7 +9,9 @@ import { collectPoiChoices } from './poiChoices';
 import { addNearbyPoiLayers, setNearbyPoiData, POI_SOURCE, POI_CLUSTERS, POI_POINTS } from './nearbyPoiLayers';
 const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false, pharmacy: false, hospital: false };
 import { distanceMeters, toLngLat } from '../shared/geo';
-import type { Point } from '../shared/types';
+import type { Point, WalkingRoute } from '../shared/types';
+import { addWalkingRouteLayers, updateWalkingRoutes } from './walkingRouteLayers';
+import { formatWalkTime } from '../features/routes/routeGeometry';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
 import { formatDistance, SEOUL } from '../features/location/location';
 
@@ -17,7 +19,8 @@ maplibregl.setWorkerUrl(workerUrl);
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 export type MapFocus = { point: Point; zoom: number };
-type Props = { pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void };
+type Props = { routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
+  pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void };
 
 function pinImage(color: string, water = false) {
   const canvas = document.createElement('canvas'); canvas.width = 48; canvas.height = 60;
@@ -89,6 +92,7 @@ export function MapView(props: Props) {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
     map.on('moveend', () => { const center = map.getCenter(); latest.current.onCenter({ longitude: center.lng, latitude: center.lat }); });
+    map.on('resize', () => updateWalkingRoutes(map, latest.current.routes, latest.current.selectedRouteId, true));
     map.on('load', () => {
       setNotice('');
       const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -117,6 +121,8 @@ export function MapView(props: Props) {
           'fill-extrusion-base': ['max', 0, ['to-number', ['get', 'render_min_height'], 0]], 'fill-extrusion-opacity': .8 },
       }, label?.id);
       setNearbyPoiData(map, poiDataRef.current, latest.current.pois, latest.current.picking);
+      addWalkingRouteLayers(map);
+      updateWalkingRoutes(map, latest.current.routes, latest.current.selectedRouteId, true);
       for (const layer of ['shelter-clusters', 'shelter-pins', POI_CLUSTERS, POI_POINTS]) {
         map.on('mouseenter', layer, () => { if (!latest.current.picking) map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = latest.current.picking ? 'crosshair' : ''; });
@@ -142,6 +148,10 @@ export function MapView(props: Props) {
       }
       const shelter = map.queryRenderedFeatures(event.point, { layers: ['shelter-pins'] })[0];
       if (shelter) { setPoi(null); latest.current.onSelect(String(shelter.properties.id)); return; }
+      if (map.getLayer('walking-route-ends')) {
+        const route = map.queryRenderedFeatures(event.point, { layers: ['walking-route-ends', 'walking-route-lines'] })[0];
+        if (route) { latest.current.onRouteSelect(String(route.properties.id)); return; }
+      }
       const resourceCluster = map.queryRenderedFeatures(event.point, { layers: [POI_CLUSTERS] })[0];
       if (resourceCluster?.geometry.type === 'Point') {
         setPoi(null);
@@ -169,13 +179,17 @@ export function MapView(props: Props) {
   }, [poiData, props.pois, props.picking, props.selectedId, props.origin, props.radiusM]);
   useEffect(() => { if (mapRef.current) updateData(mapRef.current, props); }, [props.shelters, props.selectedId, props.origin, props.radiusM, props.picking]);
   useEffect(() => {
+    if (mapRef.current) updateWalkingRoutes(mapRef.current, props.routes, props.selectedRouteId, true);
+  }, [props.routes, props.selectedRouteId]);
+  useEffect(() => {
     const map = mapRef.current; if (!map) return;
     markerRef.current?.remove(); markerRef.current = null;
-    if (props.origin) {
-      const element = document.createElement('div'); element.className = 'origin-marker'; element.setAttribute('aria-label', '선택한 검색 위치');
-      markerRef.current = new maplibregl.Marker({ element }).setLngLat(toLngLat(props.origin)).addTo(map);
+    const origin = props.routes.length ? props.routeOrigin : props.origin;
+    if (origin) {
+      const element = document.createElement('div'); element.className = 'origin-marker'; element.setAttribute('aria-label', props.routes.length ? '길찾기 출발지' : '선택한 검색 위치');
+      markerRef.current = new maplibregl.Marker({ element }).setLngLat(toLngLat(origin)).addTo(map);
     }
-  }, [props.origin]);
+  }, [props.origin, props.routeOrigin, props.routes]);
   useEffect(() => {
     if (!props.focus) return;
     mapRef.current?.flyTo({ center: toLngLat(props.focus.point), zoom: props.focus.zoom, duration: 650,
@@ -194,11 +208,12 @@ export function MapView(props: Props) {
     if (shelter.kind === 'water') note.textContent = `직선 ${formatDistance(shelter.distanceM)} · ${shelter.waterUsage === 'drinking' ? '등록 용도: 음용수' : shelter.waterUsage === 'domestic' ? '등록 용도: 생활용수' : '음용 여부 미확인'} · 현재 수질과 운영 여부는 현장 확인이 필요합니다.`;
     content.append(title, address, note);
     if (shelter.kind === 'shelter') {
+      const route = props.routes.find(item => item.shelter_id === shelter.id.slice('shelter:'.length));
       const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
-      for (const label of ['도보 거리', '예상 시간']) {
+      for (const [label, text] of [['도보 거리', route ? formatDistance(route.distance_m) : '조회 전'], ['예상 시간', route ? formatWalkTime(route.duration_s) : '조회 전']]) {
         const metric = document.createElement('div');
         const caption = document.createElement('span'); caption.textContent = label;
-        const value = document.createElement('b'); value.textContent = '연동 대기';
+        const value = document.createElement('b'); value.textContent = text;
         metric.append(caption, value); metrics.append(metric);
       }
       const directions = document.createElement('button'); directions.type = 'button';
@@ -208,7 +223,7 @@ export function MapView(props: Props) {
       content.append(metrics, directions);
     }
     popupRef.current = new maplibregl.Popup({ maxWidth: '290px', offset: 32 }).setLngLat(toLngLat(shelter.location)).setDOMContent(content).addTo(map);
-  }, [props.selectedId, props.shelters, poi, poiChoices, props.picking]);
+  }, [props.selectedId, props.shelters, props.routes, poi, poiChoices, props.picking]);
   useEffect(() => { if (props.picking) setPoi(null); }, [props.picking]);
   useEffect(() => {
     const map = mapRef.current;
