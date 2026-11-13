@@ -1,4 +1,5 @@
 import type { PoiCategory, PoiVisibility } from '../../map/poi';
+import { UiIcon } from '../../shared/UiIcon';
 
 type FacilityKind = 'shelter' | 'water' | PoiCategory;
 export function FacilityIcon({ kind }: { kind: FacilityKind }) {
@@ -8,11 +9,14 @@ export function FacilityIcon({ kind }: { kind: FacilityKind }) {
     {kind === 'fuel' && <path d="M4 21V4h10v17M2 21h14M4 10h10M14 12h2a2 2 0 0 1 2 2v3a2 2 0 0 0 4 0V8l-4-4M19 5v4h3" />}
     {kind === 'convenience' && <path d="M4 10v11h16V10M3 10l2-7h14l2 7M3 10q3 5 6 0 3 5 6 0 3 5 6 0M10 21v-7h5v7" />}
     {kind === 'supermarket' && <><path d="M2 3h3l3 13h11l3-9H6M9 7V3M16 7V3" /><circle cx="9" cy="21" r="1" /><circle cx="18" cy="21" r="1" /></>}
+    {kind === 'pharmacy' && <path d="M10.5 20.5a6 6 0 0 1-8.5-8.5l10-10a6 6 0 0 1 8.5 8.5Zm-2-12 7 7" />}
+    {kind === 'hospital' && <path d="M5 21V3h14v18M3 21h18M9 21v-5h6v5M9 7h1m4 0h1M9 11h1m4 0h1" />}
   </svg>;
 }
 
 export function CategoryFilters(props: { shelters: boolean; water: boolean; pois: PoiVisibility;
-  onShelters: (value: boolean) => void; onWater: (value: boolean) => void; onPoi: (kind: PoiCategory, value: boolean) => void }) {
+  onShelters: (value: boolean) => void; onWater: (value: boolean) => void; onPoi: (kind: PoiCategory, value: boolean) => void;
+  onDirections: () => void }) {
   const groups = [
     { name: '생존', style: 'survival', items: [
       { kind: 'shelter', title: '대피소', checked: props.shelters, change: props.onShelters },
@@ -22,6 +26,10 @@ export function CategoryFilters(props: { shelters: boolean; water: boolean; pois
     { name: '생활', style: 'daily', items: [
       { kind: 'convenience', title: '편의점', checked: props.pois.convenience, change: (v: boolean) => props.onPoi('convenience', v) },
       { kind: 'supermarket', title: '마트', checked: props.pois.supermarket, change: (v: boolean) => props.onPoi('supermarket', v) },
+    ] },
+    { name: '의료', style: 'medical', items: [
+      { kind: 'hospital', title: '병원', checked: props.pois.hospital, change: (v: boolean) => props.onPoi('hospital', v) },
+      { kind: 'pharmacy', title: '약국', checked: props.pois.pharmacy, change: (v: boolean) => props.onPoi('pharmacy', v) },
     ] },
   ] as const;
   return <fieldset className="facility-categories">
@@ -36,6 +44,9 @@ export function CategoryFilters(props: { shelters: boolean; water: boolean; pois
         </label>)}
       </div>
     </div>)}
-    <p className="category-note">필요한 시설만 켜고, 지도에서 비교하세요.</p>
+    <button type="button" className="category-directions" onClick={props.onDirections} aria-haspopup="dialog">
+      <UiIcon name="walk" />
+      <span>도보 길찾기</span><span className="directions-chevron"><UiIcon name="arrow" /></span>
+    </button>
   </fieldset>;
 }

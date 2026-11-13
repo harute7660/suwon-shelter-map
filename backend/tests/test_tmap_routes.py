@@ -65,3 +65,16 @@ def test_invalid_responses_never_produce_routes(monkeypatch, payload):
     monkeypatch.setattr(tmap_routes, "urlopen", Mock(return_value=BytesIO(payload)))
     with pytest.raises(tmap_routes.TmapRouteError):
         tmap_routes.get_walking_route(ORIGIN, DESTINATION)
+
+
+@pytest.mark.parametrize("distance,duration", [(-1, 10), (10, -1), ("nan", 10), (10, "inf")])
+def test_invalid_metrics_are_reported_as_provider_failure(monkeypatch, distance, duration):
+    monkeypatch.setenv("TMAP_API_KEY", "test-only-key")
+    payload = {"features": [{
+        "properties": {"totalDistance": distance, "totalTime": duration},
+        "geometry": {"type": "LineString", "coordinates": [[127, 37], [127.002, 37.002]]},
+    }]}
+    fetch = Mock(return_value=BytesIO(json.dumps(payload).encode()))
+    monkeypatch.setattr(tmap_routes, "urlopen", fetch)
+    with pytest.raises(tmap_routes.TmapRouteError):
+        tmap_routes.get_walking_route(ORIGIN, DESTINATION)

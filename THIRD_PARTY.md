@@ -5,6 +5,7 @@
 | MapLibre GL JS | 지도·경로·시설 시각화 | https://github.com/maplibre/maplibre-gl-js / BSD-3-Clause |
 | Turf.js | 직선거리, 경로 주변 거리, 후보·시설 정렬 | https://github.com/Turfjs/turf / MIT |
 | React | 기능별 화면 | https://github.com/facebook/react / MIT |
+| LINE Seed KR | 화면 글꼴 (Regular, Bold / 자체 호스팅) | https://seed.line.me/index_kr.html / SIL Open Font License 1.1, [라이선스](frontend/public/fonts/line-seed-kr/OFL.txt) |
 | FastAPI | 공통 API와 OpenAPI 형식 | https://github.com/fastapi/fastapi / MIT |
 | PostgreSQL | 데이터 스냅샷 영속 저장 | https://www.postgresql.org/about/licence/ |
 | OpenFreeMap | 배경 지도 타일·스타일 | https://openfreemap.org/quick_start/ |
@@ -31,3 +32,13 @@ MapLibre의 지도 저작자 표시를 유지합니다. OpenFreeMap은 지도 �
 환경 참고: https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/adding-a-dev-container-configuration/introduction-to-dev-containers
 
 개발 서버 설정: https://vite.dev/config/server-options
+
+## 동봉 공공데이터
+
+편의점·마트·주유소·약국·병원: [소상공인시장진흥공단 상가(상권)정보](https://www.data.go.kr/data/15083033/fileData.do),
+2026-09-30 기준 전국 CSV, 2026-11-11 다운로드. 무료·이용허락범위 제한 없음.
+필요 업종 추출·중복 정리·좌표 검증 후 `backend/public_data/pois.json.gz`로 배포하며,
+출처·원본 SHA-256·처리 건수는 `pois-manifest.json`과 [정리 기준](docs/public-pois.md)에 기록합니다.
+실제 점포 출입구·현재 영업·재고를 보장하지 않습니다. 카카오 등 상용 장소 API 자료는 포함하지 않습니다.
+
+행정안전부 민방위대피시설(2026-11-03 수집)과 비상급수시설(2026-11-07 수집) 정규화 자료를 팀 초기 실행에 사용합니다. 데이터는 코드와 별도 이용 조건을 따릅니다. 시설 등록 정보이며 현재 이용 가능 여부를 보장하지 않습니다. 출처·건수·공공누리 조건은 [공공데이터 안내](backend/public_data/README.md)와 manifest를 참고하세요.

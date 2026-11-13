@@ -39,6 +39,22 @@ def get_snapshot(kind: str):
         ).fetchone()
 
 
+def snapshot_kinds() -> set[str]:
+    with connection() as conn:
+        return {row["kind"] for row in conn.execute("SELECT kind FROM dataset_snapshots")}
+
+
+def insert_snapshot_if_missing(kind, items, source_url, fetched_at) -> bool:
+    """Seed only an absent dataset, even when multiple API workers start together."""
+    with connection() as conn:
+        result = conn.execute(
+            """INSERT INTO dataset_snapshots (kind, items, source_url, fetched_at)
+               VALUES (%s, %s, %s, %s) ON CONFLICT (kind) DO NOTHING""",
+            (kind, Jsonb(items), source_url, fetched_at),
+        )
+        return result.rowcount == 1
+
+
 def save_snapshot(kind, items, source_url, fetched_at):
     with connection() as conn:
         conn.execute(

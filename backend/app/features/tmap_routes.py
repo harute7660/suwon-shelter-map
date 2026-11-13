@@ -1,6 +1,7 @@
 import json
 import os
 from dataclasses import dataclass
+from math import isfinite
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -90,10 +91,10 @@ def get_walking_route(origin: Point, destination: Point) -> TmapRouteResult:
         if len(path) < 2:
             raise ValueError("TMAP 응답에 경로 선형 좌표가 없습니다.")
 
-        return TmapRouteResult(
-            distance_m=float(total_properties["totalDistance"]),
-            duration_s=float(total_properties["totalTime"]),
-            path=path,
-        )
-    except (KeyError, StopIteration, TypeError, ValueError) as exc:
+        distance = float(total_properties["totalDistance"])
+        duration = float(total_properties["totalTime"])
+        if not all(isfinite(value) and value >= 0 for value in (distance, duration)):
+            raise ValueError("TMAP 거리 또는 시간이 유효하지 않습니다.")
+        return TmapRouteResult(distance_m=distance, duration_s=duration, path=path)
+    except (AttributeError, KeyError, StopIteration, TypeError, ValueError) as exc:
         raise TmapRouteError("TMAP 응답에서 경로 정보를 확인할 수 없습니다.") from exc

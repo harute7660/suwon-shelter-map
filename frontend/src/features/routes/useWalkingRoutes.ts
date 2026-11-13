@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiFetch } from '../../shared/api';
+import { requestWalkingRoutes } from './routeRequest';
 import type { Point, WalkingRoute } from '../../shared/types';
 
 export function useWalkingRoutes() {
@@ -9,25 +9,29 @@ export function useWalkingRoutes() {
   const [completed, setCompleted] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const pending = useRef<AbortController | null>(null);
-  const clear = useCallback(() => {
+  const cancel = useCallback(() => {
     pending.current?.abort(); pending.current = null;
-    setRoutes([]); setBusy(false); setError(null); setCompleted(false); setSelectedId(null);
+    setBusy(false);
   }, []);
+  const clear = useCallback(() => {
+    cancel();
+    setRoutes([]); setError(null); setCompleted(false); setSelectedId(null);
+  }, [cancel]);
   useEffect(() => () => pending.current?.abort(), []);
-  const compare = useCallback(async (origin: Point) => {
+  const find = useCallback(async (origin: Point, destinationId: string | null = null) => {
     if (pending.current) return;
     const controller = new AbortController(); pending.current = controller;
     setBusy(true); setError(null); setCompleted(false); setRoutes([]); setSelectedId(null);
     try {
-      const result = await apiFetch<WalkingRoute[]>('/routes/compare', {
-        method: 'POST', body: JSON.stringify({ origin }), signal: controller.signal,
-      });
-      if (pending.current === controller && !controller.signal.aborted) { setRoutes(result); setCompleted(true); }
+      const result = await requestWalkingRoutes(origin, destinationId, controller.signal);
+      if (pending.current === controller && !controller.signal.aborted) {
+        setRoutes(result); setSelectedId(destinationId); setCompleted(true);
+      }
     } catch (cause) {
       if (pending.current === controller && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : '경로를 불러오지 못했습니다.');
     } finally {
       if (pending.current === controller) { pending.current = null; setBusy(false); }
     }
   }, []);
-  return { routes, busy, error, completed, selectedId, setSelectedId, compare, clear };
+  return { routes, busy, error, completed, selectedId, setSelectedId, find, clear, cancel };
 }
