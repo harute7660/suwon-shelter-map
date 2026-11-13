@@ -5,6 +5,7 @@
 | MapLibre GL JS | 지도·경로·시설 시각화 | https://github.com/maplibre/maplibre-gl-js / BSD-3-Clause |
 | Turf.js | 직선거리, 경로 주변 거리, 후보·시설 정렬 | https://github.com/Turfjs/turf / MIT |
 | React | 기능별 화면 | https://github.com/facebook/react / MIT |
+| SunCalc | 선택 위치·한국 시각 기준 일출·일몰, 지도 낮밤 및 태양 방향 계산 | https://github.com/mourner/suncalc / BSD-2-Clause |
 | LINE Seed KR | 화면 글꼴 (Regular, Bold / 자체 호스팅) | https://seed.line.me/index_kr.html / SIL Open Font License 1.1, [라이선스](frontend/public/fonts/line-seed-kr/OFL.txt) |
 | FastAPI | 공통 API와 OpenAPI 형식 | https://github.com/fastapi/fastapi / MIT |
 | PostgreSQL | 데이터 스냅샷 영속 저장 | https://www.postgresql.org/about/licence/ |

@@ -14,12 +14,14 @@ import { addWalkingRouteLayers, updateWalkingRoutes } from './walkingRouteLayers
 import { formatWalkTime } from '../features/routes/routeGeometry';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
 import { formatDistance, SEOUL } from '../features/location/location';
+import type { Sunlight } from '../features/sunlight/solar';
+import { createSunlightTheme } from './sunlightTheme';
 
 maplibregl.setWorkerUrl(workerUrl);
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 export type MapFocus = { point: Point; zoom: number };
-type Props = { routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
+type Props = { sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
   pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void };
 
 function pinImage(color: string, water = false) {
@@ -54,6 +56,7 @@ function updateData(map: maplibregl.Map, props: Props) {
 export function MapView(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const applySunlight = useRef<((sunlight: Sunlight | null) => void) | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const poiDataRef = useRef<MapPoi[]>([]);
@@ -95,6 +98,7 @@ export function MapView(props: Props) {
     map.on('resize', () => updateWalkingRoutes(map, latest.current.routes, latest.current.selectedRouteId, true));
     map.on('load', () => {
       setNotice('');
+      applySunlight.current = createSunlightTheme(map);
       const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
       map.addSource('search-range', { type: 'geojson', data: empty });
       map.addLayer({ id: 'range-fill', source: 'search-range', type: 'fill', paint: { 'fill-color': '#2b72c4', 'fill-opacity': .045 } });
@@ -132,6 +136,7 @@ export function MapView(props: Props) {
         map.setFilter(layer.id, filterPois(map.getFilter(layer.id) || undefined, HIDE_BASE_POIS));
       }
       updateData(map, latest.current);
+      applySunlight.current(latest.current.sunlight);
     });
     map.on('click', event => {
       setPoiChoices([]);
@@ -167,8 +172,9 @@ export function MapView(props: Props) {
       if (choices.length > 1) setPoiChoices(choices);
     });
     map.on('error', () => setNotice('일부 지도 데이터를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));
-    return () => { markerRef.current?.remove(); popupRef.current?.remove(); map.remove(); mapRef.current = null; };
+    return () => { applySunlight.current = null; markerRef.current?.remove(); popupRef.current?.remove(); map.remove(); mapRef.current = null; };
   }, []);
+  useEffect(() => { applySunlight.current?.(props.sunlight); }, [props.sunlight]);
   useEffect(() => {
     const map = mapRef.current;
     if (map) setNearbyPoiData(map, poiData, props.pois, props.picking);

@@ -1,0 +1,20 @@
+.sunlight-status { position: relative; color: #3f4b51; font-size: 12px; }
+.sunlight-status summary { list-style: none; display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 8px 13px; border: 1px solid #dce2e6; border-radius: 9px; background: #fff; box-shadow: var(--ui-shadow); cursor: pointer; white-space: nowrap; }
+.sunlight-status summary::-webkit-details-marker { display: none; }
+.sunlight-status summary svg { color: #a26a22; flex: none; }
+.sunlight-status.night summary svg { color: #536eae; }
+.sunlight-status time { font-variant-numeric: tabular-nums; }
+.sunlight-status strong { font-weight: 700; }
+.sunlight-divider { height: 12px; width: 1px; background: #dde2e6; }
+.sunlight-chevron { color: #7c878d; margin-left: 2px; }
+.sunlight-status[open] .sunlight-chevron { transform: rotate(180deg); }
+.sunlight-detail { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 260px; padding: 16px; border: 1px solid #dce2e6; border-radius: 10px; background: #fff; box-shadow: 0 4px 20px #17232b15; line-height: 1.6; }
+.sunlight-detail > strong, .sunlight-detail > span { display: block; }
+.sunlight-detail > span { color: #68757c; font-size: 11px; margin: 3px 0 12px; }
+.sunlight-detail > div { display: flex; justify-content: space-between; margin: 5px 0; }
+.sunlight-detail small { display: block; margin-top: 12px; color: #68757c; font-size: 10px; }
+@media (max-width: 959px) {
+  .sunlight-status { font-size: 11px; }
+  .sunlight-status summary { min-height: 40px; padding: 8px 11px; gap: 7px; }
+  .nearby-panel.is-open ~ .map-bottom-actions .sunlight-status { display: none; }
+}
