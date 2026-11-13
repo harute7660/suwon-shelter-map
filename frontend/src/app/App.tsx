@@ -3,6 +3,8 @@ import { CategoryFilters, FacilityIcon } from '../features/facilities/CategoryFi
 import { nearbyPlaces, type NearbyPlace } from '../features/facilities/nearbyPlaces';
 import { WalkingRouteDialog, type RouteDestination } from '../features/routes/WalkingRouteDialog';
 import { useWalkingRoutes } from '../features/routes/useWalkingRoutes';
+import { useSunlight } from '../features/sunlight/useSunlight';
+import { SunlightStatus } from '../features/sunlight/SunlightStatus';
 import type { PoiVisibility } from '../map/poi';
 import { MapView, type MapFocus } from '../map/MapView';
 import { useDataset } from '../shared/api';
@@ -23,6 +25,7 @@ export function App() {
   const all = useMemo(() => shelters.data?.items ?? [], [shelters.data]);
   const areas = useMemo(() => buildSearchAreas(all), [all]);
   const [location, setLocation] = useState<LocationChoice | null>(null);
+  const sunlight = useSunlight(location?.point ?? null);
   const [dialogOpen, setDialogOpen] = useState(true);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
@@ -170,7 +173,7 @@ export function App() {
       <button className="header-location" disabled={routePicking} onClick={() => setDialogOpen(true)}><UiIcon name="locate" /><span>위치 설정</span></button>
     </header>
     <main className="map-stage">
-      <MapView routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
+      <MapView sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
         pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
         selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} />
       {!routePicking && <div className="map-toolbar">
@@ -208,7 +211,7 @@ export function App() {
         <div className="panel-footer"><span>수집본 기준 · 개방·음용·운영 여부는 현장 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div></details>
       </aside>}
       {picking ? <div className="pick-bar" role="status"><strong>{routePicking ? (draft ? '이곳을 출발지로 설정할까요?' : '지도에서 출발할 위치를 눌러 주세요') : (draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요')}</strong>{routePicking && routeDestination && <small className="pick-destination">도착 · {routeDestination.name}</small>}{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={confirmPickedLocation}>{routePicking ? '여기서 출발' : '이 위치로 설정'}</button></div></div>
-        : <div className="map-bottom-actions">{walking.routes.length > 0 && <div className="route-map-actions">
+        : <div className="map-bottom-actions">{sunlight && <SunlightStatus sunlight={sunlight} label={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} />}{walking.routes.length > 0 && <div className="route-map-actions">
           <button type="button" onClick={() => setRouteOpen(true)}>도보 경로 {walking.routes.length}곳 · 결과 보기</button>
           <button type="button" onClick={clearRoutes}>경로 지우기</button>
         </div>}{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}><UiIcon name="refresh" />현 지도 중심으로 검색</button>}
