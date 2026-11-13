@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryFilters, FacilityIcon } from '../features/facilities/CategoryFilters';
 import { nearbyPlaces, type NearbyPlace } from '../features/facilities/nearbyPlaces';
 import { WalkingRouteDialog, type RouteDestination } from '../features/routes/WalkingRouteDialog';
+import { useWalkingRoutes } from '../features/routes/useWalkingRoutes';
 import type { PoiVisibility } from '../map/poi';
 import { MapView, type MapFocus } from '../map/MapView';
 import { useDataset } from '../shared/api';
@@ -12,6 +13,8 @@ import { AreaFields, LocationDialog } from '../features/location/LocationDialog'
 import { buildSearchAreas, deviceLocation, formatDistance, isSupportedLocation, SEOUL, type LocationChoice, type PlaceOption } from '../features/location/location';
 
 export function App() {
+  const walking = useWalkingRoutes();
+  const clearRoutes = walking.clear;
   const facilities = useDataset<Facility>('/facilities');
   const [showShelters, setShowShelters] = useState(true);
   const [showWater, setShowWater] = useState(true);
@@ -46,6 +49,7 @@ export function App() {
   const routeCandidates = useMemo(() => nearbyPlaces(all, [], routeOrigin?.point ?? location?.point ?? null, radiusM, true, false).items
     .map(toRouteDestination), [all, routeOrigin, location, radiusM]);
   function openDirections(shelter?: NearbyPlace) {
+    clearRoutes();
     const target = shelter ?? nearby.items.find(item => item.id === selectedId && item.kind === 'shelter');
     setRouteDestination(target ? toRouteDestination(target) : null);
     setRouteOrigin(location?.source === 'gps' || location?.source === 'map' ? location : null);
@@ -53,9 +57,11 @@ export function App() {
   }
   function closeDirections() {
     routeLocationRequest.current += 1;
+    walking.cancel();
     setRouteLocating(false); setRouteOpen(false);
   }
   function pickRouteOrigin() {
+    clearRoutes();
     // Switching to manual selection must invalidate any pending device position.
     routeLocationRequest.current += 1;
     requestId.current += 1;
@@ -74,6 +80,7 @@ export function App() {
     setRouteOrigin(choice); setRoutePicking(false); setRouteOpen(true);
   }
   async function locateRouteOrigin() {
+    clearRoutes(); setRouteOrigin(null);
     const id = ++routeLocationRequest.current;
     setRouteLocating(true); setRouteLocationError('');
     try {
@@ -87,11 +94,12 @@ export function App() {
   }
   useEffect(() => () => { routeLocationRequest.current += 1; }, []);
   const chooseLocation = useCallback((choice: LocationChoice) => {
+    clearRoutes(); setRouteOrigin(null);
     requestId.current += 1; setLocating(false); setLocationError('');
     setLocation(choice); setDialogOpen(false); setPicking(false); setDraft(null);
     setSelectedId(null); setVisibleRows(10); setListOpen(false);
     setFocus({ point: choice.point, zoom: 14 });
-  }, []);
+  }, [clearRoutes]);
   const locate = useCallback(async () => {
     const id = ++requestId.current; setLocating(true); setLocationError('');
     try {
@@ -112,6 +120,7 @@ export function App() {
     chooseLocation({ point: place.location, name: place.name, address: place.address, source: 'search' });
   }
   function startPicking() {
+    clearRoutes();
     requestId.current += 1; setLocating(false); setLocationError(''); setDraft(null); setSelectedId(null);
     setRoutePicking(false); setPicking(true); setDialogOpen(false); setListOpen(false);
   }
@@ -137,6 +146,20 @@ export function App() {
     }
     if (location) setFocus({ point: location.point, zoom: 14 }); else setDialogOpen(true);
   }
+  function selectDestination(destination: RouteDestination) {
+    clearRoutes(); setRouteDestination(destination);
+  }
+  function findRoute(compare = false) {
+    if (!routeOrigin || routeLocating || walking.busy || (!compare && !routeDestination)) return;
+    if (compare) setRouteDestination(null);
+    void walking.find(routeOrigin.point, compare ? null : routeDestination!.id);
+  }
+  function selectRoute(id: string) {
+    const shelter = all.find(item => item.id === id);
+    if (!shelter) return;
+    walking.setSelectedId(id);
+    setRouteDestination({ id: shelter.id, name: shelter.name, address: shelter.address, location: shelter.location });
+  }
   const areaProps = { areas, province, district, onProvince: changeProvince, onDistrict: changeDistrict, prefix: 'toolbar' };
   const moved = location && distanceMeters(location.point, center) > 200;
   const pending = (showShelters && (shelters.loading || !!shelters.error || shelters.data?.meta.status !== 'ready')) || (showWater && (facilities.loading || !!facilities.error || facilities.data?.meta.status !== 'ready'));
@@ -147,7 +170,8 @@ export function App() {
       <button className="header-location" disabled={routePicking} onClick={() => setDialogOpen(true)}><UiIcon name="locate" /><span>위치 설정</span></button>
     </header>
     <main className="map-stage">
-      <MapView pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
+      <MapView routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
+        pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
         selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} />
       {!routePicking && <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
@@ -184,14 +208,19 @@ export function App() {
         <div className="panel-footer"><span>수집본 기준 · 개방·음용·운영 여부는 현장 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div></details>
       </aside>}
       {picking ? <div className="pick-bar" role="status"><strong>{routePicking ? (draft ? '이곳을 출발지로 설정할까요?' : '지도에서 출발할 위치를 눌러 주세요') : (draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요')}</strong>{routePicking && routeDestination && <small className="pick-destination">도착 · {routeDestination.name}</small>}{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={confirmPickedLocation}>{routePicking ? '여기서 출발' : '이 위치로 설정'}</button></div></div>
-        : <div className="map-bottom-actions">{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}><UiIcon name="refresh" />현 지도 중심으로 검색</button>}
+        : <div className="map-bottom-actions">{walking.routes.length > 0 && <div className="route-map-actions">
+          <button type="button" onClick={() => setRouteOpen(true)}>도보 경로 {walking.routes.length}곳 · 결과 보기</button>
+          <button type="button" onClick={clearRoutes}>경로 지우기</button>
+        </div>}{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}><UiIcon name="refresh" />현 지도 중심으로 검색</button>}
           <button className="mobile-list-toggle" onClick={() => setListOpen(open => !open)}>{listOpen ? '지도 보기' : `대피소·급수시설 ${location ? nearby.items.length + '곳' : ''} 목록`}</button></div>}
       {!picking && location && <div className="map-status"><span className="status-pin" aria-hidden="true" />선택 위치 반경 {formatDistance(radiusM)} · 대피소·급수 {totalText}</div>}
     </main>
     <footer className="app-footer">평상시 사전 확인용 서비스입니다. 실제 비상시에는 공식 대피 안내를 따라 주세요.</footer>
     {routeOpen && <WalkingRouteDialog origin={routeOrigin} destination={routeDestination} candidates={routeCandidates}
+      routes={walking.routes} shelters={all} busy={walking.busy} error={walking.error} completed={walking.completed}
+      selectedRouteId={walking.selectedId} onFind={() => findRoute()} onCompare={() => findRoute(true)} onSelectRoute={selectRoute}
       locating={routeLocating} locationError={routeLocationError} onLocate={() => void locateRouteOrigin()}
-      onPickOrigin={pickRouteOrigin} onSelect={setRouteDestination} onClose={closeDirections} />}
+      onPickOrigin={pickRouteOrigin} onSelect={selectDestination} onClose={closeDirections} />}
     {dialogOpen && <LocationDialog {...areaProps} shelters={all} locating={locating} locationError={locationError}
       onManualInput={() => { requestId.current += 1; setLocating(false); }}
       onLocate={() => void locate()} onChoose={choosePlace} onPickMap={startPicking} hasLocation={!!location}

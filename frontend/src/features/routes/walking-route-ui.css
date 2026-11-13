@@ -54,8 +54,16 @@
 .route-ui-metrics dd { margin: 7px 0 0; font-size: 16px; font-weight: 700; color: var(--ui-text); letter-spacing: -.4px; }
 .route-ui-note { margin: 12px 0 0; font-size: 12px; line-height: 1.7; color: var(--ui-muted); text-align: center; word-break: keep-all; }
 .route-ui-footer { padding: 20px 25px 25px; }
-.route-ui-pending:disabled { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface); color: var(--ui-muted); font-size: 12px; font-weight: 700; opacity: 1; cursor: default; }
-.route-ui-pending svg { width: 19px; height: 19px; }
+.route-ui-submit { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; border: 1px solid var(--ui-accent); border-radius: 8px; background: var(--ui-accent); color: #fff; font-size: 12px; font-weight: 700; }
+.route-ui-submit:disabled { border-color: var(--ui-border); background: var(--ui-surface); color: var(--ui-muted); opacity: 1; cursor: default; }
+.route-ui-submit svg { width: 19px; height: 19px; }
+.route-ui-secondary-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.route-ui-secondary-actions > button { flex: 1; }
+.route-ui-body > .route-ui-error { padding: 10px 12px; background: #fff9ef; color: #815b29; border: 1px solid #ead7ba; border-radius: 8px; font-size: 12px; line-height: 1.7; }
+.route-ui-number { display: grid; place-items: center; width: 25px; height: 25px; flex: none; border-radius: 50%; color: white; }
+.route-ui-results button > span { min-width: 0; }
+.route-map-actions { display: flex; gap: 6px; }
+.route-map-actions button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: 8px; background: #fff; color: var(--ui-accent); box-shadow: var(--ui-shadow); font-size: 12px; font-weight: 700; }
 .route-ui-dialog button:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 3px; }
 .route-ui-candidates button:focus-visible { position: relative; outline-offset: -3px; }
 .route-ui-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

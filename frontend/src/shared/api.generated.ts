@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/routes/directions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Route To Destination */
+        post: operations["route_to_destination_api_routes_directions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents": {
         parameters: {
             query?: never;
@@ -161,6 +178,35 @@ export interface components {
             meta: components["schemas"]["Metadata"];
             /** Items */
             items: components["schemas"]["Shelter"][];
+        };
+        /** DestinationRequest */
+        DestinationRequest: {
+            origin: components["schemas"]["Point"];
+            /**
+             * Destination Type
+             * @enum {string}
+             */
+            destination_type: "shelter" | "facility";
+            /** Destination Id */
+            destination_id: string;
+        };
+        /** DestinationRoute */
+        DestinationRoute: {
+            /** Destination Id */
+            destination_id: string;
+            /** Destination Name */
+            destination_name: string;
+            /**
+             * Destination Category
+             * @enum {string}
+             */
+            destination_category: "shelter" | "water" | "emergency_medical";
+            /** Distance M */
+            distance_m: number;
+            /** Duration S */
+            duration_s: number;
+            /** Path */
+            path: components["schemas"]["Point"][];
         };
         /** Facility */
         Facility: {
@@ -331,8 +377,6 @@ export interface components {
         /** RouteRequest */
         RouteRequest: {
             origin: components["schemas"]["Point"];
-            /** Shelter Ids */
-            shelter_ids: string[];
         };
         /** Shelter */
         Shelter: {
@@ -419,6 +463,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalkingRoute"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    route_to_destination_api_routes_directions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationRoute"];
                 };
             };
             /** @description Validation Error */
