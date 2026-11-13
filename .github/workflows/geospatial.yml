@@ -17,3 +17,15 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm test
+  regions:
+    name: Regional boundary and count validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/requirements-regions.txt
+      - run: python -m pip install -r scripts/requirements-regions.txt
+      - run: python scripts/test_build_regions.py

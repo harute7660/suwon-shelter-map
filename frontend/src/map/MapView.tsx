@@ -18,6 +18,7 @@ import type { Sunlight } from '../features/sunlight/solar';
 import { createSunlightTheme } from './sunlightTheme';
 import type { RegionMapState } from '../features/distribution/types';
 import { addRegionLayers, fitRegion, REGION_HIT_LAYERS, updateRegionLayers } from './regionLayers';
+import { captureNearbyCamera, nearbyCameraPadding, restoreNearbyCamera } from './nearbyCamera';
 
 maplibregl.setWorkerUrl(workerUrl);
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
@@ -95,7 +96,7 @@ export function MapView(props: Props) {
       });
     } catch { setNotice('지도를 시작할 수 없습니다. WebGL을 지원하는 브라우저를 사용해 주세요.'); return; }
     mapRef.current = map;
-    let normalCamera: { center: maplibregl.LngLat; zoom: number; pitch: number; bearing: number; padding: maplibregl.PaddingOptions } | null = null;
+    let normalCamera: ReturnType<typeof captureNearbyCamera> | null = null;
     let normalBuildingVisibility: 'visible' | 'none' = 'none';
     let previousCollection: RegionMapState['collection'] = null;
     let previous3D = false;
@@ -105,7 +106,7 @@ export function MapView(props: Props) {
       updateRegionLayers(map, region);
       if (region) {
         if (!normalCamera) {
-          normalCamera = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), padding: map.getPadding() };
+          normalCamera = captureNearbyCamera(map);
           normalBuildingVisibility = map.getLayer('buildings-3d') && map.getLayoutProperty('buildings-3d', 'visibility') === 'visible' ? 'visible' : 'none';
         }
         if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', 'none');
@@ -114,7 +115,7 @@ export function MapView(props: Props) {
         else if (previous3D !== region.threeD) map.easeTo({ pitch: region.threeD ? 45 : 0, duration: 450 });
         previousCollection = region.collection; previous3D = region.threeD;
       } else if (normalCamera) {
-        map.easeTo({ ...normalCamera, duration: 500 });
+        restoreNearbyCamera(map, normalCamera, latest.current.routes, latest.current.selectedRouteId);
         if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', normalBuildingVisibility);
         normalCamera = null; previousCollection = null;
       }
@@ -242,7 +243,7 @@ export function MapView(props: Props) {
   useEffect(() => {
     if (!props.focus || props.region) return;
     mapRef.current?.flyTo({ center: toLngLat(props.focus.point), zoom: props.focus.zoom, duration: 650,
-      padding: { top: 70, right: 55, bottom: 60, left: window.innerWidth >= 960 ? 370 : 20 } });
+      padding: nearbyCameraPadding(window.innerWidth) });
   }, [props.focus]);
   useEffect(() => { if (mapRef.current) mapRef.current.getCanvas().style.cursor = props.picking ? 'crosshair' : ''; }, [props.picking]);
   useEffect(() => {
