@@ -23,6 +23,11 @@ it('column heights reflect the selected metric, not polygon area or selection; u
   expect(counts.areas.features[2].properties!.height).toBe(0);
   expect(counts.labels.features[3].properties!.label).toContain('집계 없음');
   expect(regionRenderData({ ...input, selectedCode: '41113' })).toEqual(counts);
+  const night = regionRenderData({ ...input, night: true });
+  expect(night.labels).toEqual(counts.labels);
+  expect(night.areas.features.map(f => [f.geometry, f.properties!.height, f.properties!.value]))
+    .toEqual(counts.areas.features.map(f => [f.geometry, f.properties!.height, f.properties!.value]));
+  expect(night.areas.features[0].properties!.color).not.toBe(counts.areas.features[0].properties!.color);
   expect(input.collection!.features[0].properties.counts.shelter).toBe(20);
 });
 

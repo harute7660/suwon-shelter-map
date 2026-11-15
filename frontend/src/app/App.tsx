@@ -30,13 +30,18 @@ export function App() {
   const [location, setLocation] = useState<LocationChoice | null>(null);
   const [mapMode, setMapMode] = useState<'nearby' | 'regions'>('nearby');
   const distribution = useDistribution(mapMode === 'regions', location?.point ?? null);
+  // Region browsing also follows local daylight when location permission was skipped.
+  const regionCenter = distribution.selected?.properties.center ?? distribution.parent?.properties.center
+    ?? distribution.collection.features[0]?.properties.center;
+  const sunlight = useSunlight(location?.point ?? (mapMode === 'regions'
+    ? regionCenter ? { longitude: regionCenter[0], latitude: regionCenter[1] } : SEOUL : null));
+  const regionNight = sunlight ? !sunlight.isDay : false;
   const regionMap: RegionMapState | null = useMemo(() => mapMode === 'regions' ? {
     collection: distribution.collection, category: distribution.category, metric: distribution.metric,
-    selectedCode: distribution.selected?.properties.code ?? null, threeD: distribution.threeD,
+    selectedCode: distribution.selected?.properties.code ?? null, threeD: distribution.threeD, night: regionNight,
     onSelect: distribution.onSelect, onToggle3D: () => distribution.setThreeD(value => !value),
   } : null, [mapMode, distribution.collection, distribution.category, distribution.metric, distribution.selected,
-    distribution.threeD, distribution.onSelect, distribution.setThreeD]);
-  const sunlight = useSunlight(location?.point ?? null);
+    distribution.threeD, distribution.onSelect, distribution.setThreeD, regionNight]);
   const [dialogOpen, setDialogOpen] = useState(true);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
@@ -208,7 +213,7 @@ export function App() {
       <MapView region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
         pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
         selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} />
-      {mapMode === 'regions' && <DistributionPanel model={distribution} onExplore={exploreRegion} />}
+      {mapMode === 'regions' && <DistributionPanel model={distribution} onExplore={exploreRegion} night={regionNight} />}
       {mapMode === 'nearby' && !routePicking && <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
           <button className="building-search" onClick={() => setDialogOpen(true)}><span><UiIcon name="search" /></span> 건물·주소 찾기</button></div>
