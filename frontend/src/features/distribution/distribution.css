@@ -29,9 +29,11 @@
 .distribution-3d[aria-pressed=true] { color: var(--ui-accent); background: var(--ui-accent-soft); border-color: var(--ui-accent); }
 .distribution-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 13px; font-size: 10px; color: var(--ui-muted); }
 .distribution-legend > span, .distribution-scale { grid-column: 1 / -1; }
-.distribution-scale { height: 6px; border-radius: 3px; background: linear-gradient(to right, #eef2f0, var(--distribution-color)); }
+.distribution-scale { height: 7px; border-radius: 3px; background: linear-gradient(to right, var(--distribution-low), var(--distribution-high)); }
 .distribution-legend b { font-size: 10px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.distribution-legend b:last-child { text-align: right; }
+.distribution-legend b + b { text-align: right; }
+.distribution-neutral { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; font-size: 9px; }
+.distribution-neutral i { width: 8px; height: 8px; border-radius: 2px; background: var(--distribution-empty); }
 .distribution-scale-note { margin: 8px 0 0; color: var(--ui-muted); font-size: 10px; line-height: 1.5; }
 .distribution-results { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; border-top: 1px solid var(--ui-border); }
 .distribution-results-toggle { display: none; }

@@ -59,7 +59,7 @@ function updateData(map: maplibregl.Map, props: Props) {
 export function MapView(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const applySunlight = useRef<((sunlight: Sunlight | null) => void) | null>(null);
+  const applySunlight = useRef<ReturnType<typeof createSunlightTheme> | null>(null);
   const applyRegion = useRef<(() => void) | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -69,6 +69,7 @@ export function MapView(props: Props) {
   const [poiFailed, setPoiFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const anyPoiEnabled = Object.values(props.pois).some(Boolean);
+  const regionMode = props.region !== null;
   const latest = useRef(props); latest.current = props;
   const [poi, setPoi] = useState<MapPoi | null>(null);
   const [poiChoices, setPoiChoices] = useState<MapPoi[]>([]);
@@ -172,7 +173,7 @@ export function MapView(props: Props) {
         map.setFilter(layer.id, filterPois(map.getFilter(layer.id) || undefined, HIDE_BASE_POIS));
       }
       updateData(map, latest.current);
-      applySunlight.current(latest.current.sunlight);
+      applySunlight.current(latest.current.sunlight, latest.current.region !== null);
       applyRegion.current?.();
     });
     map.on('click', event => {
@@ -217,7 +218,7 @@ export function MapView(props: Props) {
     map.on('error', () => setNotice('일부 지도 데이터를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));
     return () => { applySunlight.current = null; applyRegion.current = null; markerRef.current?.remove(); popupRef.current?.remove(); map.remove(); mapRef.current = null; };
   }, []);
-  useEffect(() => { applySunlight.current?.(props.sunlight); }, [props.sunlight]);
+  useEffect(() => { applySunlight.current?.(props.sunlight, regionMode); }, [props.sunlight, regionMode]);
   useEffect(() => { applyRegion.current?.(); }, [props.region]);
   useEffect(() => {
     const map = mapRef.current;

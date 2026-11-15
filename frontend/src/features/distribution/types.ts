@@ -32,6 +32,7 @@ export type RegionMapState = {
   metric: RegionMetric;
   selectedCode: string | null;
   threeD: boolean;
+  night?: boolean;
   onSelect: (code: string) => void;
   onToggle3D: () => void;
 };

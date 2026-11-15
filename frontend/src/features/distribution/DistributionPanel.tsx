@@ -4,20 +4,26 @@ import { UiIcon } from '../../shared/UiIcon';
 import { CATEGORY_OPTIONS, formatRegionValue, regionValue, sortedRegions } from './distribution';
 import type { DistributionModel } from './useDistribution';
 import type { RegionCategory, RegionFeature } from './types';
+import { createRegionColorScale, regionPalette } from './palette';
 import './distribution.css';
 
-export function DistributionPanel({ model, onExplore }: { model: DistributionModel; onExplore: (feature: RegionFeature) => void }) {
+export function DistributionPanel({ model, onExplore, night = false }: { model: DistributionModel; onExplore: (feature: RegionFeature) => void; night?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const results = useRef<HTMLDivElement>(null);
   const option = CATEGORY_OPTIONS.find(item => item.id === model.category)!;
+  const palette = regionPalette(night);
   const rows = useMemo(() => sortedRegions(model.collection.features, model.category, model.metric), [model.collection, model.category, model.metric]);
-  const maximum = Math.max(0, ...rows.map(feature => regionValue(feature, model.category, model.metric) ?? 0));
+  const colors = createRegionColorScale(rows.map(feature => regionValue(feature, model.category, model.metric)), night);
+  const maximum = colors.maximum ?? 0;
   const total = model.collection.features.reduce((sum, feature) => sum + (feature.properties.counts[model.category] ?? 0), 0);
   useEffect(() => {
     if (model.selected || model.error) setExpanded(true);
     if (results.current) results.current.scrollTop = 0;
   }, [model.parent?.properties.code, model.selected?.properties.code, model.error]);
-  return <aside className="distribution-panel" aria-label="지역별 시설 분포" style={{ '--distribution-color': option.color } as CSSProperties}>
+  return <aside className="distribution-panel" aria-label="지역별 시설 분포" style={{
+    '--distribution-color': palette.accent, '--distribution-low': colors.start,
+    '--distribution-high': colors.end, '--distribution-empty': palette.empty,
+  } as CSSProperties}>
     <div className="distribution-controls">
       <div className="distribution-title"><h1>지역별 분포</h1><span>등록시설 기준</span></div>
       <div className="distribution-breadcrumb">
@@ -43,9 +49,10 @@ export function DistributionPanel({ model, onExplore }: { model: DistributionMod
         <button className="distribution-3d" type="button" aria-pressed={model.threeD} onClick={() => model.setThreeD(value => !value)}>3D</button>
       </div>
       <div className="distribution-legend" aria-label={`${option.label} ${model.metric === 'count' ? '등록 개수' : '면적당 개수'} 범례`}>
-        <span>{option.label} {model.metric === 'count' ? '시설 수' : '밀도'}</span><div className="distribution-scale" /><b>0</b><b>{formatRegionValue(maximum, model.metric)}</b>
+        <span>{option.label} {model.metric === 'count' ? '시설 수' : '밀도'}{night ? ' · 야간 색상' : ''}</span><div className="distribution-scale" /><b>{formatRegionValue(colors.minimum, model.metric)}</b><b>{formatRegionValue(colors.maximum, model.metric)}</b>
+        {colors.hasNeutral && <small className="distribution-neutral"><i aria-hidden="true" />0곳·집계 없음</small>}
       </div>
-      <p className="distribution-scale-note">{model.threeD ? '높이·색' : '색'}이 {model.metric === 'count' ? '시설 수' : '1km²당 시설 수'}를 나타냅니다. 현재 비교 지역 기준.</p>
+      <p className="distribution-scale-note">{model.threeD ? '높을수록·진할수록' : '진할수록'} {model.metric === 'count' ? '시설이 많습니다.' : '밀도가 높습니다.'} 색은 현재 비교 지역의 최소·최대 기준.</p>
     </div>
     <div ref={results} className={`distribution-results${expanded ? ' is-expanded' : ''}`}>
       <button className="distribution-results-toggle" type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls="distribution-results-body">
