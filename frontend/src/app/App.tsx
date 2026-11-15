@@ -201,12 +201,11 @@ export function App() {
   const pending = (showShelters && (shelters.loading || !!shelters.error || shelters.data?.meta.status !== 'ready')) || (showWater && (facilities.loading || !!facilities.error || facilities.data?.meta.status !== 'ready'));
   const totalText = pending && nearby.total === 0 ? '데이터 확인 필요' : nearby.total > nearby.items.length ? `${nearby.total}곳 중 가까운 ${nearby.items.length}곳` : `${nearby.total}곳`;
   return <div className={`app-shell${mapMode === 'regions' ? ' is-distribution' : ''}`}>
-    <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon"><FacilityIcon kind="shelter" /></span><span>대피소<span className="brand-light">찾기</span><small>내 주변 대피소와 급수시설</small></span></a>
+    <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon"><FacilityIcon kind="shelter" /></span><span>대피소<span className="brand-light">찾기</span></span></a>
       <div className="map-mode-switch" role="group" aria-label="지도 보기 방식">
         <button type="button" aria-pressed={mapMode === 'nearby'} disabled={picking} onClick={() => changeMapMode('nearby')}>내 주변</button>
         <button type="button" aria-pressed={mapMode === 'regions'} disabled={picking} onClick={() => changeMapMode('regions')}>지역별 분포</button>
       </div>
-      <div className="header-note"><span className="live-dot" /> 행정안전부 등록정보</div>
       <button className="header-location" aria-label="위치 설정" disabled={routePicking} onClick={() => setDialogOpen(true)}><UiIcon name="locate" /><span>위치 설정</span></button>
     </header>
     <main className="map-stage">
