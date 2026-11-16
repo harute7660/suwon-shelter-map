@@ -18,7 +18,7 @@ export function AreaFields({ areas, province, district, onProvince, onDistrict, 
   </div>;
 }
 
-type Props = AreaProps & { shelters: Shelter[]; locating: boolean; locationError: string; onLocate: () => void; onManualInput: () => void; onChoose: (place: PlaceOption) => void; onPickMap: () => void; onClose: () => void; hasLocation: boolean };
+type Props = AreaProps & { shelters: Shelter[]; locating: boolean; locationError: string; onLocate: () => void; onManualInput: () => void; onChoose: (place: PlaceOption) => void; onPickMap: () => void; onClose: () => void; hasLocation: boolean; onExploreRegions?: () => void };
 export function LocationDialog(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const controller = useRef<AbortController | null>(null);
@@ -64,6 +64,7 @@ export function LocationDialog(props: Props) {
     </button>)}</div>}
     {searched && <p className="search-credit">{props.province ? '선택 지역 주변' : '전국'} 검색 · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> / 행정안전부 등록시설</p>}
     <button className="button secondary map-pick-button" onClick={props.onPickMap}><UiIcon name="map" />지도에서 직접 위치 선택</button>
+    {props.onExploreRegions && <button type="button" className="region-skip-location" onClick={props.onExploreRegions}>위치 설정 없이 지역별 분포 보기</button>}
     <p className="privacy-note">선택한 위치는 저장하지 않습니다.</p>
   </dialog>;
 }

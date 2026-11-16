@@ -27,7 +27,7 @@ export function createSunlightTheme(map: Map) {
     }
   }
   let wasNight: boolean | undefined;
-  return (sunlight: Sunlight | null) => {
+  return (sunlight: Sunlight | null, regions = false) => {
     const night = sunlight ? !sunlight.isDay : false;
     if (night !== wasNight) {
       // No setStyle(): preserve loaded tiles, custom sources, selection and route layers.
@@ -36,6 +36,12 @@ export function createSunlightTheme(map: Map) {
       }
       if (map.getLayer('buildings-3d')) map.setPaintProperty('buildings-3d', 'fill-extrusion-color', night ? '#52677c' : '#c3d4e1');
       wasNight = night;
+    }
+    if (regions) {
+      // Analytical columns need readable faces even when the real sun is below the horizon.
+      // Viewport anchoring keeps their contrast stable while rotating the map.
+      map.setLight({ anchor: 'viewport', position: [1.5, 210, 30], color: '#ffffff', intensity: .3 });
+      return;
     }
     if (!sunlight) { map.setLight(originalLight); return; }
     map.setLight({ anchor: 'map',

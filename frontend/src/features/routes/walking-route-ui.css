@@ -3,7 +3,7 @@
   max-height: calc(100dvh - 40px);
   padding: 0;
   border: 1px solid var(--ui-border);
-  border-radius: 16px;
+  border-radius: 8px;
   background: #fff;
   color: var(--ui-text);
   font-family: inherit;
@@ -13,13 +13,13 @@
   overscroll-behavior: contain;
 }
 
-.route-ui-dialog::backdrop { background: #20272e66; backdrop-filter: blur(2px); }
-.route-ui-heading { display: flex; align-items: center; gap: 13px; padding: 25px 25px 21px; border-bottom: 1px solid var(--ui-border); }
-.route-ui-walking-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 8px; background: var(--ui-surface); color: var(--ui-accent); }
+.route-ui-dialog::backdrop { background: #20272e66; backdrop-filter: none; }
+.route-ui-heading { display: flex; align-items: center; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--ui-border); }
+.route-ui-walking-icon { display: grid; place-items: center; flex: none; width: 28px; height: 32px; color: var(--ui-accent); }
 .route-ui-walking-icon svg { width: 26px; height: 26px; }
 .route-ui-heading h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -.5px; }
 .route-ui-heading p { margin: 5px 0 0; font-size: 12px; line-height: 1.6; color: var(--ui-muted); }
-.route-ui-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: auto; padding: 8px; border: 1px solid var(--ui-border); border-radius: 8px; background: #fff; color: var(--ui-muted); }
+.route-ui-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: auto; padding: 8px; border: 0; border-radius: 4px; background: #fff; color: var(--ui-muted); }
 .route-ui-close svg { width: 20px; height: 20px; }
 .route-ui-body { padding: 24px 25px 0; }
 .route-ui-stop { position: relative; display: flex; align-items: flex-start; gap: 14px; }
@@ -38,7 +38,7 @@
 .route-ui-locate svg { flex: none; width: 16px; height: 16px; }
 .route-ui-pick-origin { background: #fff; }
 .route-ui-stop-content > .route-ui-error { margin-top: 10px; padding: 9px 11px; border: 1px solid #ead7ba; border-radius: 8px; background: #fff9ef; color: #815b29; font-size: 12px; }
-.route-ui-change { min-height: 44px; margin: -4px 0 -4px auto; padding: 5px 10px; border: 1px solid var(--ui-border); border-radius: 8px; background: #fff; color: var(--ui-accent); font-size: 12px; font-weight: 700; }
+.route-ui-change { min-height: 44px; margin: -4px 0 -4px auto; padding: 5px 10px; border: 0; border-radius: 4px; background: #fff; color: var(--ui-accent); font-size: 12px; font-weight: 700; }
 .route-ui-candidates { max-height: 190px; margin: 12px 0 0; padding: 0; border: 1px solid var(--ui-border); border-radius: 8px; list-style: none; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .route-ui-candidates li + li { border-top: 1px solid var(--ui-border); }
 .route-ui-candidates button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 61px; padding: 11px 12px; border: 0; background: #fff; color: var(--ui-text); text-align: left; }
@@ -48,8 +48,10 @@
 .route-ui-candidates small { display: block; margin-top: 4px; font-size: 12px; line-height: 1.7; color: var(--ui-muted); overflow-wrap: anywhere; }
 .route-ui-candidate-arrow { flex: none; font-size: 21px; color: var(--ui-muted); }
 .route-ui-stop-content > .route-ui-empty { padding: 11px 12px; border-radius: 8px; background: var(--ui-surface); }
-.route-ui-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 26px 0 0; }
-.route-ui-metrics > div { padding: 15px 16px; border: 1px solid var(--ui-border); border-radius: 8px; background: #fff; }
+.route-ui-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 24px 0 0; padding: 16px 0; border-block: 1px solid var(--ui-border); }
+.route-ui-metrics > div { padding: 0 16px; background: #fff; }
+.route-ui-metrics > div:first-child { padding-left: 0; }
+.route-ui-metrics > div + div { border-left: 1px solid var(--ui-border); }
 .route-ui-metrics dt { font-size: 12px; color: var(--ui-muted); }
 .route-ui-metrics dd { margin: 7px 0 0; font-size: 16px; font-weight: 700; color: var(--ui-text); letter-spacing: -.4px; }
 .route-ui-note { margin: 12px 0 0; font-size: 12px; line-height: 1.7; color: var(--ui-muted); text-align: center; word-break: keep-all; }
@@ -69,7 +71,7 @@
 .route-ui-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 600px) {
-  .route-ui-dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - 20px); margin: 0; border-radius: 16px 16px 0 0; border-bottom: 0; }
+  .route-ui-dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - 20px); margin: 0; border-radius: 8px 8px 0 0; border-bottom: 0; }
   .route-ui-heading { padding: 20px; }
   .route-ui-heading h2 { font-size: 19px; }
   .route-ui-body { padding: 20px 20px 0; }
