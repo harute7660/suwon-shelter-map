@@ -19,17 +19,24 @@ describe('region metrics', () => {
     expect(filterDistricts(districts, '경기도', '')).toHaveLength(5);
     expect(filterDistricts(districts, '경기도', '없는 지역')).toEqual([]);
   });
-  it('compares facilities per km² instead of rewarding a larger area', () => {
+  it('compares the proportion of shelters near water, independent of area or selected category', () => {
     const large = feature('41111', 100, 50), small = feature('41113', 30, 3);
+    large.properties.water_access = { total_shelters: 100, nearby_shelters: 20 };
+    small.properties.water_access = { total_shelters: 30, nearby_shelters: 15 };
     expect(sortedRegions([small, large], 'shelter', 'count')[0]).toBe(large);
-    expect(sortedRegions([small, large], 'shelter', 'density')[0]).toBe(small);
-    expect(regionValue(large, 'shelter', 'density')).toBe(2);
-    expect(formatRegionValue(regionValue(small, 'shelter', 'density'), 'density')).toBe('10곳/km²');
+    expect(sortedRegions([small, large], 'shelter', 'water_access')[0]).toBe(small);
+    expect(regionValue(large, 'water', 'water_access')).toBe(20);
+    expect(formatRegionValue(regionValue(small, 'shelter', 'water_access'), 'water_access')).toBe('50%');
   });
-  it('keeps unknown and zero distinct, and never divides by invalid area', () => {
+  it('keeps missing coverage and no shelters distinct from zero percent', () => {
     expect(formatRegionValue(regionValue(feature('41111', null), 'shelter', 'count'), 'count')).toBe('집계 없음');
     expect(formatRegionValue(regionValue(feature('41111', 0), 'shelter', 'count'), 'count')).toBe('0곳');
-    expect(regionValue(feature('41111', 5, 0), 'shelter', 'density')).toBeNull();
+    const empty = feature('41111', 0), uncovered = feature('41113', 5);
+    empty.properties.water_access = { total_shelters: 0, nearby_shelters: 0 };
+    uncovered.properties.water_access = { total_shelters: 5, nearby_shelters: 0 };
+    expect(regionValue(empty, 'shelter', 'water_access')).toBeNull();
+    expect(regionValue(uncovered, 'shelter', 'water_access')).toBe(0);
+    expect(regionValue(feature('41115', 5), 'shelter', 'water_access')).toBeNull();
     expect(sortedRegions([feature('41111', null), feature('41113', 0)], 'shelter', 'count')[0].properties.code).toBe('41113');
   });
   it('bounds only the selected regions, using polygon coordinates when no bbox exists', () => {
@@ -59,6 +66,12 @@ describe('public regional snapshots', () => {
     delete (one.properties.counts as Partial<typeof one.properties.counts>).water;
     const parsed = parseRegionCollection({ type: 'FeatureCollection', features: [one] });
     expect(parsed.features[0].properties.counts.water).toBeNull();
+  });
+  it('rejects coverage counts that cannot describe the same shelter snapshot', () => {
+    for (const access of [{ total_shelters: 4, nearby_shelters: 2 }, { total_shelters: 5, nearby_shelters: 6 }, { total_shelters: 5, nearby_shelters: -.1 }]) {
+      const item = feature('41111', 5); item.properties.water_access = access;
+      expect(() => parseRegionCollection({ type: 'FeatureCollection', features: [item] })).toThrow('급수시설 주변');
+    }
   });
   it('handles failed HTTP responses before parsing and passes request cancellation through', async () => {
     const fetch = vi.fn().mockResolvedValue({ ok: false });

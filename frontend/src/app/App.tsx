@@ -4,7 +4,7 @@ import { nearbyPlaces, type NearbyPlace } from '../features/facilities/nearbyPla
 import { WalkingRouteDialog, type RouteDestination } from '../features/routes/WalkingRouteDialog';
 import { useWalkingRoutes } from '../features/routes/useWalkingRoutes';
 import { useSunlight } from '../features/sunlight/useSunlight';
-import { SunlightStatus } from '../features/sunlight/SunlightStatus';
+import { MapActions } from '../features/map-controls/MapActions';
 import type { PoiVisibility } from '../map/poi';
 import { MapView, type MapFocus } from '../map/MapView';
 import { useDataset } from '../shared/api';
@@ -39,9 +39,14 @@ export function App() {
   const regionMap: RegionMapState | null = useMemo(() => mapMode === 'regions' ? {
     collection: distribution.collection, category: distribution.category, metric: distribution.metric,
     selectedCode: distribution.selected?.properties.code ?? null, threeD: distribution.threeD, night: regionNight,
+    waterShelters: distribution.waterShelters, selectedWaterShelterId: distribution.selectedWaterShelterId,
+    onSelectWaterShelter: distribution.onSelectWaterShelter, onClearWaterShelter: distribution.onClearWaterShelter,
+    focusRegion: distribution.waterDetail ? distribution.selected : null,
+    waterDetail: distribution.waterDetail,
     onSelect: distribution.onSelect, onToggle3D: () => distribution.setThreeD(value => !value),
   } : null, [mapMode, distribution.collection, distribution.category, distribution.metric, distribution.selected,
-    distribution.threeD, distribution.onSelect, distribution.setThreeD, regionNight]);
+    distribution.threeD, distribution.onSelect, distribution.setThreeD, regionNight, distribution.waterShelters,
+    distribution.selectedWaterShelterId, distribution.onSelectWaterShelter, distribution.onClearWaterShelter, distribution.waterDetail]);
   const [dialogOpen, setDialogOpen] = useState(true);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
@@ -200,6 +205,15 @@ export function App() {
   const moved = location && distanceMeters(location.point, center) > 200;
   const pending = (showShelters && (shelters.loading || !!shelters.error || shelters.data?.meta.status !== 'ready')) || (showWater && (facilities.loading || !!facilities.error || facilities.data?.meta.status !== 'ready'));
   const totalText = pending && nearby.total === 0 ? '데이터 확인 필요' : nearby.total > nearby.items.length ? `${nearby.total}곳 중 가까운 ${nearby.items.length}곳` : `${nearby.total}곳`;
+  const failedDatasets = [showShelters && shelters.error ? '대피소' : '', showWater && facilities.error ? '급수시설' : ''].filter(Boolean);
+  const datasetsLoading = (showShelters && shelters.loading) || (showWater && facilities.loading);
+  function retryFailedDatasets() {
+    if (showShelters && shelters.error) shelters.retry();
+    if (showWater && facilities.error) facilities.retry();
+  }
+  const facilitySummary = !location ? '위치를 설정해 주세요'
+    : !showShelters && !showWater ? '시설 선택 꺼짐'
+    : `반경 ${formatDistance(radiusM)} · ${totalText}`;
   return <div className={`app-shell${mapMode === 'regions' ? ' is-distribution' : ''}`}>
     <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon"><FacilityIcon kind="shelter" /></span><span>대피소<span className="brand-light">찾기</span></span></a>
       <div className="map-mode-switch" role="group" aria-label="지도 보기 방식">
@@ -229,8 +243,8 @@ export function App() {
         <div className="radius-control"><span>검색 반경</span><div>{[500, 1000, 2000, 5000].map(radius => <button key={radius} aria-pressed={radiusM === radius} onClick={() => { setRadiusM(radius); setSelectedId(null); setVisibleRows(10); }}>{radius < 1000 ? `${radius}m` : `${radius / 1000}km`}</button>)}</div></div>
         <div className="results-heading"><strong>{location ? totalText : '위치 설정 전'}</strong><span>직선거리 가까운 순</span></div>
         <div className="nearby-list">
-          {showShelters && (shelters.loading || shelters.error || shelters.data?.meta.status !== 'ready') && <p className="dataset-notice" role="status">{shelters.loading ? '대피소 불러오는 중…' : shelters.error ? '대피소 조회 실패 · 연결 상태를 확인해 주세요.' : '대피소 데이터 연동 준비 중'}</p>}
-          {showWater && (facilities.loading || facilities.error || facilities.data?.meta.status !== 'ready') && <p className="dataset-notice water" role="status">{facilities.loading ? '비상급수시설 불러오는 중…' : facilities.error ? '비상급수시설 조회 실패 · 연결 상태를 확인해 주세요.' : '비상급수시설 데이터 연동 준비 중 · 시설이 없다는 뜻은 아닙니다.'}</p>}
+          {showShelters && <DatasetNotice label="대피소" loading={shelters.loading} error={shelters.error} hasData={!!shelters.data} onRetry={shelters.retry} />}
+          {showWater && <DatasetNotice label="비상급수시설" loading={facilities.loading} error={facilities.error} hasData={!!facilities.data} onRetry={facilities.retry} water />}
 
           {!location ? <div className="list-empty"><span aria-hidden="true">◎</span><strong>어디에서 찾을까요?</strong><p>현재 위치를 사용하거나<br />주변 건물을 선택해 주세요.</p><button className="button primary" onClick={() => setDialogOpen(true)}>위치 설정하기</button></div>
             : !showShelters && !showWater ? <div className="list-empty"><strong>대피소·급수시설 선택 꺼짐</strong><p>편의점·마트·주유소·병원·약국은<br />카테고리를 켜고 지도에서 확인해 주세요.</p></div>
@@ -248,12 +262,11 @@ export function App() {
         <div className="panel-footer"><span>수집본 기준 · 개방·음용·운영 여부는 현장 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div></details>
       </aside>}
       {picking ? <div className="pick-bar" role="status"><strong>{routePicking ? (draft ? '이곳을 출발지로 설정할까요?' : '지도에서 출발할 위치를 눌러 주세요') : (draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요')}</strong>{routePicking && routeDestination && <small className="pick-destination">도착 · {routeDestination.name}</small>}{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={confirmPickedLocation}>{routePicking ? '여기서 출발' : '이 위치로 설정'}</button></div></div>
-        : mapMode === 'nearby' && <div className="map-bottom-actions">{sunlight && <SunlightStatus sunlight={sunlight} label={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} />}{walking.routes.length > 0 && <div className="route-map-actions">
-          <button type="button" onClick={() => setRouteOpen(true)}>도보 경로 {walking.routes.length}곳 · 결과 보기</button>
-          <button type="button" onClick={clearRoutes}>경로 지우기</button>
-        </div>}{location && moved && <button className="search-here" onClick={() => chooseMapPoint(center, '현 지도 중심')}><UiIcon name="refresh" />현 지도 중심으로 검색</button>}
-          <button className="mobile-list-toggle" onClick={() => setListOpen(open => !open)}>{listOpen ? '지도 보기' : `대피소·급수시설 ${location ? nearby.items.length + '곳' : ''} 목록`}</button></div>}
-      {mapMode === 'nearby' && !picking && location && <div className="map-status"><span className="status-pin" aria-hidden="true" />선택 위치 반경 {formatDistance(radiusM)} · 대피소·급수 {totalText}</div>}
+        : mapMode === 'nearby' && <MapActions sunlight={sunlight} locationLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'}
+          summary={facilitySummary} moved={!!moved} listOpen={listOpen} routeCount={walking.routes.length}
+          failed={failedDatasets} loading={datasetsLoading} onRetry={retryFailedDatasets}
+          onSearchHere={() => chooseMapPoint(center, '현 지도 중심')} onToggleList={() => setListOpen(open => !open)}
+          onShowRoutes={() => setRouteOpen(true)} onClearRoutes={clearRoutes} />}
     </main>
     <footer className="app-footer">평상시 사전 확인용 서비스입니다. 실제 비상시에는 공식 대피 안내를 따라 주세요.</footer>
     {routeOpen && <WalkingRouteDialog origin={routeOrigin} destination={routeDestination} candidates={routeCandidates}
@@ -271,4 +284,16 @@ export function App() {
 
 function toRouteDestination(place: NearbyPlace): RouteDestination {
   return { id: place.id.slice('shelter:'.length), name: place.name, address: place.address, location: place.location };
+}
+
+function DatasetNotice({ label, loading, error, hasData, onRetry, water = false }: {
+  label: string; loading: boolean; error: string | null; hasData: boolean; onRetry: () => void; water?: boolean;
+}) {
+  if (!loading && !error) return null;
+  return <div className={`dataset-notice dataset-recovery${water ? ' water' : ''}`} role="status">
+    <span><strong>{loading ? `${label} 불러오는 중…` : `${label} 조회 실패`}</strong>
+      {!loading && error && <small>{error}{hasData ? ' 이전에 불러온 정보를 표시합니다.' : ''}</small>}
+    </span>
+    {error && <button type="button" disabled={loading} onClick={onRetry} aria-label={`${label} 다시 시도`}>다시 시도</button>}
+  </div>;
 }

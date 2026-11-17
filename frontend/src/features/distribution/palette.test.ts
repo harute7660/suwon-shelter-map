@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRegionColorScale, regionPalette } from './palette';
+import { createRegionColorScale, regionColor, regionPalette } from './palette';
 
 function luminance(hex: string) {
   const linear = [1, 3, 5].map(index => {
@@ -10,7 +10,7 @@ function luminance(hex: string) {
 }
 
 describe.each([false, true])('regional color scale (night=%s)', night => {
-  it('uses progressively darker colors for larger counts or densities and shares legend endpoints', () => {
+  it('uses progressively darker colors for larger counts and shares legend endpoints', () => {
     const values = [.7, .8, .9, 1];
     const scale = createRegionColorScale(values, night);
     expect(scale.minimum).toBe(.7);
@@ -70,5 +70,33 @@ describe.each([false, true])('regional color scale (night=%s)', night => {
     }
     expect(scale.color(1)).toBe(scale.start);
     expect(scale.color(100)).toBe(scale.end);
+  });
+});
+
+describe.each([false, true])('fixed percentage scale (night=%s)', night => {
+  it('keeps 0–100 legend endpoints and the same 70% color for every subset, including a single region', () => {
+    const palette = regionPalette(night);
+    for (const values of [[10, 70, 90], [10, 70], [70], [70, 70], [0], [null], []]) {
+      const scale = createRegionColorScale(values, night, 'water_access');
+      expect([scale.minimum, scale.maximum]).toEqual([0, 100]);
+      expect([scale.start, scale.end]).toEqual([palette.low, palette.high]);
+      expect(scale.color(70)).toBe(regionColor(palette, .7));
+      expect(scale.color(0)).toBe(scale.start);
+      expect(scale.color(100)).toBe(scale.end);
+    }
+  });
+
+  it('distinguishes a measured zero from unavailable data and retains the full percentage gradient', () => {
+    const scale = createRegionColorScale([0, 25, 70, 100, null], night, 'water_access');
+    expect(scale.color(0)).toBe(regionPalette(night).low);
+    expect(scale.color(null)).toBe(regionPalette(night).empty);
+    expect(scale.color(0)).not.toBe(scale.color(null));
+    expect(scale.hasNeutral).toBe(true);
+    expect(createRegionColorScale([0], night, 'water_access').hasNeutral).toBe(false);
+    expect(createRegionColorScale([], night, 'water_access').hasNeutral).toBe(false);
+    for (const value of [Number.NaN, Infinity, -1, 101]) expect(scale.color(value)).toBe(regionPalette(night).empty);
+    for (const [lower, higher] of [[0, 25], [25, 70], [70, 100]]) {
+      expect(luminance(scale.color(higher))).toBeLessThan(luminance(scale.color(lower)));
+    }
   });
 });

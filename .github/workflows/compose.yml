@@ -6,15 +6,25 @@ jobs:
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [development, presentation]
+    env:
+      COMPOSE_FILE: ${{ matrix.mode == 'presentation' && 'compose.yaml:compose.demo.yaml' || 'compose.yaml' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: docker compose config --quiet
-      - run: docker compose up --build -d --wait --wait-timeout 180
+      - run: docker compose build web api
+      - run: docker compose pull db
+      - run: docker compose up --no-build --pull never -d --wait --wait-timeout 180
       - run: python scripts/smoke.py
       - run: python scripts/verify_bootstrap.py
+      - if: matrix.mode == 'presentation'
+        run: python scripts/smoke_demo.py
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail 100

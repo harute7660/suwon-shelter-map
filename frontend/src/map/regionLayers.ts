@@ -12,6 +12,12 @@ const NEARBY_LAYERS = ['range-fill', 'range-outline', 'shelter-clusters', 'shelt
   'resource-clusters', 'resource-points', 'resource-names',
   'walking-route-halo', 'walking-route-lines', 'walking-route-ends', 'walking-route-numbers'];
 const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
+type RegionRenderSnapshot = {
+  source: GeoJSONSource; labels: GeoJSONSource; visible: boolean;
+  collection: RegionMapState['collection']; category?: RegionMapState['category']; metric?: RegionMapState['metric'];
+  night?: boolean; threeD?: boolean; selectedCode?: string | null;
+};
+const renderedRegions = new WeakMap<Map, RegionRenderSnapshot>();
 
 export function addRegionLayers(map: Map) {
   map.addSource(SOURCE, { type: 'geojson', data: empty, promoteId: 'code',
@@ -36,21 +42,28 @@ export function addRegionLayers(map: Map) {
   }, paint: { 'text-color': '#24394f', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-halo-blur': .3 } });
 }
 
-/** Height stays proportional to value; color spans the compared regions, never the viewport. */
+// A fixed visual ceiling keeps equal percentages equally tall across all administrative scopes.
+const WATER_ACCESS_MAX_HEIGHT_M = 1000;
+
+/** Percentages use fixed color/height scales; counts remain relative to the compared regions. */
 export function regionRenderData(state: RegionMapState) {
   const features = state.collection?.features ?? [];
   const values = features.map(f => regionValue(f, state.category, state.metric));
-  const max = Math.max(0, ...values.filter((v): v is number => v !== null));
-  const colors = createRegionColorScale(values, state.night);
+  const waterAccess = state.metric === 'water_access';
+  const max = waterAccess ? 100 : Math.max(0, ...values.filter((v): v is number => v !== null));
+  const colors = createRegionColorScale(values, state.night, state.metric);
   const bounds = collectionBounds(features);
-  const maxHeight = bounds ? Math.max(180, Math.min(3500, (bounds[3] - bounds[1]) * 111320 * .07)) : 500;
+  const maxHeight = waterAccess ? WATER_ACCESS_MAX_HEIGHT_M
+    : bounds ? Math.max(180, Math.min(3500, (bounds[3] - bounds[1]) * 111320 * .07)) : 500;
   const labels: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
   const areas: FeatureCollection = { type: 'FeatureCollection', features: features.map((f, i) => {
     const value = values[i];
     const ratio = value !== null && max > 0 ? value / max : 0;
     const color = colors.color(value);
+    const labelValue = state.metric === 'water_access' && f.properties.water_access?.total_shelters === 0
+      ? '등록 대피소 없음' : formatRegionValue(value, state.metric);
     labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: f.properties.center },
-      properties: { code: f.properties.code, label: `${f.properties.name}\n${formatRegionValue(value, state.metric)}`,
+      properties: { code: f.properties.code, label: `${f.properties.name}\n${labelValue}`,
         priority: -(value ?? 0) } });
     return { ...f, properties: { code: f.properties.code, color,
       height: ratio * maxHeight, value } };
@@ -59,30 +72,49 @@ export function regionRenderData(state: RegionMapState) {
 }
 
 export function updateRegionLayers(map: Map, state: RegionMapState | null) {
-  if (!map.getSource(SOURCE)) return;
-  for (const id of NEARBY_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', state ? 'none' : 'visible');
-  for (const id of REGION_LAYERS) map.setLayoutProperty(id, 'visibility', state ? 'visible' : 'none');
+  const source = map.getSource(SOURCE) as GeoJSONSource | undefined;
+  const labels = map.getSource(LABEL_SOURCE) as GeoJSONSource | undefined;
+  if (!source || !labels) return;
+  const cached = renderedRegions.get(map);
+  // A retry replaces the style's sources even though the Map and React inputs are unchanged.
+  const previous = cached?.source === source && cached.labels === labels ? cached : undefined;
+  const visible = state !== null;
+  if (!previous || previous.visible !== visible) {
+    for (const id of NEARBY_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'none' : 'visible');
+    for (const id of REGION_LAYERS) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+  }
   if (!state) {
-    (map.getSource(SOURCE) as GeoJSONSource).setData(empty);
-    (map.getSource(LABEL_SOURCE) as GeoJSONSource).setData(empty);
+    if (!previous || previous.visible) { source.setData(empty); labels.setData(empty); }
+    renderedRegions.set(map, { source, labels, visible, collection: null });
     return;
   }
-  const { areas, labels } = regionRenderData(state);
-  (map.getSource(SOURCE) as GeoJSONSource).setData(areas);
-  (map.getSource(LABEL_SOURCE) as GeoJSONSource).setData(labels);
-  map.setLayoutProperty('region-columns', 'visibility', state.threeD ? 'visible' : 'none');
-  const palette = regionPalette(state.night);
-  // Avoid stacking two dense fills: roads should remain visible through 3D columns.
-  map.setPaintProperty('region-area', 'fill-opacity', state.threeD ? .06 : .32);
-  map.setPaintProperty('region-boundaries', 'line-color', palette.boundary);
-  map.setPaintProperty('region-selection', 'line-color', palette.selection);
-  map.setPaintProperty('region-labels', 'text-color', palette.label);
-  map.setPaintProperty('region-labels', 'text-halo-color', palette.halo);
-  map.setFilter('region-selection', ['==', ['get', 'code'], state.selectedCode ?? '']);
+  const night = !!state.night;
+  if (!previous?.visible || previous.collection !== state.collection || previous.category !== state.category
+    || previous.metric !== state.metric || previous.night !== night) {
+    const data = regionRenderData(state);
+    source.setData(data.areas); labels.setData(data.labels);
+  }
+  if (!previous?.visible || previous.threeD !== state.threeD) {
+    map.setLayoutProperty('region-columns', 'visibility', state.threeD ? 'visible' : 'none');
+    // Avoid stacking two dense fills: roads should remain visible through 3D columns.
+    map.setPaintProperty('region-area', 'fill-opacity', state.threeD ? .06 : .32);
+  }
+  if (!previous?.visible || previous.night !== night) {
+    const palette = regionPalette(night);
+    map.setPaintProperty('region-boundaries', 'line-color', palette.boundary);
+    map.setPaintProperty('region-selection', 'line-color', palette.selection);
+    map.setPaintProperty('region-labels', 'text-color', palette.label);
+    map.setPaintProperty('region-labels', 'text-halo-color', palette.halo);
+  }
+  if (!previous?.visible || previous.selectedCode !== state.selectedCode) {
+    map.setFilter('region-selection', ['==', ['get', 'code'], state.selectedCode ?? '']);
+  }
+  renderedRegions.set(map, { source, labels, visible, collection: state.collection, category: state.category,
+    metric: state.metric, night, threeD: state.threeD, selectedCode: state.selectedCode });
 }
 
 export function fitRegion(map: Map, state: RegionMapState) {
-  const bounds = collectionBounds(state.collection?.features ?? []);
+  const bounds = collectionBounds(state.focusRegion ? [state.focusRegion] : state.collection?.features ?? []);
   if (!bounds) return;
   const { clientWidth: width, clientHeight: height } = map.getContainer();
   const controlsHeight = map.getContainer().closest('.map-stage')

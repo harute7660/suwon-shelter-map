@@ -26,6 +26,7 @@
 .distribution-metrics { display: flex; flex: 1; gap: 12px; padding: 0; border-bottom: 1px solid var(--ui-border); background: transparent; }
 .distribution-metrics button { flex: 1; margin-bottom: -1px; padding: 5px 0; min-height: 38px; font-size: 12px; font-weight: 700; color: #626d74; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; white-space: nowrap; }
 .distribution-metrics button[aria-pressed=true] { color: var(--ui-accent); background: transparent; border-bottom-color: var(--ui-accent); }
+.distribution-metrics button:last-child { flex: 2; white-space: normal; line-height: 1.4; }
 .distribution-3d { min-width: 42px; border: 1px solid #cdd5d9; border-radius: 4px; background: #fff; color: #59636b; font-size: 12px; font-weight: 700; }
 .distribution-3d[aria-pressed=true] { color: var(--ui-accent); background: var(--ui-accent-soft); border-color: var(--ui-accent); }
 .distribution-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 13px; font-size: 11px; color: var(--ui-muted); }
@@ -48,6 +49,7 @@
 .distribution-rank { min-width: 15px; color: var(--ui-muted); font-size: 11px; }
 .distribution-region-name { flex: 1; min-width: 0; }
 .distribution-region-name strong { display: block; font-size: 12px; line-height: 1.4; }
+.distribution-region-name small { display: block; margin-top: 4px; color: var(--ui-muted); font-size: 11px; }
 .distribution-bar { display: block; max-width: 130px; margin-top: 5px; height: 3px; border-radius: 2px; background: #eef1ef; }
 .distribution-bar i { display: block; height: 100%; background: var(--distribution-color); border-radius: 2px; opacity: .65; }
 .distribution-list button > b { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -62,6 +64,16 @@
 .distribution-selected-heading h2 { margin: 4px 0 0; font-size: 18px; }
 .distribution-selected-heading > strong { font-size: 16px; color: var(--distribution-color); white-space: nowrap; }
 .distribution-selected > p { font-size: 11px; color: var(--ui-muted); margin: 8px 0 14px; }
+.distribution-water-shelters { list-style: none; margin: 10px 0; padding: 0; max-height: 220px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-block: 1px solid var(--ui-border); }
+.distribution-water-shelters li + li { border-top: 1px solid var(--ui-border); }
+.distribution-water-shelters button { width: 100%; min-height: 44px; padding: 11px 8px; border: 0; background: #fff; text-align: left; color: var(--ui-text); }
+.distribution-water-shelters button[aria-pressed=true] { background: var(--ui-accent-soft); box-shadow: inset 3px 0 var(--ui-accent); }
+.distribution-water-shelters button:focus-visible { outline-offset: -3px; }
+.distribution-water-shelters strong { display: block; font-size: 12px; line-height: 1.5; }
+.distribution-water-shelters span, .distribution-water-shelters small { display: block; margin-top: 5px; color: var(--ui-muted); font-size: 11px; line-height: 1.6; }
+.distribution-water-shelters small { color: var(--ui-water); }
+.distribution-water-status { font-size: 11px; line-height: 1.6; color: var(--ui-muted); }
+.distribution-parent-shelters { min-height: 40px; border: 0; background: transparent; color: var(--ui-accent); font-size: 12px; padding: 8px 0; }
 .distribution-selected dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 13px; margin: 0; }
 .distribution-selected dl > div { display: flex; justify-content: space-between; align-items: center; gap: 5px; font-size: 11px; }
 .distribution-selected dt { display: flex; align-items: center; gap: 5px; color: var(--ui-muted); }
