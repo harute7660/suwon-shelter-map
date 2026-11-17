@@ -16,7 +16,7 @@ export function DistributionPanel({ model, onExplore, night = false }: { model: 
   const inspectedRegion = waterAccess ? model.selected ?? model.parent : model.selected;
   const palette = regionPalette(night);
   const rows = useMemo(() => sortedRegions(model.collection.features, model.category, model.metric), [model.collection, model.category, model.metric]);
-  const colors = createRegionColorScale(rows.map(feature => regionValue(feature, model.category, model.metric)), night);
+  const colors = createRegionColorScale(rows.map(feature => regionValue(feature, model.category, model.metric)), night, model.metric);
   const maximum = colors.maximum ?? 0;
   const total = model.collection.features.reduce((sum, feature) => sum + (feature.properties.counts[model.category] ?? 0), 0);
   const waterTotals = model.collection.features.reduce((sum, feature) => ({
@@ -63,9 +63,9 @@ export function DistributionPanel({ model, onExplore, night = false }: { model: 
       </div>
       <div className="distribution-legend" aria-label={waterAccess ? '급수시설 500m 이내 대피소 비율 범례' : `${option.label} 등록 개수 범례`}>
         <span>{waterAccess ? '급수시설이 직선 500m 안에 있는 대피소 비율' : `${option.label} 시설 수`}{night ? ' · 야간 색상' : ''}</span><div className="distribution-scale" /><b>{formatRegionValue(colors.minimum, model.metric)}</b><b>{formatRegionValue(colors.maximum, model.metric)}</b>
-        {colors.hasNeutral && <small className="distribution-neutral"><i aria-hidden="true" />{waterAccess ? '0%·대피소 없음·집계 없음' : '0곳·집계 없음'}</small>}
+        {colors.hasNeutral && <small className="distribution-neutral"><i aria-hidden="true" />{waterAccess ? '대피소 없음·집계 없음' : '0곳·집계 없음'}</small>}
       </div>
-      <p className="distribution-scale-note">{model.threeD ? '높을수록·진할수록' : '진할수록'} {waterAccess ? '비율이 높습니다. 지역을 누르면 해당 대피소만 표시합니다.' : '시설이 많습니다. 색은 현재 비교 지역의 최소·최대 기준.'}</p>
+      <p className="distribution-scale-note">{model.threeD ? '높을수록·진할수록' : '진할수록'} {waterAccess ? `비율이 높습니다. ${model.threeD ? '색과 높이는' : '색은'} 0–100% 고정 기준. 지역을 누르면 해당 대피소만 표시합니다.` : '시설이 많습니다. 색은 현재 비교 지역의 최소·최대 기준.'}</p>
     </div>
     <div ref={results} className={`distribution-results${expanded ? ' is-expanded' : ''}`}>
       <button className="distribution-results-toggle" type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls="distribution-results-body">

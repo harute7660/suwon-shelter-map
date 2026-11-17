@@ -42,14 +42,19 @@ export function addRegionLayers(map: Map) {
   }, paint: { 'text-color': '#24394f', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-halo-blur': .3 } });
 }
 
-/** Height stays proportional to value; color spans the compared regions, never the viewport. */
+// A fixed visual ceiling keeps equal percentages equally tall across all administrative scopes.
+const WATER_ACCESS_MAX_HEIGHT_M = 1000;
+
+/** Percentages use fixed color/height scales; counts remain relative to the compared regions. */
 export function regionRenderData(state: RegionMapState) {
   const features = state.collection?.features ?? [];
   const values = features.map(f => regionValue(f, state.category, state.metric));
-  const max = Math.max(0, ...values.filter((v): v is number => v !== null));
-  const colors = createRegionColorScale(values, state.night);
+  const waterAccess = state.metric === 'water_access';
+  const max = waterAccess ? 100 : Math.max(0, ...values.filter((v): v is number => v !== null));
+  const colors = createRegionColorScale(values, state.night, state.metric);
   const bounds = collectionBounds(features);
-  const maxHeight = bounds ? Math.max(180, Math.min(3500, (bounds[3] - bounds[1]) * 111320 * .07)) : 500;
+  const maxHeight = waterAccess ? WATER_ACCESS_MAX_HEIGHT_M
+    : bounds ? Math.max(180, Math.min(3500, (bounds[3] - bounds[1]) * 111320 * .07)) : 500;
   const labels: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
   const areas: FeatureCollection = { type: 'FeatureCollection', features: features.map((f, i) => {
     const value = values[i];

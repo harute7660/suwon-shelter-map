@@ -1,7 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import type { Map } from 'maplibre-gl';
 import type { RegionFeature, RegionMapState } from '../features/distribution/types';
-import { fitRegion, regionRenderData, updateRegionLayers } from './regionLayers';
+import { filterDistricts } from '../features/distribution/distribution';
+import { regionPalette } from '../features/distribution/palette';
+import { addRegionLayers, fitRegion, regionRenderData, updateRegionLayers } from './regionLayers';
 
 function feature(code: string, count: number | null, area: number): RegionFeature {
   return { type: 'Feature', bbox: [127, 37, 127.1, 37.1],
@@ -34,6 +36,74 @@ it('column heights reflect the selected metric, not polygon area or selection; u
     .toEqual(counts.areas.features.map(f => [f.geometry, f.properties!.height, f.properties!.value]));
   expect(night.areas.features[0].properties!.color).not.toBe(counts.areas.features[0].properties!.color);
   expect(input.collection!.features[0].properties.counts.shelter).toBe(20);
+});
+
+it.each([false, true])('keeps a 70%% region equally colored and tall through province/search/dong filters (night=%s)', night => {
+  const target = feature('41111', 100, 10), low = feature('41461', 100, 50), high = feature('11110', 100, 60);
+  target.properties.name = '수원시 장안구';
+  low.properties.name = '용인시 수지구';
+  high.properties.province = '서울특별시';
+  high.bbox = [126, 37.5, 128, 38];
+  for (const [item, nearby] of [[target, 70], [low, 10], [high, 90]] as const) {
+    item.properties.water_access = { nearby_shelters: nearby, total_shelters: 100 };
+  }
+  const regions = [target, low, high];
+  const input = { ...state(regions), night, metric: 'water_access' as const };
+  const original = regionRenderData(input).areas.features[0].properties!;
+  expect(original.height).toBe(700);
+  for (const features of [filterDistricts(regions, '경기도', ''), filterDistricts(regions, '경기도', '수원'), [target]]) {
+    const filtered = regionRenderData({ ...input, selectedCode: target.properties.code, collection: { type: 'FeatureCollection', features } });
+    expect(filtered.areas.features[0].properties).toEqual(original);
+  }
+  const dong = feature('41111560', 10, .5);
+  dong.bbox = [127, 37, 127.01, 37.01];
+  dong.properties.water_access = { nearby_shelters: 7, total_shelters: 10 };
+  const local = regionRenderData({ ...state([dong]), night, metric: 'water_access' }).areas.features[0].properties!;
+  expect([local.value, local.color, local.height]).toEqual([original.value, original.color, original.height]);
+});
+
+it.each([false, true])('renders measured 0%% separately from absent shelter/coverage data (night=%s)', night => {
+  const zero = feature('41111', 10, 1), noShelters = feature('41113', 0, 1), missing = feature('41115', 10, 1);
+  zero.properties.water_access = { nearby_shelters: 0, total_shelters: 10 };
+  noShelters.properties.water_access = { nearby_shelters: 0, total_shelters: 0 };
+  const rendered = regionRenderData({ ...state([zero, noShelters, missing]), metric: 'water_access', night });
+  expect(rendered.areas.features.map(f => [f.properties!.value, f.properties!.color, f.properties!.height]))
+    .toEqual([[0, regionPalette(night).low, 0], [null, regionPalette(night).empty, 0], [null, regionPalette(night).empty, 0]]);
+  expect(rendered.labels.features.map(f => f.properties!.label))
+    .toEqual(['41111\n0%', '41113\n등록 대피소 없음', '41115\n집계 없음']);
+});
+
+it('preserves relative count heights when the compared collection changes', () => {
+  const high = feature('41111', 20, 10), low = feature('41113', 10, 1);
+  const full = regionRenderData(state([high, low]));
+  const single = regionRenderData(state([low]));
+  const fullLow = full.areas.features[1].properties!;
+  expect(fullLow.height).toBeCloseTo(full.areas.features[0].properties!.height / 2);
+  expect(single.areas.features[0].properties!.height).toBeCloseTo(fullLow.height * 2);
+  expect(single.areas.features[0].properties!.color).not.toBe(fullLow.color);
+});
+
+it('retains translucent fills, contrasting boundaries, and existing day/night layer styling', () => {
+  const layers = new globalThis.Map<string, { paint: Record<string, unknown> }>();
+  const sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels'].map(id => [id, { setData: vi.fn() }]));
+  const map = { addSource: vi.fn(), addLayer: (layer: { id: string; paint: Record<string, unknown> }) => layers.set(layer.id, layer),
+    getSource: (id: string) => sources.get(id), getLayer: () => true,
+    setLayoutProperty: vi.fn(), setPaintProperty: vi.fn(), setFilter: vi.fn() } as unknown as Map;
+  addRegionLayers(map);
+  expect(layers.get('region-area')!.paint['fill-opacity']).toBe(.32);
+  expect(layers.get('region-columns')!.paint['fill-extrusion-opacity']).toBe(.55);
+  expect(layers.get('region-boundary-casing')!.paint).toEqual({ 'line-color': '#24394f', 'line-opacity': .75, 'line-width': 3.8 });
+  expect(layers.get('region-boundaries')!.paint).toEqual({ 'line-color': '#ffffff', 'line-opacity': 1, 'line-width': 2 });
+  const input = { ...state([feature('41111', 10, 1)]), metric: 'water_access' as const };
+  for (const night of [false, true]) {
+    updateRegionLayers(map, { ...input, night });
+    const palette = regionPalette(night);
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-area', 'fill-opacity', .06);
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-boundaries', 'line-color', palette.boundary);
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-selection', 'line-color', palette.selection);
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-color', palette.label);
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-halo-color', palette.halo);
+  }
 });
 
 it('fits a selected region rather than all surrounding regions when examining its shelters', () => {
