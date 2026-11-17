@@ -49,8 +49,10 @@ export function regionRenderData(state: RegionMapState) {
     const value = values[i];
     const ratio = value !== null && max > 0 ? value / max : 0;
     const color = colors.color(value);
+    const labelValue = state.metric === 'water_access' && f.properties.water_access?.total_shelters === 0
+      ? '등록 대피소 없음' : formatRegionValue(value, state.metric);
     labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: f.properties.center },
-      properties: { code: f.properties.code, label: `${f.properties.name}\n${formatRegionValue(value, state.metric)}`,
+      properties: { code: f.properties.code, label: `${f.properties.name}\n${labelValue}`,
         priority: -(value ?? 0) } });
     return { ...f, properties: { code: f.properties.code, color,
       height: ratio * maxHeight, value } };
@@ -82,7 +84,7 @@ export function updateRegionLayers(map: Map, state: RegionMapState | null) {
 }
 
 export function fitRegion(map: Map, state: RegionMapState) {
-  const bounds = collectionBounds(state.collection?.features ?? []);
+  const bounds = collectionBounds(state.focusRegion ? [state.focusRegion] : state.collection?.features ?? []);
   if (!bounds) return;
   const { clientWidth: width, clientHeight: height } = map.getContainer();
   const controlsHeight = map.getContainer().closest('.map-stage')

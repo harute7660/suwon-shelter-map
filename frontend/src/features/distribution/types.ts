@@ -1,7 +1,18 @@
-import type { BBox, Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson';
+import type { BBox, Feature, FeatureCollection, MultiPolygon, Polygon, Point as GeoPoint } from 'geojson';
 
 export type RegionCategory = 'shelter' | 'water' | 'fuel' | 'convenience' | 'supermarket' | 'pharmacy' | 'hospital';
-export type RegionMetric = 'count' | 'density';
+export type RegionMetric = 'count' | 'water_access';
+export type WaterAccess = { nearby_shelters: number; total_shelters: number };
+export type WaterShelterProperties = {
+  id: string; name: string; address: string; dong_code: string; district_code: string;
+  nearest_water_id: string; nearest_water_name: string; nearest_water_address: string;
+  water_distance_m: number;
+};
+export type WaterShelterFeature = Feature<GeoPoint, WaterShelterProperties>;
+export type WaterShelterCollection = FeatureCollection<GeoPoint, WaterShelterProperties> & {
+  meta: { schema_version: number; radius_m: number; distance_method: string;
+    district_code: string; total_shelters: number; nearby_shelters: number };
+};
 export type RegionProperties = {
   code: string;
   name: string;
@@ -10,6 +21,7 @@ export type RegionProperties = {
   province: string;
   area_km2: number;
   counts: Record<RegionCategory, number | null>;
+  water_access?: WaterAccess;
   center: [number, number];
 };
 export type RegionFeature = Feature<Polygon | MultiPolygon, RegionProperties>;
@@ -35,4 +47,10 @@ export type RegionMapState = {
   night?: boolean;
   onSelect: (code: string) => void;
   onToggle3D: () => void;
+  waterShelters?: WaterShelterCollection | null;
+  selectedWaterShelterId?: string | null;
+  onSelectWaterShelter?: (id: string) => void;
+  onClearWaterShelter?: () => void;
+  focusRegion?: RegionFeature | null;
+  waterDetail?: boolean;
 };

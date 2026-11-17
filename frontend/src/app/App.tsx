@@ -39,9 +39,14 @@ export function App() {
   const regionMap: RegionMapState | null = useMemo(() => mapMode === 'regions' ? {
     collection: distribution.collection, category: distribution.category, metric: distribution.metric,
     selectedCode: distribution.selected?.properties.code ?? null, threeD: distribution.threeD, night: regionNight,
+    waterShelters: distribution.waterShelters, selectedWaterShelterId: distribution.selectedWaterShelterId,
+    onSelectWaterShelter: distribution.onSelectWaterShelter, onClearWaterShelter: distribution.onClearWaterShelter,
+    focusRegion: distribution.waterDetail ? distribution.selected : null,
+    waterDetail: distribution.waterDetail,
     onSelect: distribution.onSelect, onToggle3D: () => distribution.setThreeD(value => !value),
   } : null, [mapMode, distribution.collection, distribution.category, distribution.metric, distribution.selected,
-    distribution.threeD, distribution.onSelect, distribution.setThreeD, regionNight]);
+    distribution.threeD, distribution.onSelect, distribution.setThreeD, regionNight, distribution.waterShelters,
+    distribution.selectedWaterShelterId, distribution.onSelectWaterShelter, distribution.onClearWaterShelter, distribution.waterDetail]);
   const [dialogOpen, setDialogOpen] = useState(true);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
