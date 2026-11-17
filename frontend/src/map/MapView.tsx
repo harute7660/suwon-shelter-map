@@ -10,7 +10,8 @@ import { addNearbyPoiLayers, setNearbyPoiData, POI_SOURCE, POI_CLUSTERS, POI_POI
 const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false, pharmacy: false, hospital: false };
 import { distanceMeters, toLngLat } from '../shared/geo';
 import type { Point, WalkingRoute } from '../shared/types';
-import { addWalkingRouteLayers, updateWalkingRoutes } from './walkingRouteLayers';
+import { addWalkingRouteLayers } from './walkingRouteLayers';
+import { createWalkingRouteRecovery } from './walkingRouteRecovery';
 import { formatWalkTime } from '../features/routes/routeGeometry';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
 import { formatDistance, SEOUL } from '../features/location/location';
@@ -51,6 +52,7 @@ export function MapView(props: Props) {
   const applySunlight = useRef<ReturnType<typeof createSunlightTheme> | null>(null);
   const applyRegion = useRef<(() => void) | null>(null);
   const updateNearbyData = useRef<ReturnType<typeof createNearbyMapDataUpdater> | null>(null);
+  const routeRecoveryRef = useRef<ReturnType<typeof createWalkingRouteRecovery> | null>(null);
   const recoveryRef = useRef<ReturnType<typeof watchMapRecovery> | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -91,6 +93,8 @@ export function MapView(props: Props) {
     } catch { setNotice({ kind: 'fatal', message: '지도를 시작할 수 없습니다. WebGL을 지원하는 브라우저를 사용해 주세요.' }); return; }
     mapRef.current = map;
     updateNearbyData.current = createNearbyMapDataUpdater(map);
+    const routeRecovery = createWalkingRouteRecovery(map);
+    routeRecoveryRef.current = routeRecovery;
     const recovery = watchMapRecovery(map, setNotice);
     recoveryRef.current = recovery;
     let normalCamera: ReturnType<typeof captureNearbyCamera> | null = null;
@@ -98,7 +102,6 @@ export function MapView(props: Props) {
     let previousCollection: RegionMapState['collection'] = null;
     let previousFocus: RegionMapState['focusRegion'] = null;
     let previous3D = false;
-    let styleInitialized = false;
     applyRegion.current = () => {
       if (!map.getSource('administrative-regions')) return;
       const region = latest.current.region;
@@ -125,7 +128,7 @@ export function MapView(props: Props) {
     map.on('moveend', () => { const center = map.getCenter(); latest.current.onCenter({ longitude: center.lng, latitude: center.lat }); });
     map.on('resize', () => {
       if (latest.current.region) fitRegion(map, latest.current.region);
-      else updateWalkingRoutes(map, latest.current.routes, latest.current.selectedRouteId, true);
+      else routeRecovery.update(latest.current.routes, latest.current.selectedRouteId, true);
     });
     map.on('style.load', () => {
       applySunlight.current = createSunlightTheme(map);
@@ -156,7 +159,6 @@ export function MapView(props: Props) {
       }, label?.id);
       setNearbyPoiData(map, poiDataRef.current, latest.current.pois, latest.current.picking);
       addWalkingRouteLayers(map);
-      updateWalkingRoutes(map, latest.current.routes, latest.current.selectedRouteId, !styleInitialized && !latest.current.region);
       addRegionLayers(map);
       addWaterRegionLayers(map);
       // Dedicated radius-based data owns these categories at every zoom; avoid duplicate basemap labels.
@@ -166,7 +168,7 @@ export function MapView(props: Props) {
       updateNearbyData.current?.(latest.current);
       applySunlight.current(latest.current.sunlight, latest.current.region !== null);
       applyRegion.current?.();
-      styleInitialized = true;
+      routeRecovery.restore(latest.current.routes, latest.current.selectedRouteId, !latest.current.region);
     });
     // Delegated listeners belong to the map and survive a style retry; register just once.
     for (const layer of [...REGION_HIT_LAYERS, ...WATER_REGION_HIT_LAYERS]) {
@@ -241,6 +243,7 @@ export function MapView(props: Props) {
     });
     return () => {
       recovery.dispose(); recoveryRef.current = null; updateNearbyData.current = null;
+      routeRecoveryRef.current = null;
       applySunlight.current = null; applyRegion.current = null;
       markerRef.current?.remove(); popupRef.current?.remove(); waterPopupRef.current?.remove();
       map.remove(); mapRef.current = null;
@@ -258,7 +261,7 @@ export function MapView(props: Props) {
   }, [poiData, props.pois, props.picking, props.selectedId, props.origin, props.radiusM]);
   useEffect(() => { updateNearbyData.current?.(props); }, [props.shelters, props.selectedId, props.origin, props.radiusM, props.picking]);
   useEffect(() => {
-    if (mapRef.current) updateWalkingRoutes(mapRef.current, props.routes, props.selectedRouteId, !props.region);
+    routeRecoveryRef.current?.update(props.routes, props.selectedRouteId, !props.region);
   }, [props.routes, props.selectedRouteId]);
   useEffect(() => {
     const map = mapRef.current; if (!map) return;
