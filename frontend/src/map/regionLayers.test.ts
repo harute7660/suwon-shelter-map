@@ -66,3 +66,38 @@ it('leaving distribution restores existing facility/route layers and clears regi
   expect(layout.get('region-columns')).toBe('none');
   expect(sources.get('administrative-regions')!.setData.mock.lastCall?.[0].features).toEqual([]);
 });
+
+it('selection and 3D changes update their layers without resending polygon GeoJSON', () => {
+  let sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels'].map(id => [id, { setData: vi.fn() }]));
+  const map = { getSource: (id: string) => sources.get(id), getLayer: () => true,
+    setLayoutProperty: vi.fn(), setPaintProperty: vi.fn(), setFilter: vi.fn() } as unknown as Map;
+  const initial = state([feature('41111', 20, 10), feature('41113', 10, 1)]);
+  updateRegionLayers(map, initial);
+  const selected = { ...initial, selectedCode: '41113' };
+  updateRegionLayers(map, selected);
+  updateRegionLayers(map, { ...selected, threeD: false });
+  updateRegionLayers(map, { ...selected, threeD: false, onSelect: vi.fn() });
+  for (const source of sources.values()) expect(source.setData).toHaveBeenCalledTimes(1);
+  expect(map.setFilter).toHaveBeenLastCalledWith('region-selection', ['==', ['get', 'code'], '41113']);
+  expect(map.setPaintProperty).toHaveBeenCalledWith('region-area', 'fill-opacity', .32);
+  // A new style uses new source objects and must receive data even with identical state.
+  sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels'].map(id => [id, { setData: vi.fn() }]));
+  updateRegionLayers(map, { ...selected, threeD: false });
+  for (const source of sources.values()) expect(source.setData).toHaveBeenCalledTimes(1);
+});
+
+it('still regenerates region values/colors for metric, category, collection, and day/night changes', () => {
+  const source = { setData: vi.fn() }, labels = { setData: vi.fn() };
+  const map = { getSource: (id: string) => id === 'administrative-regions' ? source : labels, getLayer: () => true,
+    setLayoutProperty: vi.fn(), setPaintProperty: vi.fn(), setFilter: vi.fn() } as unknown as Map;
+  const initial = state([feature('41111', 20, 10)]);
+  const changes: RegionMapState[] = [initial, { ...initial, metric: 'water_access' },
+    { ...initial, category: 'water' }, { ...initial, collection: { type: 'FeatureCollection', features: [] } },
+    { ...initial, night: true }];
+  for (const change of changes) {
+    updateRegionLayers(map, change);
+    expect(source.setData.mock.lastCall?.[0]).toEqual(regionRenderData(change).areas);
+    expect(labels.setData.mock.lastCall?.[0]).toEqual(regionRenderData(change).labels);
+  }
+  expect(source.setData).toHaveBeenCalledTimes(changes.length);
+});
