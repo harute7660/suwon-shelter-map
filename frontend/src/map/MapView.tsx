@@ -102,6 +102,8 @@ export function MapView(props: Props) {
     let previousCollection: RegionMapState['collection'] = null;
     let previousFocus: RegionMapState['focusRegion'] = null;
     let previous3D = false;
+    let previousMetric: RegionMapState['metric'] | undefined;
+    let previousCategory: RegionMapState['category'] | undefined;
     applyRegion.current = () => {
       if (!map.getSource('administrative-regions')) return;
       const region = latest.current.region;
@@ -114,9 +116,10 @@ export function MapView(props: Props) {
         }
         if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', 'none');
         popupRef.current?.remove();
-        if (previousCollection !== region.collection || previousFocus !== region.focusRegion) fitRegion(map, region);
-        else if (previous3D !== region.threeD) map.easeTo({ pitch: region.threeD ? 45 : 0, duration: 450 });
+        if (previousCollection !== region.collection || previousFocus !== region.focusRegion || previous3D !== region.threeD
+          || (region.threeD && (previousMetric !== region.metric || previousCategory !== region.category))) fitRegion(map, region);
         previousCollection = region.collection; previousFocus = region.focusRegion; previous3D = region.threeD;
+        previousMetric = region.metric; previousCategory = region.category;
       } else if (normalCamera) {
         restoreNearbyCamera(map, normalCamera, latest.current.routes, latest.current.selectedRouteId);
         if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', normalBuildingVisibility);

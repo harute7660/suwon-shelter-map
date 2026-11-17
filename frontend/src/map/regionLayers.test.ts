@@ -50,7 +50,7 @@ it.each([false, true])('keeps a 70%% region equally colored and tall through pro
   const regions = [target, low, high];
   const input = { ...state(regions), night, metric: 'water_access' as const };
   const original = regionRenderData(input).areas.features[0].properties!;
-  expect(original.height).toBe(700);
+  expect(original.height).toBe(2100);
   for (const features of [filterDistricts(regions, '경기도', ''), filterDistricts(regions, '경기도', '수원'), [target]]) {
     const filtered = regionRenderData({ ...input, selectedCode: target.properties.code, collection: { type: 'FeatureCollection', features } });
     expect(filtered.areas.features[0].properties).toEqual(original);
@@ -85,13 +85,13 @@ it('preserves relative count heights when the compared collection changes', () =
 
 it('retains translucent fills, contrasting boundaries, and existing day/night layer styling', () => {
   const layers = new globalThis.Map<string, { paint: Record<string, unknown> }>();
-  const sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels'].map(id => [id, { setData: vi.fn() }]));
-  const map = { addSource: vi.fn(), addLayer: (layer: { id: string; paint: Record<string, unknown> }) => layers.set(layer.id, layer),
+  const sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels', 'administrative-region-roofs'].map(id => [id, { setData: vi.fn() }]));
+  const map = { addImage: vi.fn(), addSource: vi.fn(), addLayer: (layer: { id: string; paint: Record<string, unknown> }) => layers.set(layer.id, layer),
     getSource: (id: string) => sources.get(id), getLayer: () => true,
     setLayoutProperty: vi.fn(), setPaintProperty: vi.fn(), setFilter: vi.fn() } as unknown as Map;
   addRegionLayers(map);
   expect(layers.get('region-area')!.paint['fill-opacity']).toBe(.32);
-  expect(layers.get('region-columns')!.paint['fill-extrusion-opacity']).toBe(.55);
+  expect(layers.get('region-columns')!.paint['fill-extrusion-opacity']).toBe(.68);
   expect(layers.get('region-boundary-casing')!.paint).toEqual({ 'line-color': '#24394f', 'line-opacity': .75, 'line-width': 3.8 });
   expect(layers.get('region-boundaries')!.paint).toEqual({ 'line-color': '#ffffff', 'line-opacity': 1, 'line-width': 2 });
   const input = { ...state([feature('41111', 10, 1)]), metric: 'water_access' as const };
@@ -101,8 +101,8 @@ it('retains translucent fills, contrasting boundaries, and existing day/night la
     expect(map.setPaintProperty).toHaveBeenCalledWith('region-area', 'fill-opacity', .06);
     expect(map.setPaintProperty).toHaveBeenCalledWith('region-boundaries', 'line-color', palette.boundary);
     expect(map.setPaintProperty).toHaveBeenCalledWith('region-selection', 'line-color', palette.selection);
-    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-color', palette.label);
-    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-halo-color', palette.halo);
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-color', '#24343e');
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-halo-color', '#ffffff');
   }
 });
 
@@ -119,9 +119,24 @@ it('fits a selected region rather than all surrounding regions when examining it
   expect(fitBounds.mock.lastCall?.[1].pitch).toBe(0);
 });
 
+it('zooms out for tall water-access columns and restores ordinary 2D fitting', () => {
+  const target = feature('27110', 41, 7);
+  target.bbox = [128.573803, 35.854948, 128.614744, 35.879496];
+  target.properties.water_access = { nearby_shelters: 34, total_shelters: 41 };
+  const fitBounds = vi.fn();
+  const map = { getContainer: () => ({ clientWidth: 1280, clientHeight: 754, closest: () => null }),
+    getMinZoom: () => 4, fitBounds } as unknown as Map;
+  const input = { ...state([target]), metric: 'water_access' as const };
+  fitRegion(map, input);
+  expect(fitBounds.mock.lastCall?.[1].maxZoom).toBeLessThan(12);
+  expect(regionRenderData(input).areas.features[0].properties!.height).toBeCloseTo(34 / 41 * 3000);
+  fitRegion(map, { ...input, threeD: false });
+  expect(fitBounds.mock.lastCall?.[1].maxZoom).toBe(13.5);
+});
+
 it('leaving distribution restores existing facility/route layers and clears region shapes', () => {
   const layout = new globalThis.Map<string, string>();
-  const sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels'].map(id => [id, { setData: vi.fn() }]));
+  const sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels', 'administrative-region-roofs'].map(id => [id, { setData: vi.fn() }]));
   const map = { getSource: (id: string) => sources.get(id), getLayer: () => true,
     setLayoutProperty: (id: string, _property: string, value: string) => layout.set(id, value),
     setPaintProperty: vi.fn(), setFilter: vi.fn() } as unknown as Map;
@@ -138,7 +153,7 @@ it('leaving distribution restores existing facility/route layers and clears regi
 });
 
 it('selection and 3D changes update their layers without resending polygon GeoJSON', () => {
-  let sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels'].map(id => [id, { setData: vi.fn() }]));
+  let sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels', 'administrative-region-roofs'].map(id => [id, { setData: vi.fn() }]));
   const map = { getSource: (id: string) => sources.get(id), getLayer: () => true,
     setLayoutProperty: vi.fn(), setPaintProperty: vi.fn(), setFilter: vi.fn() } as unknown as Map;
   const initial = state([feature('41111', 20, 10), feature('41113', 10, 1)]);
@@ -150,15 +165,72 @@ it('selection and 3D changes update their layers without resending polygon GeoJS
   for (const source of sources.values()) expect(source.setData).toHaveBeenCalledTimes(1);
   expect(map.setFilter).toHaveBeenLastCalledWith('region-selection', ['==', ['get', 'code'], '41113']);
   expect(map.setPaintProperty).toHaveBeenCalledWith('region-area', 'fill-opacity', .32);
+  expect(map.setLayoutProperty).toHaveBeenCalledWith('region-labels', 'symbol-height-offset', 0);
+  expect(map.setLayoutProperty).toHaveBeenCalledWith('region-labels', 'icon-image', '');
   // A new style uses new source objects and must receive data even with identical state.
-  sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels'].map(id => [id, { setData: vi.fn() }]));
+  sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels', 'administrative-region-roofs'].map(id => [id, { setData: vi.fn() }]));
   updateRegionLayers(map, { ...selected, threeD: false });
+  expect(sources.get('administrative-regions')!.setData).toHaveBeenCalledTimes(1);
+  expect(sources.get('administrative-region-labels')!.setData).toHaveBeenCalledTimes(1);
+  expect(sources.get('administrative-region-roofs')!.setData).not.toHaveBeenCalled();
+  updateRegionLayers(map, selected);
   for (const source of sources.values()) expect(source.setData).toHaveBeenCalledTimes(1);
 });
 
+it('defers roof data until 3D, reuses it across view/theme changes, and invalidates it on exit', () => {
+  const source = { setData: vi.fn() }, labels = { setData: vi.fn() }, roofs = { setData: vi.fn() };
+  const map = { getSource: (id: string) => id === 'administrative-regions' ? source : id === 'administrative-region-labels' ? labels : roofs,
+    getLayer: () => true, setLayoutProperty: vi.fn(), setPaintProperty: vi.fn(), setFilter: vi.fn() } as unknown as Map;
+  const initial = { ...state([feature('41111', 20, 10)]), threeD: false };
+  updateRegionLayers(map, initial);
+  updateRegionLayers(map, { ...initial, selectedCode: '41111' });
+  expect(roofs.setData).not.toHaveBeenCalled();
+  updateRegionLayers(map, { ...initial, threeD: true });
+  expect(roofs.setData).toHaveBeenCalledTimes(1);
+  expect(source.setData).toHaveBeenCalledTimes(1);
+  expect(labels.setData).toHaveBeenCalledTimes(1);
+  updateRegionLayers(map, { ...initial, night: true });
+  updateRegionLayers(map, { ...initial, night: true, threeD: true });
+  expect(roofs.setData).toHaveBeenCalledTimes(1);
+  updateRegionLayers(map, null);
+  expect(roofs.setData).toHaveBeenCalledTimes(2);
+  expect(roofs.setData.mock.lastCall?.[0].features).toEqual([]);
+  updateRegionLayers(map, initial);
+  expect(roofs.setData).toHaveBeenCalledTimes(2);
+  updateRegionLayers(map, { ...initial, threeD: true });
+  expect(roofs.setData).toHaveBeenCalledTimes(3);
+  expect(roofs.setData.mock.lastCall?.[0].features[0].properties.code).toBe('41111');
+});
+
+it.each(['collection', 'category', 'metric'] as const)('refreshes stale roofs for a %s change only when returning to 3D', changedKey => {
+  const source = { setData: vi.fn() }, labels = { setData: vi.fn() }, roofs = { setData: vi.fn() };
+  const map = { getSource: (id: string) => id === 'administrative-regions' ? source : id === 'administrative-region-labels' ? labels : roofs,
+    getLayer: () => true, setLayoutProperty: vi.fn(), setPaintProperty: vi.fn(), setFilter: vi.fn() } as unknown as Map;
+  const a = feature('41111', 20, 10), b = feature('41113', 10, 1);
+  a.properties.counts.water = 10; b.properties.counts.water = 20;
+  a.properties.water_access = { nearby_shelters: 5, total_shelters: 20 };
+  b.properties.water_access = { nearby_shelters: 9, total_shelters: 10 };
+  const initial = state([a, b]);
+  updateRegionLayers(map, initial);
+  updateRegionLayers(map, { ...initial, threeD: false });
+  const changed: RegionMapState = { ...initial, threeD: false,
+    ...(changedKey === 'collection' ? { collection: { type: 'FeatureCollection' as const, features: [b] } }
+      : changedKey === 'category' ? { category: 'water' as const } : { metric: 'water_access' as const }),
+  };
+  updateRegionLayers(map, changed);
+  updateRegionLayers(map, { ...changed, selectedCode: '41113' });
+  expect(roofs.setData).toHaveBeenCalledTimes(1);
+  const areaUpdates = source.setData.mock.calls.length;
+  updateRegionLayers(map, { ...changed, threeD: true });
+  expect(roofs.setData).toHaveBeenCalledTimes(2);
+  expect(source.setData).toHaveBeenCalledTimes(areaUpdates);
+  const latest = roofs.setData.mock.lastCall?.[0].features.map((f: { properties: { code: string; height: number } }) => f.properties);
+  expect(latest).toEqual(regionRenderData(changed).areas.features.map(f => ({ code: f.properties!.code, height: f.properties!.height })));
+});
+
 it('still regenerates region values/colors for metric, category, collection, and day/night changes', () => {
-  const source = { setData: vi.fn() }, labels = { setData: vi.fn() };
-  const map = { getSource: (id: string) => id === 'administrative-regions' ? source : labels, getLayer: () => true,
+  const source = { setData: vi.fn() }, labels = { setData: vi.fn() }, roofs = { setData: vi.fn() };
+  const map = { getSource: (id: string) => id === 'administrative-regions' ? source : id === 'administrative-region-labels' ? labels : roofs, getLayer: () => true,
     setLayoutProperty: vi.fn(), setPaintProperty: vi.fn(), setFilter: vi.fn() } as unknown as Map;
   const initial = state([feature('41111', 20, 10)]);
   const changes: RegionMapState[] = [initial, { ...initial, metric: 'water_access' },
@@ -170,4 +242,24 @@ it('still regenerates region values/colors for metric, category, collection, and
     expect(labels.setData.mock.lastCall?.[0]).toEqual(regionRenderData(change).labels);
   }
   expect(source.setData).toHaveBeenCalledTimes(changes.length);
+});
+
+it('anchors every 3D label to its own roof and preserves the Suwon count ratios', () => {
+  const input = state([feature('장안구', 59, 33), feature('팔달구', 63, 13), feature('권선구', 78, 47), feature('영통구', 82, 28)]);
+  const rendered = regionRenderData(input);
+  const maximum = rendered.areas.features[3].properties!.height;
+  for (const [index, value] of [59, 63, 78, 82].entries()) {
+    const height = rendered.areas.features[index].properties!.height;
+    expect(height / maximum).toBeCloseTo(value / 82);
+    expect(rendered.labels.features[index].properties!.height).toBe(height);
+  }
+});
+
+it('omits a shared city prefix only when all compared labels share it', () => {
+  const a = feature('41111', 59, 33), b = feature('41113', 63, 13);
+  a.properties.name = '수원시 장안구'; b.properties.name = '수원시 권선구';
+  expect(regionRenderData(state([a, b])).labels.features.map(f => f.properties!.label))
+    .toEqual(['장안구\n59곳', '권선구\n63곳']);
+  b.properties.name = '안양시 만안구';
+  expect(regionRenderData(state([a, b])).labels.features[0].properties!.label).toBe('수원시 장안구\n59곳');
 });
