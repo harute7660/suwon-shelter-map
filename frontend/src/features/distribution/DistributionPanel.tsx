@@ -35,6 +35,7 @@ export function DistributionPanel({ model, onExplore, night = false }: { model: 
   return <aside className="distribution-panel" aria-label="지역별 시설 분포" style={{
     '--distribution-color': palette.accent, '--distribution-low': colors.start,
     '--distribution-high': colors.end, '--distribution-empty': palette.empty,
+    '--distribution-gradient': colors.gradient,
   } as CSSProperties}>
     <div className="distribution-controls">
       <div className="distribution-title"><h1>지역별 분포</h1><span>등록시설 기준</span></div>
@@ -65,7 +66,7 @@ export function DistributionPanel({ model, onExplore, night = false }: { model: 
         <span>{waterAccess ? '급수시설이 직선 500m 안에 있는 대피소 비율' : `${option.label} 시설 수`}{night ? ' · 야간 색상' : ''}</span><div className="distribution-scale" /><b>{formatRegionValue(colors.minimum, model.metric)}</b><b>{formatRegionValue(colors.maximum, model.metric)}</b>
         {colors.hasNeutral && <small className="distribution-neutral"><i aria-hidden="true" />{waterAccess ? '대피소 없음·집계 없음' : '0곳·집계 없음'}</small>}
       </div>
-      <p className="distribution-scale-note">{model.threeD ? '높을수록·진할수록' : '진할수록'} {waterAccess ? `비율이 높습니다. ${model.threeD ? '색과 높이는' : '색은'} 0–100% 고정 기준. 지역을 누르면 해당 대피소만 표시합니다.` : '시설이 많습니다. 색은 현재 비교 지역의 최소·최대 기준.'}</p>
+      <p className="distribution-scale-note">파랑은 낮음 · 금색은 높음. {waterAccess ? '색은 0–100% 고정 기준. 지역을 누르면 해당 대피소만 표시합니다.' : '색은 현재 비교 지역의 최소·최대 기준.'}{model.threeD && <><br />높이 3배 강조 · {waterAccess ? '0–100% 비율에 비례' : '실제 시설 수에 비례'}</>}</p>
     </div>
     <div ref={results} className={`distribution-results${expanded ? ' is-expanded' : ''}`}>
       <button className="distribution-results-toggle" type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls="distribution-results-body">
@@ -103,8 +104,9 @@ export function DistributionPanel({ model, onExplore, night = false }: { model: 
           {rows.length === 0 ? <p className="distribution-message">표시할 지역 정보가 없습니다.</p>
             : <ol className="distribution-list">{rows.map((feature, index) => {
               const value = regionValue(feature, model.category, model.metric);
+              const color = colors.color(value);
               return <li key={feature.properties.code}><button type="button" onClick={() => model.onSelect(feature.properties.code)} aria-pressed={model.selected?.properties.code === feature.properties.code}>
-                <span className="distribution-rank">{index + 1}</span><span className="distribution-region-name"><strong>{feature.properties.name}</strong>{waterAccess && <small>{waterAccessSummary(feature)}</small>}<span className="distribution-bar"><i style={{ width: `${maximum && value !== null ? value / maximum * 100 : 0}%` }} /></span></span><b>{waterAccess && feature.properties.water_access?.total_shelters === 0 ? '—' : formatRegionValue(value, model.metric)}</b><span aria-hidden="true">›</span>
+                <span className="distribution-rank">{index + 1}</span><i className="distribution-swatch" aria-hidden="true" style={{ backgroundColor: color }} /><span className="distribution-region-name"><strong>{feature.properties.name}</strong>{waterAccess && <small>{waterAccessSummary(feature)}</small>}<span className="distribution-bar"><i style={{ width: `${maximum && value !== null ? value / maximum * 100 : 0}%`, backgroundColor: color }} /></span></span><b>{waterAccess && feature.properties.water_access?.total_shelters === 0 ? '—' : formatRegionValue(value, model.metric)}</b><span aria-hidden="true">›</span>
               </button></li>;
             })}</ol>}
           <div className="distribution-summary">현재 비교 지역 · {waterAccess
