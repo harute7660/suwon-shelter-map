@@ -92,6 +92,21 @@ DB 비밀번호 기본값과 개발 서버를 쓰는 **개발 전용 구성**으
 DB는 호스트에 포트를 공개하지 않습니다.
 Windows에서 Docker 자체가 시작되지 않았던 문제의 복구 과정은 [Docker 복구 기록](docs/windows-docker.md)에 남겼습니다.
 
+### 발표용: 미리 빌드한 화면 실행
+
+발표 전에 한 번 빌드한 뒤, 발표 당일에는 패키지를 다시 설치하지 않고 시작할 수 있습니다.
+기존 DB와 `.env`를 그대로 사용하며, 개발 모드와 같은 주소에서 열립니다.
+
+```bash
+# 발표 전 준비 (소스가 바뀌면 다시 빌드)
+docker compose -f compose.yaml -f compose.demo.yaml build web api
+# 준비된 이미지로 시작
+docker compose -f compose.yaml -f compose.demo.yaml up -d --no-build --pull never --wait --wait-timeout 180
+```
+
+Nginx가 빌드 결과를 제공하고 API는 자동 재시작 없이 실행합니다. 지도 타일·장소 검색·TMAP에는 인터넷이 필요합니다.
+개발 모드 복귀와 확인 명령은 [발표용 실행 안내](docs/presentation.md)를 참고하세요. AWS 운영 배포와는 별도 구성입니다.
+
 ### Codespaces
 
 1. [팀 저장소](https://github.com/harute7660/suwon-shelter-map)에 접속합니다. 비공개 저장소이므로 팀원 초대를 먼저 수락하세요.
@@ -178,6 +193,7 @@ contracts/           서버 모델에서 생성한 공통 OpenAPI
 docs/                설계·협업·데이터 연동·발표자료
 scripts/             설치·실행·통합 확인
 compose.yaml         web / api / db 컨테이너와 볼륨
+compose.demo.yaml    발표용 정적 웹·API 실행 설정 (기본 파일에 함께 적용)
 ```
 
 ## 검사와 API 형식 갱신

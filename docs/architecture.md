@@ -63,7 +63,7 @@ npm --prefix frontend run generate:types
 
 ## AWS 단계
 
-지금은 로컬/Codespaces 개발 환경만 제공합니다. AWS 생성·배포는 하지 않았습니다.
+지금은 로컬/Codespaces 개발 환경과 [발표용 실행 설정](presentation.md)을 제공합니다. AWS 생성·배포는 하지 않았습니다.
 첫 배포는 작은 EC2에서 Compose를 운영하는 방식으로 검토하되,
-Vite 개발 서버 대신 빌드 결과를 Nginx로 제공하고 Uvicorn reload를 제거해야 합니다.
+발표용 설정의 정적 Nginx 제공과 Uvicorn reload 제거를 기반으로 운영 구성을 준비할 수 있습니다.
 HTTPS, 운영 비밀값, DB 비밀번호, 백업·복구 및 로그 보관을 정한 뒤 운영 구성을 별도로 만드세요.
