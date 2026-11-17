@@ -1,3 +1,5 @@
+import type { RegionMetric } from './types';
+
 function mix(start: string, end: string, ratio: number) {
   const channels = [1, 3, 5].map(index => {
     const from = parseInt(start.slice(index, index + 2), 16);
@@ -31,9 +33,17 @@ export type RegionColorScale = {
   hasNeutral: boolean;
 };
 
-/** Use the full compared collection, so panning the map never changes a region's shade. */
-export function createRegionColorScale(values: Array<number | null>, night = false): RegionColorScale {
+/** Percentages have an absolute scale; counts span the full compared collection, never the viewport. */
+export function createRegionColorScale(values: Array<number | null>, night = false, metric: RegionMetric = 'count'): RegionColorScale {
   const palette = regionPalette(night);
+  if (metric === 'water_access') {
+    const valid = (value: number | null): value is number => value !== null && Number.isFinite(value) && value >= 0 && value <= 100;
+    return {
+      minimum: 0, maximum: 100, start: palette.low, end: palette.high,
+      hasNeutral: values.some(value => !valid(value)),
+      color: value => valid(value) ? regionColor(palette, value / 100) : palette.empty,
+    };
+  }
   const positive = values.filter((value): value is number => value !== null && Number.isFinite(value) && value > 0);
   const hasNeutral = values.some(value => value === null || !Number.isFinite(value) || value <= 0);
   if (!positive.length) {
