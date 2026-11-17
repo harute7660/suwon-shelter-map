@@ -50,3 +50,24 @@ it('clears old points when the new region has no matches and hides the overlay o
   expect(source.setData.mock.lastCall?.[0].features).toEqual([]);
   expect(WATER_REGION_HIT_LAYERS.every(id => layout.get(id) === 'none')).toBe(true);
 });
+
+it('skips unrelated region changes but retains water selection, metric switches, and style recovery', () => {
+  let source = { setData: vi.fn() };
+  const map = { getSource: () => source, setLayoutProperty: vi.fn() } as unknown as Map;
+  const initial = state(bundle(75));
+  updateWaterRegionLayers(map, initial);
+  updateWaterRegionLayers(map, { ...initial, night: true });
+  updateWaterRegionLayers(map, { ...initial, selectedCode: '41113', threeD: true });
+  expect(source.setData).toHaveBeenCalledTimes(1);
+  const selected = { ...initial, selectedWaterShelterId: 'shelter-74' };
+  updateWaterRegionLayers(map, selected);
+  expect(source.setData).toHaveBeenCalledTimes(2);
+  expect(source.setData.mock.lastCall?.[0].features[74].properties.selected).toBe(true);
+  updateWaterRegionLayers(map, { ...selected, metric: 'count' });
+  expect(source.setData.mock.lastCall?.[0].features).toEqual([]);
+  updateWaterRegionLayers(map, selected);
+  expect(source.setData.mock.lastCall?.[0].features).toHaveLength(75);
+  source = { setData: vi.fn() };
+  updateWaterRegionLayers(map, selected);
+  expect(source.setData).toHaveBeenCalledTimes(1);
+});

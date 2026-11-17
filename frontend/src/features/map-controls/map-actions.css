@@ -1,0 +1,54 @@
+.map-bottom-actions.map-action-dock {
+  left: calc(50% + 180px);
+  bottom: 22px;
+  width: min(540px, calc(100% - 430px));
+  max-width: none;
+  align-items: stretch;
+  gap: 8px;
+}
+.map-action-dock button:focus-visible, .dataset-recovery button:focus-visible {
+  outline: 3px solid #6797c5;
+  outline-offset: 3px;
+}
+.dock-primary, .dock-secondary { display: flex; justify-content: center; gap: 8px; min-width: 0; }
+.dock-primary > button {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 48px; padding: 9px 14px; border: 1px solid var(--ui-border);
+  border-radius: 8px; box-shadow: var(--ui-shadow); font: inherit; font-size: 12px;
+  cursor: pointer;
+}
+.dock-primary svg, .dock-route-actions svg, .dock-data-notice svg { width: 18px; height: 18px; flex: none; }
+.dock-primary .dock-search { background: #fff; color: var(--ui-text); white-space: nowrap; }
+.dock-primary .dock-list { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; flex: 1; }
+.dock-list > span { display: grid; gap: 3px; text-align: left; }
+.dock-list strong { font-weight: 700; font-size: 12px; }
+.dock-list small { font-size: 10px; font-weight: 400; opacity: .88; }
+.dock-list > svg { margin-left: auto; }
+.dock-secondary { align-items: center; }
+.dock-route-actions { display: flex; align-items: stretch; border: 1px solid var(--ui-border); background: #fff; border-radius: 8px; box-shadow: var(--ui-shadow); }
+.dock-route-actions button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; padding: 6px 10px; border: 0; background: none; color: var(--ui-text); font: inherit; font-size: 11px; white-space: nowrap; cursor: pointer; border-radius: 8px; }
+.dock-route-actions .dock-clear-route { min-width: 40px; padding: 6px; border-left: 1px solid var(--ui-border); border-radius: 0 8px 8px 0; color: var(--ui-muted); }
+.map-action-dock .sunlight-status summary { box-shadow: var(--ui-shadow); }
+.map-action-dock .sunlight-detail { left: 0; transform: none; z-index: 1; }
+.dock-data-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 10px 4px 12px; min-height: 40px; border: 1px solid #d7c8b8; border-radius: 8px; background: #fffaf4; color: #745238; font-size: 12px; box-shadow: var(--ui-shadow); }
+.dock-data-notice button, .dataset-recovery button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; flex: none; border: 1px solid currentColor; border-radius: 6px; padding: 5px 9px; background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.dock-data-notice button:disabled, .dataset-recovery button:disabled { opacity: .65; cursor: wait; }
+.dataset-notice.dataset-recovery { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dataset-recovery > span { display: grid; gap: 4px; flex: 1; min-width: 130px; }
+.dataset-recovery small { line-height: 1.5; }
+@media (max-width: 959px) {
+  .map-bottom-actions.map-action-dock { left: 50%; width: min(540px, calc(100% - 24px)); bottom: 24px; }
+  .map-action-dock .sunlight-status summary { gap: 6px; padding: 8px 10px; }
+  .map-action-dock .sunlight-status time, .map-action-dock .sunlight-divider { display: none; }
+  .map-action-dock.list-is-open { width: max-content; max-width: calc(100% - 24px); }
+  .map-action-dock.list-is-open .dock-secondary, .map-action-dock.list-is-open .dock-search, .map-action-dock.list-is-open .dock-data-notice { display: none; }
+  .map-action-dock.list-is-open .dock-list { min-width: 160px; }
+  .map-stage > .nearby-panel.is-open { bottom: 84px; }
+}
+@media (max-width: 390px) {
+  .dock-primary > button { padding: 8px 10px; font-size: 11px; gap: 6px; }
+  .dock-list strong { font-size: 11px; }
+  .dock-secondary { gap: 6px; }
+  .map-action-dock .sunlight-status summary { padding: 8px; gap: 5px; }
+  .dock-route-actions button { padding: 6px 8px; }
+}

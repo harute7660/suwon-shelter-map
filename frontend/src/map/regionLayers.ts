@@ -12,6 +12,12 @@ const NEARBY_LAYERS = ['range-fill', 'range-outline', 'shelter-clusters', 'shelt
   'resource-clusters', 'resource-points', 'resource-names',
   'walking-route-halo', 'walking-route-lines', 'walking-route-ends', 'walking-route-numbers'];
 const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
+type RegionRenderSnapshot = {
+  source: GeoJSONSource; labels: GeoJSONSource; visible: boolean;
+  collection: RegionMapState['collection']; category?: RegionMapState['category']; metric?: RegionMapState['metric'];
+  night?: boolean; threeD?: boolean; selectedCode?: string | null;
+};
+const renderedRegions = new WeakMap<Map, RegionRenderSnapshot>();
 
 export function addRegionLayers(map: Map) {
   map.addSource(SOURCE, { type: 'geojson', data: empty, promoteId: 'code',
@@ -61,26 +67,45 @@ export function regionRenderData(state: RegionMapState) {
 }
 
 export function updateRegionLayers(map: Map, state: RegionMapState | null) {
-  if (!map.getSource(SOURCE)) return;
-  for (const id of NEARBY_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', state ? 'none' : 'visible');
-  for (const id of REGION_LAYERS) map.setLayoutProperty(id, 'visibility', state ? 'visible' : 'none');
+  const source = map.getSource(SOURCE) as GeoJSONSource | undefined;
+  const labels = map.getSource(LABEL_SOURCE) as GeoJSONSource | undefined;
+  if (!source || !labels) return;
+  const cached = renderedRegions.get(map);
+  // A retry replaces the style's sources even though the Map and React inputs are unchanged.
+  const previous = cached?.source === source && cached.labels === labels ? cached : undefined;
+  const visible = state !== null;
+  if (!previous || previous.visible !== visible) {
+    for (const id of NEARBY_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'none' : 'visible');
+    for (const id of REGION_LAYERS) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+  }
   if (!state) {
-    (map.getSource(SOURCE) as GeoJSONSource).setData(empty);
-    (map.getSource(LABEL_SOURCE) as GeoJSONSource).setData(empty);
+    if (!previous || previous.visible) { source.setData(empty); labels.setData(empty); }
+    renderedRegions.set(map, { source, labels, visible, collection: null });
     return;
   }
-  const { areas, labels } = regionRenderData(state);
-  (map.getSource(SOURCE) as GeoJSONSource).setData(areas);
-  (map.getSource(LABEL_SOURCE) as GeoJSONSource).setData(labels);
-  map.setLayoutProperty('region-columns', 'visibility', state.threeD ? 'visible' : 'none');
-  const palette = regionPalette(state.night);
-  // Avoid stacking two dense fills: roads should remain visible through 3D columns.
-  map.setPaintProperty('region-area', 'fill-opacity', state.threeD ? .06 : .32);
-  map.setPaintProperty('region-boundaries', 'line-color', palette.boundary);
-  map.setPaintProperty('region-selection', 'line-color', palette.selection);
-  map.setPaintProperty('region-labels', 'text-color', palette.label);
-  map.setPaintProperty('region-labels', 'text-halo-color', palette.halo);
-  map.setFilter('region-selection', ['==', ['get', 'code'], state.selectedCode ?? '']);
+  const night = !!state.night;
+  if (!previous?.visible || previous.collection !== state.collection || previous.category !== state.category
+    || previous.metric !== state.metric || previous.night !== night) {
+    const data = regionRenderData(state);
+    source.setData(data.areas); labels.setData(data.labels);
+  }
+  if (!previous?.visible || previous.threeD !== state.threeD) {
+    map.setLayoutProperty('region-columns', 'visibility', state.threeD ? 'visible' : 'none');
+    // Avoid stacking two dense fills: roads should remain visible through 3D columns.
+    map.setPaintProperty('region-area', 'fill-opacity', state.threeD ? .06 : .32);
+  }
+  if (!previous?.visible || previous.night !== night) {
+    const palette = regionPalette(night);
+    map.setPaintProperty('region-boundaries', 'line-color', palette.boundary);
+    map.setPaintProperty('region-selection', 'line-color', palette.selection);
+    map.setPaintProperty('region-labels', 'text-color', palette.label);
+    map.setPaintProperty('region-labels', 'text-halo-color', palette.halo);
+  }
+  if (!previous?.visible || previous.selectedCode !== state.selectedCode) {
+    map.setFilter('region-selection', ['==', ['get', 'code'], state.selectedCode ?? '']);
+  }
+  renderedRegions.set(map, { source, labels, visible, collection: state.collection, category: state.category,
+    metric: state.metric, night, threeD: state.threeD, selectedCode: state.selectedCode });
 }
 
 export function fitRegion(map: Map, state: RegionMapState) {
