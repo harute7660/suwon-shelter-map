@@ -10,18 +10,19 @@ function luminance(hex: string) {
 }
 
 describe.each([false, true])('regional color scale (night=%s)', night => {
-  it('uses progressively darker colors for larger counts and shares legend endpoints', () => {
-    const values = [.7, .8, .9, 1];
+  it('uses every palette stop in order and shares the same continuous legend gradient', () => {
+    const values = [10, 20, 30, 40, 50];
+    const palette = regionPalette(night);
     const scale = createRegionColorScale(values, night);
-    expect(scale.minimum).toBe(.7);
-    expect(scale.maximum).toBe(1);
+    expect(scale.minimum).toBe(10);
+    expect(scale.maximum).toBe(50);
     expect(scale.hasNeutral).toBe(false);
-    expect(scale.color(.7)).toBe(scale.start);
-    expect(scale.color(1)).toBe(scale.end);
-    for (let index = 1; index < values.length; index++) {
-      expect(luminance(scale.color(values[index]))).toBeLessThan(luminance(scale.color(values[index - 1])));
-    }
-    expect(luminance(scale.start) - luminance(scale.end)).toBeGreaterThan(.3);
+    expect(scale.color(10)).toBe(scale.start);
+    expect(scale.color(50)).toBe(scale.end);
+    expect(values.map(value => scale.color(value))).toEqual(palette.stops);
+    expect(scale.stops).toEqual(palette.stops);
+    expect(scale.gradient).toBe(`linear-gradient(to right in srgb, ${palette.stops[0]} 0%, ${palette.stops[1]} 25%, ${palette.stops[2]} 50%, ${palette.stops[3]} 75%, ${palette.stops[4]} 100%)`);
+    expect(new Set(Array.from({ length: 11 }, (_, index) => scale.color(10 + index * 4))).size).toBe(11);
   });
 
   it('excludes zero and unknown values from the positive range without changing valid region colors', () => {
@@ -34,7 +35,7 @@ describe.each([false, true])('regional color scale (night=%s)', night => {
     for (const value of [84, 90, 96]) expect(scale.color(value)).toBe(positiveOnly.color(value));
   });
 
-  it('assigns a uniform middle shade to equal values and a single region', () => {
+  it('assigns a uniform middle color and legend to equal values and a single region', () => {
     const repeated = createRegionColorScale([17, 17, null], night);
     const single = createRegionColorScale([17], night);
     expect([single.minimum, single.maximum]).toEqual([17, 17]);
@@ -42,9 +43,9 @@ describe.each([false, true])('regional color scale (night=%s)', night => {
     expect(single.start).toBe(single.end);
     expect(single.color(17)).toBe(repeated.color(17));
     expect(single.color(17)).toBe(single.start);
-    expect(single.start).toMatch(/^#[0-9a-f]{6}$/);
-    expect(luminance(single.start)).toBeLessThan(luminance(regionPalette(night).low));
-    expect(luminance(single.start)).toBeGreaterThan(luminance(regionPalette(night).high));
+    expect(single.start).toBe(regionPalette(night).stops[2]);
+    expect(new Set(single.stops)).toEqual(new Set([single.color(17)]));
+    expect(single.gradient).toBe(repeated.gradient);
   });
 
   it('keeps empty, unknown and zero-only collections neutral with valid endpoints', () => {
@@ -53,6 +54,7 @@ describe.each([false, true])('regional color scale (night=%s)', night => {
       expect([scale.minimum, scale.maximum]).toEqual([null, null]);
       expect(scale.start).toBe(regionPalette(night).empty);
       expect(scale.end).toBe(scale.start);
+      expect(new Set(scale.stops)).toEqual(new Set([scale.start]));
       expect(scale.color(null)).toBe(scale.start);
       expect(scale.hasNeutral).toBe(values.length > 0);
     }
@@ -73,6 +75,21 @@ describe.each([false, true])('regional color scale (night=%s)', night => {
   });
 });
 
+it('interpolates between the approved steel blue, teal, jade, olive and amber stops', () => {
+  const palette = regionPalette();
+  expect(palette.stops).toEqual(['#426A92', '#2F929B', '#78B6A3', '#C4CD86', '#D8A54A']);
+  expect([.125, .375, .625, .875].map(ratio => regionColor(palette, ratio)))
+    .toEqual(['#397e97', '#54a49f', '#9ec295', '#ceb968']);
+  expect(regionColor(palette, -1)).toBe(palette.low);
+  expect(regionColor(palette, 2)).toBe(palette.high);
+});
+
+it('uses a brighter version of each stop for the night palette', () => {
+  regionPalette(true).stops.forEach((color, index) => {
+    expect(luminance(color)).toBeGreaterThan(luminance(regionPalette().stops[index]));
+  });
+});
+
 describe.each([false, true])('fixed percentage scale (night=%s)', night => {
   it('keeps 0–100 legend endpoints and the same 70% color for every subset, including a single region', () => {
     const palette = regionPalette(night);
@@ -80,6 +97,8 @@ describe.each([false, true])('fixed percentage scale (night=%s)', night => {
       const scale = createRegionColorScale(values, night, 'water_access');
       expect([scale.minimum, scale.maximum]).toEqual([0, 100]);
       expect([scale.start, scale.end]).toEqual([palette.low, palette.high]);
+      expect(scale.stops).toEqual(palette.stops);
+      expect(scale.gradient).toBe(createRegionColorScale([0, 100], night, 'water_access').gradient);
       expect(scale.color(70)).toBe(regionColor(palette, .7));
       expect(scale.color(0)).toBe(scale.start);
       expect(scale.color(100)).toBe(scale.end);
@@ -95,8 +114,6 @@ describe.each([false, true])('fixed percentage scale (night=%s)', night => {
     expect(createRegionColorScale([0], night, 'water_access').hasNeutral).toBe(false);
     expect(createRegionColorScale([], night, 'water_access').hasNeutral).toBe(false);
     for (const value of [Number.NaN, Infinity, -1, 101]) expect(scale.color(value)).toBe(regionPalette(night).empty);
-    for (const [lower, higher] of [[0, 25], [25, 70], [70, 100]]) {
-      expect(luminance(scale.color(higher))).toBeLessThan(luminance(scale.color(lower)));
-    }
+    expect([0, 25, 50, 75, 100].map(value => scale.color(value))).toEqual(regionPalette(night).stops);
   });
 });

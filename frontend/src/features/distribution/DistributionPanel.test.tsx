@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { DistributionPanel } from './DistributionPanel';
 import type { DistributionModel } from './useDistribution';
 import type { RegionFeature } from './types';
+import { createRegionColorScale, regionPalette } from './palette';
 
 const dong: RegionFeature = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [] }, properties: {
   code: '4111166000', name: '연무동', parent_code: '41111', parent_name: '수원시 장안구', province: '경기도', area_km2: 8,
@@ -40,4 +41,38 @@ it('shows load failure and retry rather than a false zero-facility result', () =
   expect(html).toContain('지역 데이터 조회 실패');
   expect(html).toContain('다시 시도');
   expect(html).not.toContain('0곳 집계');
+});
+
+it.each([false, true])('shares the map gradient and row colors with the count sidebar (night=%s)', night => {
+  const value = model(); value.threeD = true;
+  value.collection.features = [10, 20, 30, 40, 50].map((count, index) => ({ ...dong, properties: {
+    ...dong.properties, code: String(index), name: `지역 ${index}`, counts: { ...dong.properties.counts, water: count },
+  } }));
+  const html = renderToStaticMarkup(<DistributionPanel model={value} onExplore={vi.fn()} night={night} />);
+  const scale = createRegionColorScale([10, 20, 30, 40, 50], night);
+  expect(html).toContain(`--distribution-gradient:${scale.gradient}`);
+  const swatches = Array.from(html.matchAll(/class="distribution-swatch"[^>]*background-color:([^";]+)/g), match => match[1]);
+  const bars = Array.from(html.matchAll(/class="distribution-bar"><i style="[^"]*background-color:([^";]+)/g), match => match[1]);
+  const sortedColors = [...regionPalette(night).stops].reverse();
+  expect(swatches).toEqual(sortedColors);
+  expect(bars).toEqual(sortedColors);
+  expect(html).toContain('파랑은 낮음 · 금색은 높음');
+  expect(html).toContain('높이 3배 강조 · 실제 시설 수에 비례');
+  expect(html).not.toContain('진할수록');
+  expect(html.includes('야간 색상')).toBe(night);
+});
+
+it('keeps zero-percent swatches distinct from missing data and explains ratio heights', () => {
+  const value = model(); value.metric = 'water_access'; value.category = 'shelter'; value.threeD = true;
+  value.collection.features = [
+    { ...dong, properties: { ...dong.properties, code: 'zero', water_access: { total_shelters: 4, nearby_shelters: 0 } } },
+    { ...dong, properties: { ...dong.properties, code: 'unknown', water_access: undefined } },
+  ];
+  const html = renderToStaticMarkup(<DistributionPanel model={value} onExplore={vi.fn()} />);
+  const swatches = Array.from(html.matchAll(/class="distribution-swatch"[^>]*background-color:([^";]+)/g), match => match[1]);
+  expect(swatches).toEqual([regionPalette().low, regionPalette().empty]);
+  expect(html).toContain('--distribution-gradient:' + createRegionColorScale([0, null], false, 'water_access').gradient);
+  expect(html).toContain('0–100% 고정 기준');
+  expect(html).toContain('높이 3배 강조 · 0–100% 비율에 비례');
+  expect(html).toContain('대피소 없음·집계 없음');
 });

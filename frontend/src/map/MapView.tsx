@@ -114,8 +114,7 @@ export function MapView(props: Props) {
         }
         if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', 'none');
         popupRef.current?.remove();
-        if (previousCollection !== region.collection || previousFocus !== region.focusRegion) fitRegion(map, region);
-        else if (previous3D !== region.threeD) map.easeTo({ pitch: region.threeD ? 45 : 0, duration: 450 });
+        if (previousCollection !== region.collection || previousFocus !== region.focusRegion || previous3D !== region.threeD) fitRegion(map, region);
         previousCollection = region.collection; previousFocus = region.focusRegion; previous3D = region.threeD;
       } else if (normalCamera) {
         restoreNearbyCamera(map, normalCamera, latest.current.routes, latest.current.selectedRouteId);
