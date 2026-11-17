@@ -5,6 +5,7 @@ import { collectionBounds, formatRegionValue, regionValue } from '../features/di
 import { createRegionColorScale, regionPalette } from '../features/distribution/palette';
 import { regionLabelCard } from './regionLabelCard';
 import { regionRoofEdges } from './regionRoofEdges';
+import { regionAltitudeMaxZoom } from './regionCamera';
 
 const SOURCE = 'administrative-regions';
 const LABEL_SOURCE = 'administrative-region-labels';
@@ -153,9 +154,14 @@ export function fitRegion(map: Map, state: RegionMapState) {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
   const controlsHeight = map.getContainer().closest('.map-stage')
     ?.querySelector<HTMLElement>('.distribution-controls')?.offsetHeight ?? 250;
+  const padding = width >= 960 ? { left: 390, right: 65, top: state.threeD ? 150 : 60, bottom: 60 }
+    : { left: 25, right: 45, top: Math.min(controlsHeight + (state.threeD ? 90 : 30), height * (state.threeD ? .62 : .47)), bottom: Math.min(115, height * .2) };
+  const heights = state.threeD ? regionRenderData(state).areas.features
+    .filter(feature => !state.focusRegion || feature.properties!.code === state.focusRegion.properties.code)
+    .map(feature => Number(feature.properties!.height)) : [];
+  const maxZoom = state.threeD ? regionAltitudeMaxZoom(Math.max(0, ...heights), bounds[3], height,
+    height - padding.top - padding.bottom, map.getMinZoom()) : 13.5;
   map.fitBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], {
-    maxZoom: 13.5, duration: 650, absolutePadding: true, pitch: state.threeD ? REGION_PITCH : 0, bearing: 0,
-    padding: width >= 960 ? { left: 390, right: 65, top: state.threeD ? 150 : 60, bottom: 60 }
-      : { left: 25, right: 45, top: Math.min(controlsHeight + (state.threeD ? 90 : 30), height * (state.threeD ? .62 : .47)), bottom: Math.min(115, height * .2) },
+    maxZoom, duration: 650, absolutePadding: true, pitch: state.threeD ? REGION_PITCH : 0, bearing: 0, padding,
   });
 }

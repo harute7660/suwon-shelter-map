@@ -31,17 +31,20 @@ docker run -d --name suwon-shelter-map-region-preview --network suwon-shelter-ma
 docker stop suwon-shelter-map-region-preview
 ```
 
-PR·병합 전 로컬 시안입니다. 8080의 main 화면과 기존 데이터는 유지합니다.
+별도 포트에서 스타일을 비교하기 위한 실행 방법입니다. 8080의 main 화면과 기존 데이터는 유지합니다.
 
 ## 확인한 내용 (2026-11-17)
 
-- 프런트엔드 28개 테스트 파일, 156개 테스트 통과. TypeScript·Vite 및 Docker 이미지 빌드 성공.
+- 프런트엔드 29개 테스트 파일, 160개 테스트 통과. TypeScript·Vite 및 Docker 이미지 빌드 성공.
 - `scripts/smoke.py`, `scripts/smoke_demo.py`로 시험 서버의 정적 파일·API·DB 연결 확인.
 - 1280×850 PC, 390×844 모바일 화면에서 지역별 분포 확인. 2D/3D 전환과 수원 검색 확인.
 - 급수시설 접근성에서 팔달구 선택 시 63곳 중 48곳, 실제 대피소 목록과 2D 지도 전환 확인.
 - 입체 경계 데이터는 3D가 필요할 때만 생성하며, 같은 데이터의 화면 전환에서는 재사용합니다.
+- 대구 중구처럼 작은 지역의 급수 비율을 3D로 볼 때 상단이 잘리던 문제를 수정했습니다. 실제 표시 높이를 바꾸지 않고, 영역 높이와 화면 여백에 따라 자동 확대 한도를 조정합니다. 비교 기준·시설 종류 변경 시에도 화면을 다시 맞춥니다.
 - 기존 번들 크기 경고는 남아 있습니다. 실제 TMAP 호출과 야간 화면의 시각 검수는 이번 변경의 검증 범위에 포함하지 않았습니다.
 
 ![PC 시험 화면](images/region-3d-preview-desktop.jpg)
 
 [모바일 시험 화면](images/region-3d-preview-mobile.jpg)
+
+[작은 지역의 3D 상단 잘림 수정 확인](images/region-3d-small-region-fit.jpg)

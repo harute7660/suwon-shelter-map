@@ -119,6 +119,21 @@ it('fits a selected region rather than all surrounding regions when examining it
   expect(fitBounds.mock.lastCall?.[1].pitch).toBe(0);
 });
 
+it('zooms out for tall water-access columns and restores ordinary 2D fitting', () => {
+  const target = feature('27110', 41, 7);
+  target.bbox = [128.573803, 35.854948, 128.614744, 35.879496];
+  target.properties.water_access = { nearby_shelters: 34, total_shelters: 41 };
+  const fitBounds = vi.fn();
+  const map = { getContainer: () => ({ clientWidth: 1280, clientHeight: 754, closest: () => null }),
+    getMinZoom: () => 4, fitBounds } as unknown as Map;
+  const input = { ...state([target]), metric: 'water_access' as const };
+  fitRegion(map, input);
+  expect(fitBounds.mock.lastCall?.[1].maxZoom).toBeLessThan(12);
+  expect(regionRenderData(input).areas.features[0].properties!.height).toBeCloseTo(34 / 41 * 3000);
+  fitRegion(map, { ...input, threeD: false });
+  expect(fitBounds.mock.lastCall?.[1].maxZoom).toBe(13.5);
+});
+
 it('leaving distribution restores existing facility/route layers and clears region shapes', () => {
   const layout = new globalThis.Map<string, string>();
   const sources = new globalThis.Map(['administrative-regions', 'administrative-region-labels', 'administrative-region-roofs'].map(id => [id, { setData: vi.fn() }]));
