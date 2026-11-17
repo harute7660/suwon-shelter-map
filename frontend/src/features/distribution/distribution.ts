@@ -14,17 +14,30 @@ export const CATEGORY_OPTIONS: { id: RegionCategory; label: string; color: strin
 export const EMPTY_REGIONS: RegionCollection = { type: 'FeatureCollection', features: [] };
 
 export function regionValue(feature: RegionFeature, category: RegionCategory, metric: RegionMetric): number | null {
+  if (metric === 'water_access') {
+    const access = feature.properties.water_access;
+    if (!access || !Number.isInteger(access.total_shelters) || access.total_shelters <= 0
+      || !Number.isInteger(access.nearby_shelters) || access.nearby_shelters < 0
+      || access.nearby_shelters > access.total_shelters
+      || access.total_shelters !== feature.properties.counts.shelter) return null;
+    return access.nearby_shelters / access.total_shelters * 100;
+  }
   const count = feature.properties.counts[category];
   if (count === null || count === undefined || !Number.isFinite(count) || count < 0) return null;
-  if (metric === 'count') return count;
-  const area = feature.properties.area_km2;
-  return Number.isFinite(area) && area > 0 ? count / area : null;
+  return count;
 }
 
 export function formatRegionValue(value: number | null, metric: RegionMetric): string {
   if (value === null || !Number.isFinite(value)) return '집계 없음';
   return metric === 'count' ? `${value.toLocaleString('ko-KR')}곳`
-    : `${value.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}곳/km²`;
+    : `${value.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`;
+}
+
+export function waterAccessSummary(feature: RegionFeature): string {
+  const access = feature.properties.water_access;
+  if (!access) return '집계 없음';
+  if (access.total_shelters === 0) return '등록 대피소 없음';
+  return `${access.total_shelters.toLocaleString('ko-KR')}곳 중 ${access.nearby_shelters.toLocaleString('ko-KR')}곳`;
 }
 
 export function collectionBounds(features: RegionFeature[]): BBox | undefined {
@@ -86,6 +99,12 @@ export function parseRegionCollection(value: unknown): RegionCollection {
       const count = p.counts[category.id];
       if (count === undefined) p.counts[category.id] = null;
       else if (count !== null && (!Number.isInteger(count) || count < 0)) throw new Error('시설 집계 정보를 확인해 주세요.');
+    }
+    const access = p.water_access;
+    if (access !== undefined && (!access || !Number.isInteger(access.total_shelters)
+      || !Number.isInteger(access.nearby_shelters) || access.total_shelters !== p.counts.shelter
+      || access.nearby_shelters < 0 || access.nearby_shelters > access.total_shelters)) {
+      throw new Error('급수시설 주변 대피소 집계 정보를 확인해 주세요.');
     }
   }
   return collection;
