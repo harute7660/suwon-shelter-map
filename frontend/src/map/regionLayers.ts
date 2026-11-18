@@ -1,4 +1,4 @@
-import type { Map, GeoJSONSource } from 'maplibre-gl';
+import type { Map, GeoJSONSource, ExpressionSpecification } from 'maplibre-gl';
 import type { FeatureCollection, Point } from 'geojson';
 import type { RegionMapState } from '../features/distribution/types';
 import { collectionBounds, formatRegionValue, regionValue } from '../features/distribution/distribution';
@@ -11,6 +11,11 @@ const SOURCE = 'administrative-regions';
 const LABEL_SOURCE = 'administrative-region-labels';
 const ROOF_SOURCE = 'administrative-region-roofs';
 const LABEL_CARD = 'region-label-card';
+const COMPACT_LABEL: ExpressionSpecification = ['format',
+  ['get', 'name'], {},
+  '  ', {},
+  ['get', 'valueLabel'], { 'font-scale': .92, 'text-color': '#c5d4d7' },
+];
 export const REGION_HEIGHT_EXAGGERATION = 3;
 export const REGION_PITCH = 52;
 export const REGION_HIT_LAYERS = ['region-area', 'region-columns', 'region-labels'];
@@ -28,7 +33,7 @@ const renderedRegions = new WeakMap<Map, RegionRenderSnapshot>();
 
 export function addRegionLayers(map: Map) {
   map.addImage(LABEL_CARD, regionLabelCard(), { pixelRatio: 2,
-    stretchX: [[8, 24]], stretchY: [[8, 24]], content: [6, 6, 26, 26] });
+    stretchX: [[12, 20]], stretchY: [[12, 20]], content: [2, 2, 30, 30] });
   map.addSource(SOURCE, { type: 'geojson', data: empty, promoteId: 'code',
     attribution: '경계 © <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noreferrer">SGIS · vuski/admdongkor</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>), 경계 단순화·시설 집계' });
   map.addSource(LABEL_SOURCE, { type: 'geojson', data: empty });
@@ -50,7 +55,7 @@ export function addRegionLayers(map: Map) {
   map.addLayer({ id: 'region-selection', type: 'line', source: SOURCE, layout: { visibility: 'none' },
     filter: ['==', ['get', 'code'], ''], paint: { 'line-color': '#83cfff', 'line-width': 4 } });
   map.addLayer({ id: 'region-labels', type: 'symbol', source: LABEL_SOURCE, layout: { visibility: 'none',
-    'icon-image': LABEL_CARD, 'icon-text-fit': 'both', 'icon-text-fit-padding': [6, 9, 6, 9],
+    'icon-image': LABEL_CARD, 'icon-text-fit': 'both', 'icon-text-fit-padding': [3, 7, 3, 7],
     'icon-allow-overlap': false, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
     'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 13,
     'text-line-height': 1.4, 'text-max-width': 9, 'text-padding': 12,
@@ -87,7 +92,7 @@ export function regionRenderData(state: RegionMapState) {
     const labelName = shortNames ? f.properties.name.slice(commonCity.length + 1) : f.properties.name;
     labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: f.properties.center },
       properties: { code: f.properties.code, label: `${labelName}\n${labelValue}`,
-        height, priority: -(value ?? 0) } });
+        name: labelName, valueLabel: labelValue, height, priority: -(value ?? 0) } });
     return { ...f, properties: { code: f.properties.code, color,
       height, value } };
   }) };
@@ -131,6 +136,10 @@ export function updateRegionLayers(map: Map, state: RegionMapState | null) {
     map.setLayoutProperty('region-roof-edges', 'visibility', state.threeD ? 'visible' : 'none');
     map.setLayoutProperty('region-labels', 'symbol-height-offset', state.threeD ? ['get', 'height'] : 0);
     map.setLayoutProperty('region-labels', 'icon-image', state.threeD ? LABEL_CARD : '');
+    map.setLayoutProperty('region-labels', 'text-field', state.threeD ? COMPACT_LABEL : ['get', 'label']);
+    map.setLayoutProperty('region-labels', 'text-size', state.threeD ? 12 : 13);
+    map.setLayoutProperty('region-labels', 'text-max-width', state.threeD ? 40 : 9);
+    map.setLayoutProperty('region-labels', 'text-padding', state.threeD ? 7 : 12);
     // Avoid stacking two dense fills: roads should remain visible through 3D columns.
     map.setPaintProperty('region-area', 'fill-opacity', state.threeD ? .06 : .32);
   }
@@ -138,8 +147,9 @@ export function updateRegionLayers(map: Map, state: RegionMapState | null) {
     const palette = regionPalette(night);
     map.setPaintProperty('region-boundaries', 'line-color', palette.boundary);
     map.setPaintProperty('region-selection', 'line-color', palette.selection);
-    map.setPaintProperty('region-labels', 'text-color', state.threeD ? '#24343e' : palette.label);
-    map.setPaintProperty('region-labels', 'text-halo-color', state.threeD ? '#ffffff' : palette.halo);
+    map.setPaintProperty('region-labels', 'text-color', state.threeD ? '#f5f8f9' : palette.label);
+    map.setPaintProperty('region-labels', 'text-halo-color', palette.halo);
+    map.setPaintProperty('region-labels', 'text-halo-width', state.threeD ? 0 : 1.6);
   }
   if (!previous?.visible || previous.selectedCode !== state.selectedCode) {
     map.setFilter('region-selection', ['==', ['get', 'code'], state.selectedCode ?? '']);
