@@ -101,8 +101,15 @@ it('retains translucent fills, contrasting boundaries, and existing day/night la
     expect(map.setPaintProperty).toHaveBeenCalledWith('region-area', 'fill-opacity', .06);
     expect(map.setPaintProperty).toHaveBeenCalledWith('region-boundaries', 'line-color', palette.boundary);
     expect(map.setPaintProperty).toHaveBeenCalledWith('region-selection', 'line-color', palette.selection);
-    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-color', '#24343e');
-    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-halo-color', '#ffffff');
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-color', '#f5f8f9');
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-halo-width', 0);
+    updateRegionLayers(map, { ...input, night, threeD: false });
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('region-labels', 'text-field', ['get', 'label']);
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('region-labels', 'text-size', 13);
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('region-labels', 'text-max-width', 9);
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-color', palette.label);
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-halo-color', palette.halo);
+    expect(map.setPaintProperty).toHaveBeenCalledWith('region-labels', 'text-halo-width', 1.6);
   }
 });
 
