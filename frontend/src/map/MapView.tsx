@@ -22,7 +22,7 @@ import { addRegionLayers, fitRegion, REGION_HIT_LAYERS, updateRegionLayers } fro
 import { captureNearbyCamera, nearbyCameraPadding, restoreNearbyCamera } from './nearbyCamera';
 import { addWaterRegionLayers, selectedWaterShelter, updateWaterRegionLayers,
   WATER_REGION_CLUSTERS, WATER_REGION_HIT_LAYERS, WATER_REGION_PINS, WATER_REGION_SOURCE } from './waterRegionLayers';
-import { waterPopupLayout } from './waterPopupLayout';
+import { mountWaterPair } from './waterPairOverlay';
 import { createNearbyMapDataUpdater } from './nearbyMapData';
 import { BASEMAP_STYLE, MAP_LOADING, watchMapRecovery, type MapNotice } from './mapRecovery';
 import './mapNotice.css';
@@ -56,7 +56,7 @@ export function MapView(props: Props) {
   const recoveryRef = useRef<ReturnType<typeof watchMapRecovery> | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
-  const waterPopupRef = useRef<maplibregl.Popup | null>(null);
+  const waterPopupRef = useRef<ReturnType<typeof mountWaterPair> | null>(null);
   const poiDataRef = useRef<MapPoi[]>([]);
   const [poiData, setPoiData] = useState<MapPoi[]>([]);
   const [poiStatus, setPoiStatus] = useState('');
@@ -285,51 +285,9 @@ export function MapView(props: Props) {
     waterPopupRef.current?.remove(); waterPopupRef.current = null;
     const map = mapRef.current, shelter = selectedWaterShelter(props.region);
     if (!map || !shelter || props.picking) return;
-    const info = shelter.properties;
-    const content = document.createElement('div'); content.className = 'shelter-popup';
-    const title = document.createElement('strong'); title.textContent = `민방위 대피소 · ${info.name}`;
-    const address = document.createElement('p'); address.textContent = info.address;
-    const water = document.createElement('p');
-    water.textContent = `급수시설 · ${info.nearest_water_name} · 직선 ${formatDistance(info.water_distance_m)}`;
-    const waterAddress = document.createElement('small'); waterAddress.textContent = info.nearest_water_address;
-    const note = document.createElement('small'); note.textContent = '등록시설 기준 · 현재 이용·음용 여부 확인 필요';
-    content.append(title, water, address, waterAddress, note);
-    const point = shelter.geometry.coordinates as [number, number];
-    let frame = 0, popup: maplibregl.Popup | null = null;
-    const onClose = () => {
-      if (latest.current.region?.selectedWaterShelterId === info.id) latest.current.region.onClearWaterShelter?.();
-    };
-    const placePopup = () => {
-      const container = map.getContainer(), bounds = container.getBoundingClientRect();
-      const stage = container.closest('.map-stage');
-      const controls = stage?.querySelector('.distribution-controls')?.getBoundingClientRect();
-      const results = stage?.querySelector('.distribution-results')?.getBoundingClientRect();
-      const layout = waterPopupLayout(container.clientWidth, container.clientHeight,
-        controls ? controls.bottom - bounds.top : 70, results ? results.top - bounds.top : container.clientHeight - 60);
-      content.style.maxHeight = layout.maxContentHeight === undefined ? '' : `${layout.maxContentHeight}px`;
-      content.style.overflowY = layout.mobile ? 'auto' : '';
-      content.style.overscrollBehavior = layout.mobile ? 'contain' : '';
-      popup?.off('close', onClose).remove();
-      map.flyTo({ center: point, zoom: Math.max(map.getZoom(), 15), pitch: 0, duration: 500,
-        padding: layout.padding, offset: layout.offset });
-      popup = new maplibregl.Popup({ maxWidth: '300px', offset: 32,
-        anchor: layout.mobile ? 'bottom' : undefined, closeOnClick: false })
-        .setLngLat(point).setDOMContent(content).addTo(map);
-      popup.on('close', onClose);
-      waterPopupRef.current = popup;
-    };
-    const schedulePopup = () => {
-      cancelAnimationFrame(frame);
-      // Selection collapses the mobile list in another component; measure after that layout settles.
-      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(placePopup); });
-    };
-    schedulePopup();
-    map.on('resize', schedulePopup);
-    return () => {
-      cancelAnimationFrame(frame); map.off('resize', schedulePopup);
-      popup?.off('close', onClose).remove();
-      if (waterPopupRef.current === popup) waterPopupRef.current = null;
-    };
+    const pair = mountWaterPair(map, shelter, () => latest.current.region?.onClearWaterShelter?.());
+    waterPopupRef.current = pair;
+    return () => { pair.remove(); if (waterPopupRef.current === pair) waterPopupRef.current = null; };
   }, [props.region?.metric, props.region?.waterShelters, props.region?.selectedWaterShelterId, props.picking]);
   useEffect(() => {
     if (poi || poiChoices.length) return;

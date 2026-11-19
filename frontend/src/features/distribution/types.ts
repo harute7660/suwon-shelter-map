@@ -6,6 +6,7 @@ export type WaterAccess = { nearby_shelters: number; total_shelters: number };
 export type WaterShelterProperties = {
   id: string; name: string; address: string; dong_code: string; district_code: string;
   nearest_water_id: string; nearest_water_name: string; nearest_water_address: string;
+  nearest_water_coordinates?: [number, number];
   water_distance_m: number;
 };
 export type WaterShelterFeature = Feature<GeoPoint, WaterShelterProperties>;
