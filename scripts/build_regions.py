@@ -150,6 +150,7 @@ def water_access_records(shelters, waters, assignments, dong_codes, district_cod
                 "dong_code": dong_codes[area_index], "district_code": district_code,
                 "nearest_water_id": water["id"], "nearest_water_name": water["name"],
                 "nearest_water_address": water.get("address") or "주소 미제공",
+                "nearest_water_coordinates": coordinates([water])[0],
                 "water_distance_m": distance,
             },
         })

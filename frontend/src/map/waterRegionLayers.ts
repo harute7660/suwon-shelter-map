@@ -31,7 +31,7 @@ export function addWaterRegionLayers(map: Map) {
       'text-field': ['concat', '대피소 ', ['to-string', ['get', 'point_count_abbreviated']]],
       'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, -.1] },
     paint: { 'text-color': '#285f53' } });
-  map.addLayer({ id: WATER_REGION_PINS, source: WATER_REGION_SOURCE, type: 'symbol', filter: ['!', ['has', 'point_count']],
+  map.addLayer({ id: WATER_REGION_PINS, source: WATER_REGION_SOURCE, type: 'symbol', filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'selected'], true]],
     layout: { visibility: 'none', 'icon-image': ['case', ['get', 'selected'], 'selected-pin', 'shelter-pin'],
       'icon-size': ['case', ['get', 'selected'], .88, .72], 'icon-anchor': 'bottom',
       'icon-allow-overlap': true, 'icon-ignore-placement': true,

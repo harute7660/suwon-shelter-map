@@ -114,6 +114,7 @@ class BundleTests(unittest.TestCase):
                 self.assertEqual(feature["geometry"]["coordinates"], [shelter["location"]["longitude"], shelter["location"]["latitude"]])
                 self.assertEqual(point["name"], shelter["name"])
                 self.assertEqual(point["nearest_water_name"], water["name"])
+                self.assertEqual(point["nearest_water_coordinates"], [water["location"]["longitude"], water["location"]["latitude"]])
                 self.assertTrue(math.isfinite(point["water_distance_m"]))
                 self.assertGreaterEqual(point["water_distance_m"], 0)
                 self.assertLessEqual(point["water_distance_m"], 500)
