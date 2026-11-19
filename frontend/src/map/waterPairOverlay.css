@@ -1,0 +1,16 @@
+.water-pair-card { position: absolute; z-index: 4; right: 16px; bottom: 42px; width: 330px; max-width: calc(100% - 24px); padding: 12px 14px; background: #fff; color: #263c41; border: 1px solid #d2dcdf; border-radius: 8px; box-shadow: 0 3px 14px #162e3e18; }
+.water-pair-card header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.water-pair-card header strong { font-size: 16px; }
+.water-pair-card button { border: 0; background: transparent; color: #586b74; font-size: 22px; width: 30px; height: 30px; cursor: pointer; }
+.water-pair-card p { display: flex; gap: 10px; align-items: baseline; margin: 6px 0; font-size: 12px; }
+.water-pair-card p span { flex: none; color: #285f53; }
+.water-pair-card p + p span { color: #1768b5; }
+.water-pair-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.water-pair-card small { display: block; color: #6a787e; font-size: 10px; margin-top: 8px; }
+.water-pair-pin { width: 32px; height: 38px; pointer-events: none; }
+.water-pair-icon { display: grid; place-items: center; width: 30px; height: 34px; background: #285f53; color: white; border: 2px solid #fff; border-radius: 14px 14px 14px 3px; box-shadow: 0 1px 5px #20343e40; font: 700 27px sans-serif; }
+.water-pair-pin.is-water .water-pair-icon { background: #1768b5; font-size: 20px; }
+.water-pair-icon svg { width: 20px; height: 22px; }
+.water-pair-label { position: absolute; top: 42px; left: 50%; transform: translateX(-50%); max-width: 200px; width: max-content; padding: 3px 6px; border-radius: 4px; color: #fff; background: #273c43ed; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.water-pair-pin.is-water .water-pair-label { top: auto; bottom: 44px; background: #155887ed; }
+@media (max-width: 959px) { .water-pair-card { left: 12px; right: 12px; width: auto; padding: 7px 12px; } .water-pair-card header strong { font-size: 14px; } .water-pair-card p { margin: 3px 0; font-size: 11px; } .water-pair-card small { margin-top: 4px; font-size: 9px; } .water-pair-label { max-width: 150px; font-size: 10px; } }

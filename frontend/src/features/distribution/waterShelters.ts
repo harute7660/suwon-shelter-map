@@ -25,6 +25,12 @@ export function parseWaterShelters(value: unknown, district: RegionFeature): Wat
       throw new Error('급수시설 주변 대피소 위치·거리 정보를 확인해 주세요.');
     }
     ids.add(p.id);
+    const water = p.nearest_water_coordinates;
+    // Older bundles still show their recorded name/distance, without inventing a pin.
+    if (water !== undefined && (!Array.isArray(water) || water.length !== 2 || !water.every(Number.isFinite)
+      || water[0] < 120 || water[0] > 135 || water[1] < 30 || water[1] > 45)) {
+      throw new Error('연결된 급수시설 좌표를 확인해 주세요.');
+    }
   }
   return data;
 }

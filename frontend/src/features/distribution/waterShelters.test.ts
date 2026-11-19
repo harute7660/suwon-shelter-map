@@ -35,6 +35,13 @@ describe('water-adjacent shelter snapshots', () => {
   it('accepts the inclusive 500m boundary and water in an adjacent administrative area', () => {
     expect(parseWaterShelters(snapshot(), district).features).toHaveLength(2);
   });
+  it('validates optional linked water coordinates without guessing missing coordinates', () => {
+    const data = snapshot();
+    data.features[0].properties.nearest_water_coordinates = [127.03, 37.3];
+    expect(parseWaterShelters(data, district).features[0].properties.nearest_water_coordinates).toEqual([127.03, 37.3]);
+    data.features[0].properties.nearest_water_coordinates = [37.3, 127.03];
+    expect(() => parseWaterShelters(data, district)).toThrow('급수시설 좌표');
+  });
   it('rejects stale counts, wrong districts, duplicate IDs and out-of-radius records', () => {
     const count = snapshot(); count.meta.total_shelters = 5;
     const wrong = snapshot(); wrong.meta.district_code = '41113';
