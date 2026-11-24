@@ -25,6 +25,7 @@ import { addWaterRegionLayers, selectedWaterShelter, updateWaterRegionLayers,
 import { mountWaterPair } from './waterPairOverlay';
 import { createNearbyMapDataUpdater } from './nearbyMapData';
 import { BASEMAP_STYLE, MAP_LOADING, watchMapRecovery, type MapNotice } from './mapRecovery';
+import { setGroundTerrain } from './terrain';
 import './mapNotice.css';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -107,6 +108,7 @@ export function MapView(props: Props) {
     applyRegion.current = () => {
       if (!map.getSource('administrative-regions')) return;
       const region = latest.current.region;
+      setGroundTerrain(map, !region && threeDRef.current);
       updateRegionLayers(map, region);
       updateWaterRegionLayers(map, region);
       if (region) {
@@ -373,7 +375,8 @@ export function MapView(props: Props) {
     if (props.region) { props.region.onToggle3D(); return; }
     const map = mapRef.current; if (!map?.getLayer('buildings-3d')) return;
     const next = !threeD; map.setLayoutProperty('buildings-3d', 'visibility', next ? 'visible' : 'none');
-    map.easeTo({ pitch: next ? 45 : 0, bearing: 0, duration: 500 }); setThreeD(next);
+    setGroundTerrain(map, next);
+    map.easeTo({ pitch: next ? 60 : 0, bearing: 0, duration: 500 }); setThreeD(next);
   }
   return <div className="map-wrap">
     <div ref={container} className="map-canvas" aria-label={props.region ? '구·동별 시설 분포 지도' : '내 주변 대피소와 비상급수시설 지도'} />
