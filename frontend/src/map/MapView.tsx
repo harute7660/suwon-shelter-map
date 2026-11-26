@@ -3,20 +3,37 @@ import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { filterPois, readPoi, type MapPoi, type PoiVisibility } from './poi';
+import { filterPois, type MapPoi, type PoiVisibility } from './poi';
 import { loadNearbyPois } from './nearbyPois';
+import { collectPoiChoices } from './poiChoices';
 import { addNearbyPoiLayers, setNearbyPoiData, POI_SOURCE, POI_CLUSTERS, POI_POINTS } from './nearbyPoiLayers';
-const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false };
+const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false, pharmacy: false, hospital: false };
 import { distanceMeters, toLngLat } from '../shared/geo';
-import type { Point } from '../shared/types';
+import type { Point, WalkingRoute } from '../shared/types';
+import { addWalkingRouteLayers } from './walkingRouteLayers';
+import { createWalkingRouteRecovery } from './walkingRouteRecovery';
+import { formatWalkTime } from '../features/routes/routeGeometry';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
 import { formatDistance, SEOUL } from '../features/location/location';
+import type { Sunlight } from '../features/sunlight/solar';
+import { createSunlightTheme } from './sunlightTheme';
+import type { RegionMapState } from '../features/distribution/types';
+import { addRegionLayers, fitRegion, REGION_HIT_LAYERS, updateRegionLayers } from './regionLayers';
+import { captureNearbyCamera, nearbyCameraPadding, restoreNearbyCamera } from './nearbyCamera';
+import { addWaterRegionLayers, selectedWaterShelter, updateWaterRegionLayers,
+  WATER_REGION_CLUSTERS, WATER_REGION_HIT_LAYERS, WATER_REGION_PINS, WATER_REGION_SOURCE } from './waterRegionLayers';
+import { mountWaterPair } from './waterPairOverlay';
+import { createNearbyMapDataUpdater } from './nearbyMapData';
+import { BASEMAP_STYLE, MAP_LOADING, watchMapRecovery, type MapNotice } from './mapRecovery';
+import './mapNotice.css';
+import { EmergencyTools } from '../features/preparedness/EmergencyTools';
 
 maplibregl.setWorkerUrl(workerUrl);
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 export type MapFocus = { point: Point; zoom: number };
-type Props = { pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void };
+type Props = { region: RegionMapState | null; sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
+  pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void };
 
 function pinImage(color: string, water = false) {
   const canvas = document.createElement('canvas'); canvas.width = 48; canvas.height = 60;
@@ -30,174 +47,323 @@ function pinImage(color: string, water = false) {
   else { ctx.moveTo(12, 23); ctx.lineTo(24, 12); ctx.lineTo(36, 23); ctx.moveTo(16, 22); ctx.lineTo(16, 34); ctx.lineTo(32, 34); ctx.lineTo(32, 22); ctx.moveTo(24, 34); ctx.lineTo(24, 26); ctx.stroke(); }
   return ctx.getImageData(0, 0, 48, 60);
 }
-function updateData(map: maplibregl.Map, props: Props) {
-  const features: FeatureCollection = { type: 'FeatureCollection', features: props.shelters.map(s => ({
-    type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(s.location) },
-    properties: { id: s.id, kind: s.kind, rank: s.rank, selected: s.id === props.selectedId },
-  })) };
-  (map.getSource('shelters') as GeoJSONSource | undefined)?.setData(features);
-  const range: FeatureCollection = { type: 'FeatureCollection', features: [] };
-  if (props.origin && !props.picking) {
-    const { longitude: lon, latitude: lat } = props.origin;
-    const ring = Array.from({ length: 65 }, (_, i) => {
-      const angle = i / 64 * Math.PI * 2;
-      return [lon + Math.sin(angle) * props.radiusM / (111320 * Math.cos(lat * Math.PI / 180)), lat + Math.cos(angle) * props.radiusM / 111320];
-    });
-    range.features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} });
-  }
-  (map.getSource('search-range') as GeoJSONSource | undefined)?.setData(range);
-}
 export function MapView(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const applySunlight = useRef<ReturnType<typeof createSunlightTheme> | null>(null);
+  const applyRegion = useRef<(() => void) | null>(null);
+  const updateNearbyData = useRef<ReturnType<typeof createNearbyMapDataUpdater> | null>(null);
+  const routeRecoveryRef = useRef<ReturnType<typeof createWalkingRouteRecovery> | null>(null);
+  const recoveryRef = useRef<ReturnType<typeof watchMapRecovery> | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
+  const waterPopupRef = useRef<ReturnType<typeof mountWaterPair> | null>(null);
   const poiDataRef = useRef<MapPoi[]>([]);
   const [poiData, setPoiData] = useState<MapPoi[]>([]);
   const [poiStatus, setPoiStatus] = useState('');
   const [poiFailed, setPoiFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const anyPoiEnabled = Object.values(props.pois).some(Boolean);
+  const regionMode = props.region !== null;
   const latest = useRef(props); latest.current = props;
   const [poi, setPoi] = useState<MapPoi | null>(null);
-  const [notice, setNotice] = useState('지도를 불러오는 중…');
+  const [poiChoices, setPoiChoices] = useState<MapPoi[]>([]);
+  const [notice, setNotice] = useState<MapNotice | null>(MAP_LOADING);
   const [threeD, setThreeD] = useState(false);
+  const threeDRef = useRef(threeD); threeDRef.current = threeD;
   useEffect(() => {
     const controller = new AbortController();
-    setPoiData([]); setPoi(null); setPoiFailed(false);
-    if (!props.origin || props.picking || !anyPoiEnabled) { setPoiStatus(''); return; }
-    setPoiStatus('주유소·편의점·마트 불러오는 중…');
+    setPoiData([]); setPoi(null); setPoiChoices([]); setPoiFailed(false);
+    if (!props.origin || props.picking || props.region || !anyPoiEnabled) { setPoiStatus(''); return; }
+    setPoiStatus('주변 생활·의료시설 불러오는 중…');
     loadNearbyPois(props.origin, props.radiusM, controller.signal)
-      .then(items => { if (!controller.signal.aborted) { setPoiData(items); setPoiStatus(items.length ? '' : '이 반경에 등록된 주유소·편의점·마트가 없습니다.'); } })
-      .catch(() => { if (!controller.signal.aborted) { controller.abort(); setPoiStatus('주변 상점·주유소를 불러오지 못했습니다.'); setPoiFailed(true); } });
+      .then(items => { if (!controller.signal.aborted) { setPoiData(items); setPoiStatus(items.length ? '' : '조회된 생활·의료시설 정보가 없습니다. 일부 시설은 누락될 수 있습니다.'); } })
+      .catch(() => { if (!controller.signal.aborted) { controller.abort(); setPoiStatus('주변 생활·의료시설을 불러오지 못했습니다.'); setPoiFailed(true); } });
     return () => controller.abort();
-  }, [props.origin, props.radiusM, props.picking, anyPoiEnabled, retry]);
+  }, [props.origin, props.radiusM, props.picking, !!props.region, anyPoiEnabled, retry]);
   poiDataRef.current = poiData;
   useEffect(() => {
     if (!container.current) return;
     let map: maplibregl.Map;
     try {
       map = new maplibregl.Map({ container: container.current,
-        style: 'https://tiles.openfreemap.org/styles/liberty', center: toLngLat(SEOUL), zoom: 11,
+        style: BASEMAP_STYLE, center: toLngLat(SEOUL), zoom: 11,
         maxBounds: MAP_BOUNDS, minZoom: 4, maxZoom: 19, renderWorldCopies: false,
         attributionControl: { compact: true },
       });
-    } catch { setNotice('지도를 시작할 수 없습니다. WebGL을 지원하는 브라우저를 사용해 주세요.'); return; }
+    } catch { setNotice({ kind: 'fatal', message: '지도를 시작할 수 없습니다. WebGL을 지원하는 브라우저를 사용해 주세요.' }); return; }
     mapRef.current = map;
+    updateNearbyData.current = createNearbyMapDataUpdater(map);
+    const routeRecovery = createWalkingRouteRecovery(map);
+    routeRecoveryRef.current = routeRecovery;
+    const recovery = watchMapRecovery(map, setNotice);
+    recoveryRef.current = recovery;
+    let normalCamera: ReturnType<typeof captureNearbyCamera> | null = null;
+    let normalBuildingVisibility: 'visible' | 'none' = 'none';
+    let previousCollection: RegionMapState['collection'] = null;
+    let previousFocus: RegionMapState['focusRegion'] = null;
+    let previous3D = false;
+    let previousMetric: RegionMapState['metric'] | undefined;
+    let previousCategory: RegionMapState['category'] | undefined;
+    applyRegion.current = () => {
+      if (!map.getSource('administrative-regions')) return;
+      const region = latest.current.region;
+      updateRegionLayers(map, region);
+      updateWaterRegionLayers(map, region);
+      if (region) {
+        if (!normalCamera) {
+          normalCamera = captureNearbyCamera(map);
+          normalBuildingVisibility = map.getLayer('buildings-3d') && map.getLayoutProperty('buildings-3d', 'visibility') === 'visible' ? 'visible' : 'none';
+        }
+        if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', 'none');
+        popupRef.current?.remove();
+        if (previousCollection !== region.collection || previousFocus !== region.focusRegion || previous3D !== region.threeD
+          || (region.threeD && (previousMetric !== region.metric || previousCategory !== region.category))) fitRegion(map, region);
+        previousCollection = region.collection; previousFocus = region.focusRegion; previous3D = region.threeD;
+        previousMetric = region.metric; previousCategory = region.category;
+      } else if (normalCamera) {
+        restoreNearbyCamera(map, normalCamera, latest.current.routes, latest.current.selectedRouteId);
+        if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', normalBuildingVisibility);
+        normalCamera = null; previousCollection = null; previousFocus = null;
+      }
+    };
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
     map.on('moveend', () => { const center = map.getCenter(); latest.current.onCenter({ longitude: center.lng, latitude: center.lat }); });
-    map.on('load', () => {
-      setNotice('');
+    map.on('resize', () => {
+      if (latest.current.region) fitRegion(map, latest.current.region);
+      else routeRecovery.update(latest.current.routes, latest.current.selectedRouteId, true);
+    });
+    map.on('style.load', () => {
+      applySunlight.current = createSunlightTheme(map);
       const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
       map.addSource('search-range', { type: 'geojson', data: empty });
       map.addLayer({ id: 'range-fill', source: 'search-range', type: 'fill', paint: { 'fill-color': '#2b72c4', 'fill-opacity': .045 } });
       map.addLayer({ id: 'range-outline', source: 'search-range', type: 'line', paint: { 'line-color': '#357bc9', 'line-opacity': .4, 'line-width': 1.5, 'line-dasharray': [3, 3] } });
       addNearbyPoiLayers(map);
       map.addSource('shelters', { type: 'geojson', data: empty, cluster: true, clusterRadius: 60, clusterMaxZoom: 14, clusterProperties: { water_count: ['+', ['case', ['==', ['get', 'kind'], 'water'], 1, 0]] } });
-      map.addImage('shelter-pin', pinImage('#2869b5')); map.addImage('selected-pin', pinImage('#e88c31')); map.addImage('water-pin', pinImage('#008a83', true)); map.addImage('selected-water-pin', pinImage('#e88c31', true));
+      // Match facility controls: shelter green, water blue; selection keeps its category color.
+      map.addImage('shelter-pin', pinImage('#285f53')); map.addImage('selected-pin', pinImage('#183f36')); map.addImage('water-pin', pinImage('#1768b5', true)); map.addImage('selected-water-pin', pinImage('#104a82', true));
       map.addLayer({ id: 'shelter-clusters', type: 'symbol', source: 'shelters', filter: ['has', 'point_count'], layout: {
         'icon-image': 'resource-cluster', 'icon-allow-overlap': false,
         'text-field': ['concat', ['case', ['==', ['get', 'water_count'], ['get', 'point_count']], '급수 ', ['>', ['get', 'water_count'], 0], '대피·급수 ', '대피소 '], ['to-string', ['get', 'point_count_abbreviated']]],
         'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, -.1],
-      }, paint: { 'text-color': '#2869b5' } });
+      }, paint: { 'text-color': ['case', ['==', ['get', 'water_count'], ['get', 'point_count']], '#1768b5', '#285f53'] } });
       map.addLayer({ id: 'shelter-pins', type: 'symbol', source: 'shelters', filter: ['!', ['has', 'point_count']], layout: {
-        'icon-image': ['case', ['==', ['get', 'kind'], 'water'], ['case', ['get', 'selected'], 'selected-water-pin', 'water-pin'], ['case', ['get', 'selected'], 'selected-pin', 'shelter-pin']], 'icon-size': .7, 'icon-anchor': 'bottom', 'icon-allow-overlap': true,
+        'icon-image': ['case', ['==', ['get', 'kind'], 'water'], ['case', ['get', 'selected'], 'selected-water-pin', 'water-pin'], ['case', ['get', 'selected'], 'selected-pin', 'shelter-pin']], 'icon-size': ['case', ['get', 'selected'], .82, .7], 'icon-anchor': 'bottom', 'icon-allow-overlap': true,
         'text-field': '', 'text-font': ['Noto Sans Regular'], 'text-size': 11,
         'text-offset': [0, -2.3], 'text-allow-overlap': true,
       }, paint: { 'text-color': '#fff' } });
       const label = map.getStyle().layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
       if (map.getSource('openmaptiles')) map.addLayer({
         id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
-        layout: { visibility: 'none' }, filter: ['!=', ['get', 'hide_3d'], true],
+        layout: { visibility: !latest.current.region && threeDRef.current ? 'visible' : 'none' }, filter: ['!=', ['get', 'hide_3d'], true],
         paint: { 'fill-extrusion-color': '#c3d4e1', 'fill-extrusion-height': ['max', 0, ['to-number', ['get', 'render_height'], 0]],
           'fill-extrusion-base': ['max', 0, ['to-number', ['get', 'render_min_height'], 0]], 'fill-extrusion-opacity': .8 },
       }, label?.id);
       setNearbyPoiData(map, poiDataRef.current, latest.current.pois, latest.current.picking);
-      for (const layer of ['shelter-clusters', 'shelter-pins', POI_CLUSTERS, POI_POINTS]) {
-        map.on('mouseenter', layer, () => { if (!latest.current.picking) map.getCanvas().style.cursor = 'pointer'; });
-        map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = latest.current.picking ? 'crosshair' : ''; });
-      }
+      addWalkingRouteLayers(map);
+      addRegionLayers(map);
+      addWaterRegionLayers(map);
       // Dedicated radius-based data owns these categories at every zoom; avoid duplicate basemap labels.
       for (const layer of map.getStyle().layers.filter(l => l.type === 'symbol' && 'source-layer' in l && l['source-layer'] === 'poi')) {
         map.setFilter(layer.id, filterPois(map.getFilter(layer.id) || undefined, HIDE_BASE_POIS));
       }
-      updateData(map, latest.current);
+      updateNearbyData.current?.(latest.current);
+      applySunlight.current(latest.current.sunlight, latest.current.region !== null);
+      applyRegion.current?.();
+      routeRecovery.restore(latest.current.routes, latest.current.selectedRouteId, !latest.current.region);
     });
+    // Delegated listeners belong to the map and survive a style retry; register just once.
+    for (const layer of [...REGION_HIT_LAYERS, ...WATER_REGION_HIT_LAYERS]) {
+      map.on('mouseenter', layer, () => { if (latest.current.region) map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; });
+    }
+    for (const layer of ['shelter-clusters', 'shelter-pins', POI_CLUSTERS, POI_POINTS]) {
+      map.on('mouseenter', layer, () => { if (!latest.current.picking) map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = latest.current.picking ? 'crosshair' : ''; });
+    }
+    const queryFeatures = (point: maplibregl.PointLike, layers: string[]) => {
+      // Initial loading and retry temporarily remove custom layers from the style.
+      const available = layers.filter(id => map.getLayer(id));
+      return available.length ? map.queryRenderedFeatures(point, { layers: available }) : [];
+    };
     map.on('click', event => {
+      setPoiChoices([]);
       if (latest.current.picking) { latest.current.onPick({ longitude: event.lngLat.lng, latitude: event.lngLat.lat }); return; }
+      if (latest.current.region) {
+        if (!map.getLayer('region-area')) return;
+        const activeRegion = latest.current.region;
+        if (activeRegion.metric === 'water_access' && activeRegion.waterShelters) {
+          const cluster = queryFeatures(event.point, [WATER_REGION_CLUSTERS])[0];
+          if (cluster?.geometry.type === 'Point') {
+            const center = cluster.geometry.coordinates as [number, number];
+            const source = map.getSource(WATER_REGION_SOURCE) as GeoJSONSource;
+            source.getClusterExpansionZoom(Number(cluster.properties.cluster_id))
+              .then(zoom => {
+                if (mapRef.current === map && map.getSource(WATER_REGION_SOURCE) === source
+                  && latest.current.region?.waterShelters === activeRegion.waterShelters) map.easeTo({ center, zoom });
+              }).catch(() => { if (mapRef.current === map && map.getSource(WATER_REGION_SOURCE) === source) setNotice({ kind: 'hint', message: '대피소 묶음을 확대하지 못했습니다. 지도를 직접 확대해 주세요.' }); });
+            return;
+          }
+          const shelter = queryFeatures(event.point, [WATER_REGION_PINS])[0];
+          if (shelter) { activeRegion.onSelectWaterShelter?.(String(shelter.properties.id)); return; }
+        }
+        const region = queryFeatures(event.point, REGION_HIT_LAYERS)[0];
+        if (region) latest.current.region.onSelect(String(region.properties.code));
+        return;
+      }
       if (!map.getLayer('shelter-pins')) return;
-      const cluster = map.queryRenderedFeatures(event.point, { layers: ['shelter-clusters'] })[0];
+      const cluster = queryFeatures(event.point, ['shelter-clusters'])[0];
       if (cluster?.geometry.type === 'Point') {
         setPoi(null);
         const center = cluster.geometry.coordinates as [number, number];
-        (map.getSource('shelters') as GeoJSONSource).getClusterExpansionZoom(Number(cluster.properties.cluster_id))
-          .then(zoom => { if (mapRef.current === map) map.easeTo({ center, zoom }); })
-          .catch(() => setNotice('묶음을 확대하지 못했습니다. 지도를 직접 확대해 주세요.'));
+        const source = map.getSource('shelters') as GeoJSONSource;
+        source.getClusterExpansionZoom(Number(cluster.properties.cluster_id))
+          .then(zoom => { if (mapRef.current === map && map.getSource('shelters') === source) map.easeTo({ center, zoom }); })
+          .catch(() => { if (mapRef.current === map && map.getSource('shelters') === source) setNotice({ kind: 'hint', message: '묶음을 확대하지 못했습니다. 지도를 직접 확대해 주세요.' }); });
         return;
       }
-      const shelter = map.queryRenderedFeatures(event.point, { layers: ['shelter-pins'] })[0];
+      const shelter = queryFeatures(event.point, ['shelter-pins'])[0];
       if (shelter) { setPoi(null); latest.current.onSelect(String(shelter.properties.id)); return; }
-      const resourceCluster = map.queryRenderedFeatures(event.point, { layers: [POI_CLUSTERS] })[0];
+      if (map.getLayer('walking-route-ends')) {
+        const route = queryFeatures(event.point, ['walking-route-ends', 'walking-route-lines'])[0];
+        if (route) { latest.current.onRouteSelect(String(route.properties.id)); return; }
+      }
+      const resourceCluster = queryFeatures(event.point, [POI_CLUSTERS])[0];
       if (resourceCluster?.geometry.type === 'Point') {
         setPoi(null);
         const center = resourceCluster.geometry.coordinates as [number, number];
-        (map.getSource(POI_SOURCE) as GeoJSONSource).getClusterExpansionZoom(Number(resourceCluster.properties.cluster_id))
-          .then(zoom => { if (mapRef.current === map) map.easeTo({ center, zoom }); })
-          .catch(() => setNotice('시설 묶음을 확대하지 못했습니다. 지도를 직접 확대해 주세요.'));
+        const source = map.getSource(POI_SOURCE) as GeoJSONSource;
+        source.getClusterExpansionZoom(Number(resourceCluster.properties.cluster_id))
+          .then(zoom => { if (mapRef.current === map && map.getSource(POI_SOURCE) === source) map.easeTo({ center, zoom }); })
+          .catch(() => { if (mapRef.current === map && map.getSource(POI_SOURCE) === source) setNotice({ kind: 'hint', message: '시설 묶음을 확대하지 못했습니다. 지도를 직접 확대해 주세요.' }); });
         return;
       }
-      const resource = map.queryRenderedFeatures(event.point, { layers: [POI_POINTS, 'resource-names'] })[0];
-      setPoi(resource ? readPoi({ geometry: resource.geometry, properties: resource.properties, sourceLayer: 'poi' }) : null);
+      const resources = queryFeatures(event.point, [POI_POINTS, 'resource-names']);
+      const choices = collectPoiChoices(resources, poiDataRef.current, latest.current.pois);
+      setPoi(choices.length === 1 ? choices[0] : null);
+      if (choices.length > 1) setPoiChoices(choices);
     });
-    map.on('error', () => setNotice('일부 지도 데이터를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));
-    return () => { markerRef.current?.remove(); popupRef.current?.remove(); map.remove(); mapRef.current = null; };
+    return () => {
+      recovery.dispose(); recoveryRef.current = null; updateNearbyData.current = null;
+      routeRecoveryRef.current = null;
+      applySunlight.current = null; applyRegion.current = null;
+      markerRef.current?.remove(); popupRef.current?.remove(); waterPopupRef.current?.remove();
+      map.remove(); mapRef.current = null;
+    };
   }, []);
+  useEffect(() => { applySunlight.current?.(props.sunlight, regionMode); }, [props.sunlight, regionMode]);
+  useEffect(() => { applyRegion.current?.(); }, [props.region]);
   useEffect(() => {
     const map = mapRef.current;
     if (map) setNearbyPoiData(map, poiData, props.pois, props.picking);
     setPoi(current => current && !props.pois[current.category] ? null : current);
   }, [poiData, props.pois, props.picking]);
-  useEffect(() => { if (mapRef.current) updateData(mapRef.current, props); }, [props.shelters, props.selectedId, props.origin, props.radiusM, props.picking]);
+  useEffect(() => {
+    setPoiChoices(current => current.length ? [] : current);
+  }, [poiData, props.pois, props.picking, props.selectedId, props.origin, props.radiusM]);
+  useEffect(() => { updateNearbyData.current?.(props); }, [props.shelters, props.selectedId, props.origin, props.radiusM, props.picking]);
+  useEffect(() => {
+    routeRecoveryRef.current?.update(props.routes, props.selectedRouteId, !props.region);
+  }, [props.routes, props.selectedRouteId]);
   useEffect(() => {
     const map = mapRef.current; if (!map) return;
     markerRef.current?.remove(); markerRef.current = null;
-    if (props.origin) {
-      const element = document.createElement('div'); element.className = 'origin-marker'; element.setAttribute('aria-label', '선택한 검색 위치');
-      markerRef.current = new maplibregl.Marker({ element }).setLngLat(toLngLat(props.origin)).addTo(map);
+    const origin = props.routes.length ? props.routeOrigin : props.origin;
+    if (origin && !props.region) {
+      const element = document.createElement('div'); element.className = 'origin-marker'; element.setAttribute('aria-label', props.routes.length ? '길찾기 출발지' : '선택한 검색 위치');
+      markerRef.current = new maplibregl.Marker({ element }).setLngLat(toLngLat(origin)).addTo(map);
     }
-  }, [props.origin]);
+  }, [props.origin, props.routeOrigin, props.routes, !!props.region]);
   useEffect(() => {
-    if (!props.focus) return;
+    if (!props.focus || props.region) return;
     mapRef.current?.flyTo({ center: toLngLat(props.focus.point), zoom: props.focus.zoom, duration: 650,
-      padding: { top: 70, right: 55, bottom: 60, left: window.innerWidth >= 960 ? 370 : 20 } });
+      padding: nearbyCameraPadding(window.innerWidth) });
   }, [props.focus]);
   useEffect(() => { if (mapRef.current) mapRef.current.getCanvas().style.cursor = props.picking ? 'crosshair' : ''; }, [props.picking]);
   useEffect(() => {
-    if (poi) return;
+    waterPopupRef.current?.remove(); waterPopupRef.current = null;
+    const map = mapRef.current, shelter = selectedWaterShelter(props.region);
+    if (!map || !shelter || props.picking) return;
+    const pair = mountWaterPair(map, shelter, () => latest.current.region?.onClearWaterShelter?.());
+    waterPopupRef.current = pair;
+    return () => { pair.remove(); if (waterPopupRef.current === pair) waterPopupRef.current = null; };
+  }, [props.region?.metric, props.region?.waterShelters, props.region?.selectedWaterShelterId, props.picking]);
+  useEffect(() => {
+    if (poi || poiChoices.length) return;
     popupRef.current?.remove();
     const map = mapRef.current, shelter = props.shelters.find(s => s.id === props.selectedId);
-    if (!map || !shelter || poi || props.picking) return;
+    if (!map || !shelter || poi || props.picking || props.region) return;
     const content = document.createElement('div'); content.className = 'shelter-popup';
     const title = document.createElement('strong'); title.textContent = `${shelter.kind === 'water' ? '비상급수시설' : '민방위 대피소'} · ${shelter.name}`;
     const address = document.createElement('p'); address.textContent = shelter.address;
     const note = document.createElement('small'); note.textContent = `직선 ${formatDistance(shelter.distanceM)} · 등록시설 정보이며 현재 개방 여부는 확인이 필요합니다.`;
     if (shelter.kind === 'water') note.textContent = `직선 ${formatDistance(shelter.distanceM)} · ${shelter.waterUsage === 'drinking' ? '등록 용도: 음용수' : shelter.waterUsage === 'domestic' ? '등록 용도: 생활용수' : '음용 여부 미확인'} · 현재 수질과 운영 여부는 현장 확인이 필요합니다.`;
     content.append(title, address, note);
+    if (shelter.kind === 'shelter') {
+      const route = props.routes.find(item => item.shelter_id === shelter.id.slice('shelter:'.length));
+      const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
+      for (const [label, text] of [['도보 거리', route ? formatDistance(route.distance_m) : '조회 전'], ['예상 시간', route ? formatWalkTime(route.duration_s) : '조회 전']]) {
+        const metric = document.createElement('div');
+        const caption = document.createElement('span'); caption.textContent = label;
+        const value = document.createElement('b'); value.textContent = text;
+        metric.append(caption, value); metrics.append(metric);
+      }
+      const directions = document.createElement('button'); directions.type = 'button';
+      directions.className = 'popup-directions'; directions.textContent = '이 대피소로 길찾기 ↗';
+      directions.setAttribute('aria-haspopup', 'dialog');
+      directions.addEventListener('click', () => latest.current.onDirections(shelter));
+      content.append(metrics, directions);
+    }
     popupRef.current = new maplibregl.Popup({ maxWidth: '290px', offset: 32 }).setLngLat(toLngLat(shelter.location)).setDOMContent(content).addTo(map);
-  }, [props.selectedId, props.shelters, poi, props.picking]);
+  }, [props.selectedId, props.shelters, props.routes, poi, poiChoices, props.picking]);
   useEffect(() => { if (props.picking) setPoi(null); }, [props.picking]);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !poi || props.picking) return;
+    if (!map || !poiChoices.length || props.picking || props.region) return;
     popupRef.current?.remove();
     const content = document.createElement('div'); content.className = 'shelter-popup poi-popup';
-    const category = document.createElement('span'); category.className = 'poi-kind'; category.textContent = poi.kind;
+    const title = document.createElement('strong'); title.textContent = `이 위치의 시설 ${poiChoices.length}곳`;
+    const hint = document.createElement('small'); hint.textContent = '확인할 시설을 선택해 주세요.';
+    const list = document.createElement('div'); list.className = 'poi-choice-list';
+    for (const choice of poiChoices) {
+      const button = document.createElement('button'); button.type = 'button';
+      const name = document.createElement('strong'); name.textContent = choice.name;
+      const address = document.createElement('span'); address.textContent = `${choice.kind} · ${choice.address ?? ''}`;
+      button.append(name, address);
+      button.addEventListener('click', event => {
+        event.stopPropagation(); setPoiChoices([]); setPoi(choice);
+      });
+      list.append(button);
+    }
+    content.append(title, hint, list);
+    const popup = new maplibregl.Popup({ maxWidth: '310px', offset: 12 })
+      .setLngLat(toLngLat(poiChoices[0].location)).setDOMContent(content).addTo(map);
+    popupRef.current = popup;
+    return () => { popup.remove(); };
+  }, [poiChoices, props.picking]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !poi || props.picking || props.region) return;
+    popupRef.current?.remove();
+    const content = document.createElement('div'); content.className = 'shelter-popup poi-popup';
+    const category = document.createElement('span'); category.className = 'poi-kind';
+    category.textContent = poi.subcategory ? `${poi.kind} · ${poi.subcategory}` : poi.kind;
     const title = document.createElement('strong'); title.textContent = poi.name;
     const distance = document.createElement('p');
     distance.textContent = props.origin ? `${props.originLabel} 기준 직선 ${formatDistance(distanceMeters(props.origin, poi.location))}` : '현재 위치를 설정하면 직선거리를 볼 수 있어요.';
-    const note = document.createElement('small'); note.textContent = 'OpenStreetMap 등록 위치 · 도보 경로 거리가 아닙니다.';
-    content.append(category, title, distance, note);
+    const address = document.createElement('p'); address.className = 'poi-address'; address.textContent = poi.address ?? '';
+    const note = document.createElement('small'); note.textContent = `${poi.dataDate ?? ''} 기준 상가정보 · 직선거리는 도보 거리와 다릅니다.`;
+    content.append(category, title, address, distance, note);
+    if (poi.positionNote) {
+      const position = document.createElement('small'); position.className = 'poi-position-note';
+      position.textContent = poi.positionNote; content.append(position);
+    }
+    if (poi.sourceUrl?.startsWith('https://www.data.go.kr/')) {
+      const source = document.createElement('a'); source.className = 'poi-source'; source.href = poi.sourceUrl;
+      source.target = '_blank'; source.rel = 'noreferrer'; source.textContent = '소상공인시장진흥공단 · 출처 ↗'; content.append(source);
+    }
     const locate = document.createElement('button'); locate.className = 'poi-locate'; locate.type = 'button'; locate.textContent = 'GPS 현재 위치로 거리 확인';
     locate.addEventListener('click', () => latest.current.onLocate()); content.append(locate);
     const popup = new maplibregl.Popup({ maxWidth: '290px', offset: 12 }).setLngLat(toLngLat(poi.location)).setDOMContent(content).addTo(map);
@@ -205,14 +371,27 @@ export function MapView(props: Props) {
     return () => { popup.remove(); };
   }, [poi, props.origin, props.originLabel, props.picking]);
   function toggle3D() {
+    if (props.region) { props.region.onToggle3D(); return; }
     const map = mapRef.current; if (!map?.getLayer('buildings-3d')) return;
     const next = !threeD; map.setLayoutProperty('buildings-3d', 'visibility', next ? 'visible' : 'none');
     map.easeTo({ pitch: next ? 45 : 0, bearing: 0, duration: 500 }); setThreeD(next);
   }
   return <div className="map-wrap">
-    <div ref={container} className="map-canvas" aria-label="내 주변 대피소와 비상급수시설 지도" />
-    <button className="map-dimension" onClick={toggle3D} aria-pressed={threeD}>{threeD ? '2D' : '3D'}</button>
-    {!poi && !props.picking && Object.values(props.pois).some(Boolean) && <div className="poi-hint">{poiStatus || (props.origin ? '가까운 시설을 눌러 이름과 거리를 확인하세요' : '위치를 설정하면 주변 주유소·편의점·마트가 표시돼요')}{poiFailed && <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button>}</div>}
-    {notice && <div className="map-notice" role="status">{notice}</div>}
+    <div ref={container} className="map-canvas" aria-label={props.region ? '구·동별 시설 분포 지도' : '내 주변 대피소와 비상급수시설 지도'} />
+    <button className="map-dimension" onClick={toggle3D} aria-label="입체 지도 전환" disabled={props.region?.waterDetail}
+      title={props.region?.waterDetail ? '대피소 위치를 확인하는 동안 평면 지도를 표시합니다.' : undefined}
+      aria-pressed={props.region?.threeD ?? threeD}>{(props.region?.threeD ?? threeD) ? '2D' : '3D'}</button>
+    <EmergencyTools />
+    {!props.region && !poi && !poiChoices.length && !props.picking && Object.values(props.pois).some(Boolean) && poiStatus && <div className="poi-hint" role="status">{poiStatus}{poiFailed && <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button>}</div>}
+    {notice && <div className="map-notice" role="status">
+      <span>{notice.message}</span>
+      {(notice.kind === 'error' || notice.kind === 'hint') && <span className="map-notice-actions">
+        {notice.kind === 'error' && <button type="button" onClick={() => {
+          applySunlight.current = null;
+          recoveryRef.current?.retry();
+        }}>다시 시도</button>}
+        <button type="button" aria-label="지도 알림 닫기" onClick={() => recoveryRef.current?.dismiss()}>닫기</button>
+      </span>}
+    </div>}
   </div>;
 }

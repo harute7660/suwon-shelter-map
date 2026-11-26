@@ -1,0 +1,84 @@
+import { expect, it, vi } from 'vitest';
+import type { Map } from 'maplibre-gl';
+import { createSunlightTheme } from './sunlightTheme';
+import { getSunlight } from '../features/sunlight/solar';
+
+it('restores original paint expressions and keeps custom route/marker layers across night/day changes', () => {
+  const roadColor = ['case', ['==', ['get', 'class'], 'primary'], '#fff', '#ccc'];
+  const original = new globalThis.Map<string, unknown>([
+    ['background:background-color', '#fafafa'], ['road:line-color', roadColor],
+    ['label:text-color', '#222'],
+  ]);
+  const map = {
+    getStyle: () => ({ layers: [
+      { id: 'background', type: 'background' },
+      { id: 'road', type: 'line', 'source-layer': 'transportation' },
+      { id: 'label', type: 'symbol', layout: { 'text-field': '{name}' } },
+    ] }),
+    getLight: () => ({ anchor: 'viewport' }),
+    getPaintProperty: (id: string, property: string) => original.get(`${id}:${property}`),
+    getLayer: () => true,
+    setPaintProperty: vi.fn(), setLight: vi.fn(),
+  };
+  const apply = createSunlightTheme(map as unknown as Map);
+  const point = { longitude: 127.03, latitude: 37.3 };
+  apply(getSunlight(point, new Date('2026-11-13T22:00:00+09:00')));
+  expect(map.setPaintProperty).toHaveBeenCalledWith('background', 'background-color', '#18232d');
+  const count = map.setPaintProperty.mock.calls.length;
+  apply(getSunlight(point, new Date('2026-11-13T22:01:00+09:00')));
+  expect(map.setPaintProperty).toHaveBeenCalledTimes(count);
+  apply(getSunlight(point, new Date('2026-11-14T12:00:00+09:00')));
+  expect(map.setPaintProperty).toHaveBeenCalledWith('road', 'line-color', roadColor);
+  expect(map.setPaintProperty).toHaveBeenCalledWith('label', 'text-halo-color', undefined);
+  expect(map.setPaintProperty.mock.calls.every(([id]) => ['background', 'road', 'label', 'buildings-3d'].includes(id))).toBe(true);
+  expect(map.setLight.mock.lastCall?.[0]).toMatchObject({ anchor: 'map', intensity: .45 });
+  apply(null);
+  expect(map.setLight.mock.lastCall?.[0]).toEqual({ anchor: 'viewport' });
+});
+
+it('keeps regional columns lit through solar updates and restores the latest solar light on exit', () => {
+  const map = {
+    getStyle: () => ({ layers: [{ id: 'background', type: 'background' }] }),
+    getLight: () => ({ anchor: 'viewport' }),
+    getPaintProperty: () => '#fafafa',
+    getLayer: () => true,
+    setPaintProperty: vi.fn(), setLight: vi.fn(),
+  };
+  const apply = createSunlightTheme(map as unknown as Map);
+  const point = { longitude: 127.03, latitude: 37.3 };
+  const night = getSunlight(point, new Date('2026-11-13T22:00:00+09:00'));
+  const nextNight = getSunlight(point, new Date('2026-11-13T22:01:00+09:00'));
+  const day = getSunlight(point, new Date('2026-11-14T12:00:00+09:00'));
+
+  apply(night, true);
+  const regionalLight = map.setLight.mock.lastCall?.[0];
+  expect(regionalLight).toMatchObject({ anchor: 'viewport', color: '#ffffff' });
+  expect(map.setPaintProperty).toHaveBeenCalledWith('background', 'background-color', '#18232d');
+
+  apply(nextNight, true);
+  expect(map.setLight.mock.lastCall?.[0]).toEqual(regionalLight);
+  apply(day, true);
+  expect(map.setLight.mock.lastCall?.[0]).toEqual(regionalLight);
+  expect(map.setPaintProperty).toHaveBeenLastCalledWith('buildings-3d', 'fill-extrusion-color', '#c3d4e1');
+
+  apply(day, false);
+  expect(map.setLight.mock.lastCall?.[0]).toEqual({
+    anchor: 'map', position: [1.5, day.azimuth, Math.max(0, Math.min(90, 90 - day.altitude))],
+    color: '#ffffff', intensity: .45,
+  });
+});
+
+it('restores the original map light when leaving regions without a selected location', () => {
+  const originalLight = { anchor: 'map', position: [1.5, 180, 80], color: '#ffeecc', intensity: .4 };
+  const map = {
+    getStyle: () => ({ layers: [] }),
+    getLight: () => originalLight,
+    getLayer: () => false,
+    setLight: vi.fn(),
+  };
+  const apply = createSunlightTheme(map as unknown as Map);
+  apply(null, true);
+  expect(map.setLight.mock.lastCall?.[0]).toMatchObject({ anchor: 'viewport', color: '#ffffff' });
+  apply(null, false);
+  expect(map.setLight.mock.lastCall?.[0]).toEqual(originalLight);
+});

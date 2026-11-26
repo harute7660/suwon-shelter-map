@@ -1,0 +1,4 @@
+# Only needed to rebuild the checked-in regional distribution snapshot.
+# The application and Docker runtime do not install these packages.
+shapely==2.1.2
+pyproj==3.7.2

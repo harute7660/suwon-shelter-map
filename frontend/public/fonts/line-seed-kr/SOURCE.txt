@@ -1,0 +1,29 @@
+LINE Seed KR
+
+Official website and font-license declaration:
+https://seed.line.me/index_kr.html
+
+Official download:
+https://seed.line.me/src/images/fonts/LINE_Seed_Sans_KR.zip
+Archive directory: LINE_SeedKR_2023.09.06
+Retrieved: 2026-11-11
+
+Included files are unmodified WOFF2 files from the archive's Web/woff2 directory:
+- LINESeedKR-Rg.woff2: Regular, weight 400
+- LINESeedKR-Bd.woff2: Bold, weight 700
+The weight values were checked against each font's OS/2 metadata.
+The fonts identify their version as 1.000 and their copyright as:
+© LY Corporation
+
+License: SIL Open Font License, Version 1.1 (OFL-1.1).
+The official LINE Seed website states that all LINE Seed fonts are released
+under this license and may be used for personal or commercial purposes.
+The official ZIP contains no separate license document. OFL.txt contains the
+font's copyright notice followed by the official OFL 1.1 text, obtained from:
+https://openfontlicense.org/documents/OFL.txt
+The example copyright header in that template was replaced with the font's
+embedded copyright notice; the license terms were not changed.
+
+SHA-256 (unmodified font files):
+709275188a8ef23040274490cd1fa048a02e9c441a238a4252837258cf8a43df  LINESeedKR-Rg.woff2
+57f95a6c2ce2ff6fa84e28f96bc5d29dcf5a7e308c9a25ed9541eacff3edfa56  LINESeedKR-Bd.woff2

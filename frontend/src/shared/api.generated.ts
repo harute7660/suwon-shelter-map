@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/routes/directions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Route To Destination */
+        post: operations["route_to_destination_api_routes_directions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents": {
         parameters: {
             query?: never;
@@ -83,6 +100,23 @@ export interface paths {
         put?: never;
         /** Search Places */
         post: operations["search_places_api_places_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pois": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Nearby Pois */
+        get: operations["list_nearby_pois_api_pois_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -144,6 +178,35 @@ export interface components {
             meta: components["schemas"]["Metadata"];
             /** Items */
             items: components["schemas"]["Shelter"][];
+        };
+        /** DestinationRequest */
+        DestinationRequest: {
+            origin: components["schemas"]["Point"];
+            /**
+             * Destination Type
+             * @enum {string}
+             */
+            destination_type: "shelter" | "facility";
+            /** Destination Id */
+            destination_id: string;
+        };
+        /** DestinationRoute */
+        DestinationRoute: {
+            /** Destination Id */
+            destination_id: string;
+            /** Destination Name */
+            destination_name: string;
+            /**
+             * Destination Category
+             * @enum {string}
+             */
+            destination_category: "shelter" | "water" | "emergency_medical";
+            /** Distance M */
+            distance_m: number;
+            /** Duration S */
+            duration_s: number;
+            /** Path */
+            path: components["schemas"]["Point"][];
         };
         /** Facility */
         Facility: {
@@ -209,6 +272,14 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** NearbyPois */
+        NearbyPois: {
+            meta: components["schemas"]["PoiMetadata"];
+            /** Items */
+            items: components["schemas"]["PublicPoi"][];
+            /** Total */
+            total: number;
+        };
         /** Place */
         Place: {
             /** Id */
@@ -249,6 +320,32 @@ export interface components {
             /** North */
             north: number;
         };
+        /** PoiMetadata */
+        PoiMetadata: {
+            /**
+             * Status
+             * @default ready
+             * @constant
+             */
+            status: "ready";
+            /** Source Url */
+            source_url: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /**
+             * Data Date
+             * Format: date
+             */
+            data_date: string;
+            /**
+             * Message
+             * @default 공공 상가정보 기준 위치입니다. 실제 점포 위치와 차이가 있을 수 있습니다.
+             */
+            message: string;
+        };
         /** Point */
         Point: {
             /** Longitude */
@@ -256,11 +353,30 @@ export interface components {
             /** Latitude */
             latitude: number;
         };
+        /** PublicPoi */
+        PublicPoi: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "convenience" | "supermarket" | "fuel" | "pharmacy" | "hospital";
+            /** Address */
+            address: string;
+            location: components["schemas"]["Point"];
+            /** Position Note */
+            position_note?: string | null;
+            /** Source Ids */
+            source_ids: string[];
+            /** Subcategory */
+            subcategory?: string | null;
+        };
         /** RouteRequest */
         RouteRequest: {
             origin: components["schemas"]["Point"];
-            /** Shelter Ids */
-            shelter_ids: string[];
         };
         /** Shelter */
         Shelter: {
@@ -360,6 +476,39 @@ export interface operations {
             };
         };
     };
+    route_to_destination_api_routes_directions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationRoute"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_incidents_api_incidents_get: {
         parameters: {
             query?: never;
@@ -420,6 +569,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaceResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_nearby_pois_api_pois_get: {
+        parameters: {
+            query: {
+                longitude: number;
+                latitude: number;
+                radius_m?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyPois"];
                 };
             };
             /** @description Validation Error */

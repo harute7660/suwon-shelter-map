@@ -1,0 +1,47 @@
+import { UiIcon } from '../../shared/UiIcon';
+import { SunlightStatus } from '../sunlight/SunlightStatus';
+import type { Sunlight } from '../sunlight/solar';
+import './map-actions.css';
+
+type Props = {
+  sunlight: Sunlight | null;
+  locationLabel: string;
+  summary: string;
+  moved: boolean;
+  listOpen: boolean;
+  routeCount: number;
+  failed: string[];
+  loading: boolean;
+  onRetry: () => void;
+  onSearchHere: () => void;
+  onToggleList: () => void;
+  onShowRoutes: () => void;
+  onClearRoutes: () => void;
+};
+
+export function MapActions(props: Props) {
+  return <div className={`map-bottom-actions map-action-dock${props.listOpen ? ' list-is-open' : ''}`}>
+    {(props.failed.length > 0 || props.loading) && <div className="dock-data-notice" role="status">
+      <span>{props.failed.length ? `${props.failed.join('·')} 조회 실패` : '시설 불러오는 중…'}</span>
+      {props.failed.length > 0 && <button type="button" onClick={props.onRetry}>
+        <UiIcon name="refresh" />다시 시도
+      </button>}
+    </div>}
+    {(props.sunlight || props.routeCount > 0) && <div className="dock-secondary">
+      {props.sunlight && <SunlightStatus sunlight={props.sunlight} label={props.locationLabel} />}
+      {props.routeCount > 0 && <div className="dock-route-actions" role="group" aria-label="표시 중인 도보 경로">
+        <button type="button" aria-label={`도보 경로 ${props.routeCount}곳 결과 보기`} onClick={props.onShowRoutes}>
+          <UiIcon name="walk" /><span>경로 {props.routeCount}곳</span>
+        </button>
+        <button type="button" className="dock-clear-route" aria-label="경로 지우기" title="경로 지우기" onClick={props.onClearRoutes}><UiIcon name="close" /></button>
+      </div>}
+    </div>}
+    <div className="dock-primary">
+      {props.moved && <button type="button" className="dock-search" onClick={props.onSearchHere}><UiIcon name="refresh" /><span>이 지도에서 검색</span></button>}
+      <button type="button" className="dock-list" aria-expanded={props.listOpen} onClick={props.onToggleList}>
+        {props.listOpen ? <><UiIcon name="map" /><span>지도 보기</span></> : <span><strong>대피소·급수시설 목록</strong><small>{props.summary}</small></span>}
+        {!props.listOpen && <UiIcon name="arrow" />}
+      </button>
+    </div>
+  </div>;
+}
