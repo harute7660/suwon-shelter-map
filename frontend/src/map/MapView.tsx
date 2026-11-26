@@ -36,7 +36,7 @@ export type MapFocus = { point: Point; zoom: number };
 type Props = { region: RegionMapState | null; sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
   pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void; onPoiDirections: (poi: MapPoi) => void };
 
-function appendWalkingDirections(content: HTMLElement, route: WalkingRoute | undefined, label: string, onClick: () => void) {
+function appendWalkingDirections(content: HTMLElement, route: WalkingRoute | undefined, buttonLabel: string, onClick: () => void) {
   const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
   for (const [label, text] of [['도보 거리', route ? formatDistance(route.distance_m) : '조회 전'], ['예상 시간', route ? formatWalkTime(route.duration_s) : '조회 전']]) {
     const metric = document.createElement('div');
@@ -45,7 +45,7 @@ function appendWalkingDirections(content: HTMLElement, route: WalkingRoute | und
     metric.append(caption, value); metrics.append(metric);
   }
   const directions = document.createElement('button'); directions.type = 'button';
-  directions.className = 'popup-directions'; directions.textContent = label;
+  directions.className = 'popup-directions'; directions.textContent = buttonLabel;
   directions.setAttribute('aria-haspopup', 'dialog');
   directions.addEventListener('click', onClick);
   content.append(metrics, directions);
