@@ -3,9 +3,16 @@ import type { Point, Shelter, WalkingRoute } from '../../shared/types';
 import type { LocationChoice } from '../location/location';
 import { formatDistance } from '../location/location';
 import { formatWalkTime, ROUTE_COLORS } from './routeGeometry';
+import type { RouteDestinationKind } from './routeRequest';
 import './walking-route-ui.css';
 
-export type RouteDestination = { id: string; name: string; address: string; location: Point };
+export type RouteDestination = { id: string; kind: RouteDestinationKind; name: string; address: string; location: Point };
+
+// Korean particles differ by final consonant: 대피소를/대피소가, 급수시설을/급수시설이.
+const KIND_TEXT: Record<RouteDestinationKind, { name: string; object: string; subject: string }> = {
+  shelter: { name: '대피소', object: '대피소를', subject: '대피소가' },
+  water: { name: '급수시설', object: '급수시설을', subject: '급수시설이' },
+};
 
 type Props = {
   origin: LocationChoice | null;
@@ -45,6 +52,8 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
   const accuracy = gpsOrigin?.accuracy;
   const result = destination ? routes.find(route => route.shelter_id === destination.id) : undefined;
   const emptyMetric = busy ? '조회 중…' : error ? '조회 실패' : '조회 전';
+  // Candidates follow the destination type; with no destination the dialog lists shelters.
+  const text = KIND_TEXT[destination?.kind ?? candidates[0]?.kind ?? 'shelter'];
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -65,7 +74,7 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="route-ui-heading">
       <span className="route-ui-walking-icon"><WalkingIcon /></span>
-      <div><h2 id={titleId}>도보 길찾기</h2><p id={descriptionId}>출발지에서 대피소까지</p></div>
+      <div><h2 id={titleId}>도보 길찾기</h2><p id={descriptionId}>출발지에서 {text.name}까지</p></div>
       <button type="button" className="route-ui-close" onClick={onClose} aria-label="도보 길찾기 닫기">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
       </button>
@@ -102,15 +111,16 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
           <div className="route-ui-label-row"><span className="route-ui-label">도착</span>
             {destination && candidates.length > 0 && <button type="button" className="route-ui-change" aria-expanded={choosing} onClick={() => setChoosing(value => !value)}>{choosing ? '선택 닫기' : '변경'}</button>}
           </div>
-          <strong>{destination?.name ?? '대피소를 선택해 주세요'}</strong>
+          <strong>{destination?.name ?? `${text.object} 선택해 주세요`}</strong>
           {destination && <p>{destination.address}</p>}
+          {destination?.kind === 'water' && <p className="route-ui-note">등록된 비상급수시설이며 음용 가능 여부와 운영 상태는 현장 확인이 필요합니다.</p>}
           {(choosing || (!destination && routes.length === 0)) && (candidates.length > 0
-            ? <ul className="route-ui-candidates" aria-label="도착할 대피소 선택">{candidates.map(candidate => <li key={candidate.id}>
+            ? <ul className="route-ui-candidates" aria-label={`도착할 ${text.name} 선택`}>{candidates.map(candidate => <li key={candidate.id}>
               <button type="button" onClick={() => selectDestination(candidate)} aria-pressed={destination?.id === candidate.id}>
                 <span><strong>{candidate.name}</strong><small>{candidate.address}</small></span><span className="route-ui-candidate-arrow" aria-hidden="true">›</span>
               </button>
             </li>)}</ul>
-            : <p className="route-ui-empty">주변 대피소가 없습니다. 지도에서 대피소가 있는 지역을 확인해 주세요.</p>)}
+            : <p className="route-ui-empty">주변 {text.subject} 없습니다. 지도에서 {text.subject} 있는 지역을 확인해 주세요.</p>)}
         </div>
       </section>
 
@@ -136,7 +146,7 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
 
     <footer className="route-ui-footer">
       <button type="button" className="route-ui-submit" disabled={!origin || !destination || locating || busy} onClick={onFind}>
-        <WalkingIcon />{busy ? '경로 확인 중…' : result ? '선택한 대피소 경로 다시 조회' : '선택한 대피소 경로 확인'}
+        <WalkingIcon />{busy ? '경로 확인 중…' : result ? `선택한 ${text.name} 경로 다시 조회` : `선택한 ${text.name} 경로 확인`}
       </button>
       <div className="route-ui-secondary-actions">
         <button type="button" className="route-ui-locate" disabled={!origin || locating || busy} onClick={onCompare}>주변 대피소 3곳 비교</button>

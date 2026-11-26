@@ -301,8 +301,9 @@ export function MapView(props: Props) {
     const note = document.createElement('small'); note.textContent = `직선 ${formatDistance(shelter.distanceM)} · 등록시설 정보이며 현재 개방 여부는 확인이 필요합니다.`;
     if (shelter.kind === 'water') note.textContent = `직선 ${formatDistance(shelter.distanceM)} · ${shelter.waterUsage === 'drinking' ? '등록 용도: 음용수' : shelter.waterUsage === 'domestic' ? '등록 용도: 생활용수' : '음용 여부 미확인'} · 현재 수질과 운영 여부는 현장 확인이 필요합니다.`;
     content.append(title, address, note);
-    if (shelter.kind === 'shelter') {
-      const route = props.routes.find(item => item.shelter_id === shelter.id.slice('shelter:'.length));
+    {
+      // Shelters and water facilities both offer walking directions; IDs are "<kind>:<backend id>".
+      const route = props.routes.find(item => item.shelter_id === shelter.id.slice(`${shelter.kind}:`.length));
       const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
       for (const [label, text] of [['도보 거리', route ? formatDistance(route.distance_m) : '조회 전'], ['예상 시간', route ? formatWalkTime(route.duration_s) : '조회 전']]) {
         const metric = document.createElement('div');
@@ -311,7 +312,7 @@ export function MapView(props: Props) {
         metric.append(caption, value); metrics.append(metric);
       }
       const directions = document.createElement('button'); directions.type = 'button';
-      directions.className = 'popup-directions'; directions.textContent = '이 대피소로 길찾기 ↗';
+      directions.className = 'popup-directions'; directions.textContent = shelter.kind === 'water' ? '이 급수시설로 길찾기 ↗' : '이 대피소로 길찾기 ↗';
       directions.setAttribute('aria-haspopup', 'dialog');
       directions.addEventListener('click', () => latest.current.onDirections(shelter));
       content.append(metrics, directions);

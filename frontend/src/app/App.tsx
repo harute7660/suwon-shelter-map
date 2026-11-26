@@ -70,11 +70,13 @@ export function App() {
   const requestId = useRef(0);
   const nearby = useMemo(() => nearbyPlaces(all, facilities.data?.items ?? [], location?.point ?? null, radiusM, showShelters, showWater), [all, facilities.data, location, radiusM, showShelters, showWater]);
   // Destination IDs remain backend IDs; prefixed IDs are for map markers only.
-  const routeCandidates = useMemo(() => nearbyPlaces(all, [], routeOrigin?.point ?? location?.point ?? null, radiusM, true, false).items
-    .map(toRouteDestination), [all, routeOrigin, location, radiusM]);
-  function openDirections(shelter?: NearbyPlace) {
+  // "Change destination" offers places of the same type as the chosen destination.
+  const routeKind = routeDestination?.kind ?? 'shelter';
+  const routeCandidates = useMemo(() => nearbyPlaces(all, facilities.data?.items ?? [], routeOrigin?.point ?? location?.point ?? null, radiusM,
+    routeKind === 'shelter', routeKind === 'water').items.map(toRouteDestination), [all, facilities.data, routeOrigin, location, radiusM, routeKind]);
+  function openDirections(place?: NearbyPlace) {
     clearRoutes();
-    const target = shelter ?? nearby.items.find(item => item.id === selectedId && item.kind === 'shelter');
+    const target = place ?? nearby.items.find(item => item.id === selectedId);
     setRouteDestination(target ? toRouteDestination(target) : null);
     setRouteOrigin(location?.source === 'gps' || location?.source === 'map' ? location : null);
     setRouteLocationError(''); setRouteLocating(false); setRouteOpen(true); setListOpen(false);
@@ -178,13 +180,16 @@ export function App() {
   function findRoute(compare = false) {
     if (!routeOrigin || routeLocating || walking.busy || (!compare && !routeDestination)) return;
     if (compare) setRouteDestination(null);
-    void walking.find(routeOrigin.point, compare ? null : routeDestination!.id);
+    void walking.find(routeOrigin.point, compare ? null : { id: routeDestination!.id, kind: routeDestination!.kind });
   }
   function selectRoute(id: string) {
+    // A single-destination route (shelter or water) is already the chosen destination.
+    if (routeDestination?.id === id) { walking.setSelectedId(id); return; }
+    // Comparison results are always shelters.
     const shelter = all.find(item => item.id === id);
     if (!shelter) return;
     walking.setSelectedId(id);
-    setRouteDestination({ id: shelter.id, name: shelter.name, address: shelter.address, location: shelter.location });
+    setRouteDestination({ id: shelter.id, kind: 'shelter', name: shelter.name, address: shelter.address, location: shelter.location });
   }
   const areaProps = { areas, province, district, onProvince: changeProvince, onDistrict: changeDistrict, prefix: 'toolbar' };
   function changeMapMode(mode: 'nearby' | 'regions') {
@@ -283,7 +288,8 @@ export function App() {
 }
 
 function toRouteDestination(place: NearbyPlace): RouteDestination {
-  return { id: place.id.slice('shelter:'.length), name: place.name, address: place.address, location: place.location };
+  // Map IDs are "shelter:<id>" or "water:<id>"; the server expects the bare backend ID.
+  return { id: place.id.slice(`${place.kind}:`.length), kind: place.kind, name: place.name, address: place.address, location: place.location };
 }
 
 function DatasetNotice({ label, loading, error, hasData, onRetry, water = false }: {
