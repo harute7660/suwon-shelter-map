@@ -26,6 +26,7 @@ import { mountWaterPair } from './waterPairOverlay';
 import { createNearbyMapDataUpdater } from './nearbyMapData';
 import { BASEMAP_STYLE, MAP_LOADING, watchMapRecovery, type MapNotice } from './mapRecovery';
 import './mapNotice.css';
+import { EmergencyTools } from '../features/preparedness/EmergencyTools';
 
 maplibregl.setWorkerUrl(workerUrl);
 export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
@@ -380,6 +381,7 @@ export function MapView(props: Props) {
     <button className="map-dimension" onClick={toggle3D} aria-label="입체 지도 전환" disabled={props.region?.waterDetail}
       title={props.region?.waterDetail ? '대피소 위치를 확인하는 동안 평면 지도를 표시합니다.' : undefined}
       aria-pressed={props.region?.threeD ?? threeD}>{(props.region?.threeD ?? threeD) ? '2D' : '3D'}</button>
+    <EmergencyTools />
     {!props.region && !poi && !poiChoices.length && !props.picking && Object.values(props.pois).some(Boolean) && poiStatus && <div className="poi-hint" role="status">{poiStatus}{poiFailed && <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button>}</div>}
     {notice && <div className="map-notice" role="status">
       <span>{notice.message}</span>
