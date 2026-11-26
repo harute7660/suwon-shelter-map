@@ -1,0 +1,66 @@
+{
+  "tool": "Built-in image_gen",
+  "created": "2026-11-26",
+  "assets": [
+    {
+      "id": "water",
+      "file": "frontend/public/images/emergency/water.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. A civilian adult sitting safely in a Korean public shelter, opening a commercially sealed plain bottled drinking water. Clear bottle and hand opening cap are prominent. No tap, puddles or outdoor water. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "food",
+      "file": "frontend/public/images/emergency/food.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. A civilian adult at a clean shelter table opening a ready-to-eat energy bar pouch next to easy-open canned food. No stove or cooking, no flames. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "light",
+      "file": "frontend/public/images/emergency/light.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. An adult wearing a headlamp carefully walking down unlit indoor stairs, beam clearly illuminating the next steps, one hand on handrail. Calm, safe practice. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "radio",
+      "file": "frontend/public/images/emergency/radio.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. Adult in shelter using a small portable battery radio, one hand turning the tuner, telescopic aerial extended, spare batteries in case beside it. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "power",
+      "file": "frontend/public/images/emergency/power.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. Hands connecting a phone to a portable power bank using a clearly visible USB cable at a shelter table; intact battery, battery indicator lights, no text on screen. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "first-aid",
+      "file": "frontend/public/images/emergency/first-aid.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. Civilian practicing putting a clean sterile gauze dressing on their forearm with an adhesive bandage, open simple first aid pouch beside them. No wound, blood, needles or pills. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "medicine",
+      "file": "frontend/public/images/emergency/medicine.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. Hands packing original prescription medication packages and an unreadable prescription information sheet into a small labelled-by-color pouch, no loose pills and no medicine being swallowed. Quiet household preparation. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "warmth",
+      "file": "frontend/public/images/emergency/warmth.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. Adult seated safely inside a shelter wrapping a lightweight emergency thermal blanket around shoulders and torso, face unobstructed, dry clothing, no fire. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "mask",
+      "file": "frontend/public/images/emergency/mask.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. Adult outdoors in ordinary non-hazardous dust wearing a properly fitted plain particulate respirator over nose and mouth, adjusting nose clip. Calm clear surroundings, NO chemical cloud, gas mask, flames, industrial accident, or toxic hazard implication. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "hygiene",
+      "file": "frontend/public/images/emergency/hygiene.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. Adult in shelter bathroom washing hands with soap under clean running tap water, small personal hygiene pouch, tissues and sealed sanitary supplies nearby. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "whistle",
+      "file": "frontend/public/images/emergency/whistle.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. Civilian adult standing in a safe open area signaling for assistance with a small orange whistle at lips, a responder distant in background. No collapse, no violent scene. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    },
+    {
+      "id": "documents",
+      "file": "frontend/public/images/emergency/documents.jpg",
+      "prompt": "Create ONE landscape 3:2 illustration for an emergency preparedness equipment guide card. Hands opening a transparent waterproof zip pouch containing generic blank ID copy, paper family contact card and a few plain banknotes while packing an emergency backpack. No legible personal information. Style: consistent polished hand-painted editorial game field-guide illustration, believable Korean everyday civilian setting, muted pine green, slate, warm cream and small amber accents, realistic usable equipment, clear action centered, uncluttered background. Medium close-up, item and hands visible. No typography, no logos, no labels or numerals, no border, no HUD, no weapons, no fantasy gear. This is an instructional example, not a disaster photo."
+    }
+  ]
+}
