@@ -5,7 +5,7 @@ import { WalkingRouteDialog, type RouteDestination } from '../features/routes/Wa
 import { useWalkingRoutes } from '../features/routes/useWalkingRoutes';
 import { useSunlight } from '../features/sunlight/useSunlight';
 import { MapActions } from '../features/map-controls/MapActions';
-import type { PoiVisibility } from '../map/poi';
+import type { MapPoi, PoiVisibility } from '../map/poi';
 import { MapView, type MapFocus } from '../map/MapView';
 import { useDataset } from '../shared/api';
 import type { Facility, Point, Shelter } from '../shared/types';
@@ -71,13 +71,22 @@ export function App() {
   const nearby = useMemo(() => nearbyPlaces(all, facilities.data?.items ?? [], location?.point ?? null, radiusM, showShelters, showWater), [all, facilities.data, location, radiusM, showShelters, showWater]);
   // Destination IDs remain backend IDs; prefixed IDs are for map markers only.
   // "Change destination" offers places of the same type as the chosen destination.
+  // Hospitals/pharmacies get no candidates here: their list lives in MapView, so only the clicked one is offered.
   const routeKind = routeDestination?.kind ?? 'shelter';
   const routeCandidates = useMemo(() => nearbyPlaces(all, facilities.data?.items ?? [], routeOrigin?.point ?? location?.point ?? null, radiusM,
     routeKind === 'shelter', routeKind === 'water').items.map(toRouteDestination), [all, facilities.data, routeOrigin, location, radiusM, routeKind]);
   function openDirections(place?: NearbyPlace) {
-    clearRoutes();
     const target = place ?? nearby.items.find(item => item.id === selectedId);
-    setRouteDestination(target ? toRouteDestination(target) : null);
+    startDirections(target ? toRouteDestination(target) : null);
+  }
+  function openPoiDirections(poi: MapPoi) {
+    // MapView only offers this for catalog hospitals/pharmacies, which always carry an ID.
+    if (!poi.id || (poi.category !== 'hospital' && poi.category !== 'pharmacy')) return;
+    startDirections({ id: poi.id, kind: poi.category, name: poi.name, address: poi.address ?? '', location: poi.location });
+  }
+  function startDirections(destination: RouteDestination | null) {
+    clearRoutes();
+    setRouteDestination(destination);
     setRouteOrigin(location?.source === 'gps' || location?.source === 'map' ? location : null);
     setRouteLocationError(''); setRouteLocating(false); setRouteOpen(true); setListOpen(false);
   }
@@ -230,7 +239,7 @@ export function App() {
     <main className="map-stage">
       <MapView region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
         pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
-        selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} />
+        selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} onPoiDirections={openPoiDirections} />
       {mapMode === 'regions' && <DistributionPanel model={distribution} onExplore={exploreRegion} night={regionNight} />}
       {mapMode === 'nearby' && !routePicking && <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />

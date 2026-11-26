@@ -12,6 +12,8 @@ export type RouteDestination = { id: string; kind: RouteDestinationKind; name: s
 const KIND_TEXT: Record<RouteDestinationKind, { name: string; object: string; subject: string }> = {
   shelter: { name: '대피소', object: '대피소를', subject: '대피소가' },
   water: { name: '급수시설', object: '급수시설을', subject: '급수시설이' },
+  hospital: { name: '병원', object: '병원을', subject: '병원이' },
+  pharmacy: { name: '약국', object: '약국을', subject: '약국이' },
 };
 
 type Props = {
@@ -114,6 +116,7 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
           <strong>{destination?.name ?? `${text.object} 선택해 주세요`}</strong>
           {destination && <p>{destination.address}</p>}
           {destination?.kind === 'water' && <p className="route-ui-note">등록된 비상급수시설이며 음용 가능 여부와 운영 상태는 현장 확인이 필요합니다.</p>}
+          {(destination?.kind === 'hospital' || destination?.kind === 'pharmacy') && <p className="route-ui-note">상가정보 기준 위치이며 응급실 운영·진료 시간·영업 여부는 알 수 없습니다.</p>}
           {(choosing || (!destination && routes.length === 0)) && (candidates.length > 0
             ? <ul className="route-ui-candidates" aria-label={`도착할 ${text.name} 선택`}>{candidates.map(candidate => <li key={candidate.id}>
               <button type="button" onClick={() => selectDestination(candidate)} aria-pressed={destination?.id === candidate.id}>

@@ -51,3 +51,11 @@ it('rejects a facility route that is not a water facility', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...result, destination_id: 'w-1', destination_category: 'emergency_medical' }) }));
   await expect(requestWalkingRoutes(origin, { id: 'w-1', kind: 'water' }, new AbortController().signal)).rejects.toThrow('목적지가 다릅니다');
 });
+
+it.each(['hospital', 'pharmacy'] as const)('asks the server for a %s as a catalog (poi) destination', async kind => {
+  const medical = { ...result, destination_id: 'p-1', destination_name: 'TEST CLINIC', destination_category: kind };
+  const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => medical });
+  vi.stubGlobal('fetch', fetch);
+  expect(await requestWalkingRoutes(origin, { id: 'p-1', kind }, new AbortController().signal)).toHaveLength(1);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ origin, destination_type: 'poi', destination_id: 'p-1' });
+});

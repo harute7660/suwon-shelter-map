@@ -60,3 +60,12 @@ it('falls back to shelter wording when nothing is selected', () => {
   expect(html).toContain('출발지에서 대피소까지');
   expect(html).toContain('대피소를 선택해 주세요');
 });
+
+it('labels a pharmacy destination and says it is not emergency information', () => {
+  const pharmacy = { ...destination, id: 'p-1', kind: 'pharmacy' as const, name: 'TEST PHARMACY' };
+  const html = renderToStaticMarkup(<WalkingRouteDialog {...props} destination={pharmacy} candidates={[]} routes={[]} />);
+  expect(html).toContain('출발지에서 약국까지');
+  expect(html).toContain('선택한 약국 경로 확인');
+  expect(html).toContain('응급실 운영·진료 시간·영업 여부는 알 수 없습니다');
+  expect(html).not.toContain('route-ui-change');
+});

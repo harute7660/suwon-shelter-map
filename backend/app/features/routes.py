@@ -5,14 +5,16 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app import db
+from app import db, poi_catalog
 from app.common import Point
 from app.features.facilities import Facility
 from app.features.shelters import Shelter
 from app.features.tmap_routes import TmapConfigurationError, TmapRouteError, get_walking_route
 
-DestinationType = Literal["shelter", "facility"]
-DestinationCategory = Literal["shelter", "water", "emergency_medical"]
+DestinationType = Literal["shelter", "facility", "poi"]
+# hospital/pharmacy are shop-catalog locations, not emergency-room designations.
+DestinationCategory = Literal["shelter", "water", "emergency_medical", "hospital", "pharmacy"]
+ROUTABLE_POI_CATEGORIES = frozenset({"hospital", "pharmacy"})
 
 
 class RouteRequest(BaseModel):
@@ -117,6 +119,16 @@ def find_destination(
     destination_type: DestinationType,
     destination_id: str,
 ) -> tuple[str, str, DestinationCategory, Point]:
+    if destination_type == "poi":
+        poi = poi_catalog.find_poi(destination_id)
+        # Only medical places are routable; other shop categories are treated as unknown IDs.
+        if poi is None or poi.category not in ROUTABLE_POI_CATEGORIES:
+            raise HTTPException(
+                status_code=404,
+                detail="요청한 목적지를 찾을 수 없습니다.",
+            )
+        return poi.id, poi.name, poi.category, poi.location
+
     snapshot_kind = "shelters" if destination_type == "shelter" else "facilities"
     snapshot = db.get_snapshot(snapshot_kind)
 

@@ -2,7 +2,12 @@ import { apiFetch } from '../../shared/api';
 import type { components } from '../../shared/api.generated';
 import type { Point, WalkingRoute } from '../../shared/types';
 
-export type RouteDestinationKind = 'shelter' | 'water';
+export type RouteDestinationKind = 'shelter' | 'water' | 'hospital' | 'pharmacy';
+
+// Shelters and water facilities are dataset snapshots; hospitals and pharmacies come from the shop catalog.
+const DESTINATION_TYPE: Record<RouteDestinationKind, 'shelter' | 'facility' | 'poi'> = {
+  shelter: 'shelter', water: 'facility', hospital: 'poi', pharmacy: 'poi',
+};
 export type RouteTarget = { id: string; kind: RouteDestinationKind };
 
 export async function requestWalkingRoutes(origin: Point, target: RouteTarget | null, signal: AbortSignal): Promise<WalkingRoute[]> {
@@ -11,8 +16,7 @@ export async function requestWalkingRoutes(origin: Point, target: RouteTarget | 
       method: 'POST', body: JSON.stringify({ origin }), signal,
     });
   }
-  // Water facilities live in the facilities snapshot, so the server looks them up as "facility".
-  const destinationType = target.kind === 'shelter' ? 'shelter' : 'facility';
+  const destinationType = DESTINATION_TYPE[target.kind];
   const result = await apiFetch<components['schemas']['DestinationRoute']>('/routes/directions', {
     method: 'POST', body: JSON.stringify({ origin, destination_type: destinationType, destination_id: target.id }), signal,
   });

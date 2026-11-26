@@ -33,7 +33,7 @@ export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 export type MapFocus = { point: Point; zoom: number };
 type Props = { region: RegionMapState | null; sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
-  pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void };
+  pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void; onPoiDirections: (poi: MapPoi) => void };
 
 function pinImage(color: string, water = false) {
   const canvas = document.createElement('canvas'); canvas.width = 48; canvas.height = 60;
@@ -367,10 +367,26 @@ export function MapView(props: Props) {
     }
     const locate = document.createElement('button'); locate.className = 'poi-locate'; locate.type = 'button'; locate.textContent = 'GPS 현재 위치로 거리 확인';
     locate.addEventListener('click', () => latest.current.onLocate()); content.append(locate);
+    // Only server catalog hospitals/pharmacies have an ID the route API can look up; tile POIs do not.
+    if (poi.id && (poi.category === 'hospital' || poi.category === 'pharmacy')) {
+      const route = props.routes.find(item => item.shelter_id === poi.id);
+      const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
+      for (const [label, text] of [['도보 거리', route ? formatDistance(route.distance_m) : '조회 전'], ['예상 시간', route ? formatWalkTime(route.duration_s) : '조회 전']]) {
+        const metric = document.createElement('div');
+        const caption = document.createElement('span'); caption.textContent = label;
+        const value = document.createElement('b'); value.textContent = text;
+        metric.append(caption, value); metrics.append(metric);
+      }
+      const directions = document.createElement('button'); directions.type = 'button';
+      directions.className = 'popup-directions'; directions.textContent = poi.category === 'pharmacy' ? '이 약국으로 길찾기 ↗' : '이 병원으로 길찾기 ↗';
+      directions.setAttribute('aria-haspopup', 'dialog');
+      directions.addEventListener('click', () => latest.current.onPoiDirections(poi));
+      content.append(metrics, directions);
+    }
     const popup = new maplibregl.Popup({ maxWidth: '290px', offset: 12 }).setLngLat(toLngLat(poi.location)).setDOMContent(content).addTo(map);
     popupRef.current = popup;
     return () => { popup.remove(); };
-  }, [poi, props.origin, props.originLabel, props.picking]);
+  }, [poi, props.origin, props.originLabel, props.picking, props.routes]);
   function toggle3D() {
     if (props.region) { props.region.onToggle3D(); return; }
     const map = mapRef.current; if (!map?.getLayer('buildings-3d')) return;
