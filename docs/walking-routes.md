@@ -1,4 +1,4 @@
-# TMAP 대피소 도보 길찾기 API
+# TMAP 시설 도보 길찾기 API
 
 출발 좌표는 브라우저 기기 위치 또는 사용자가 지도에서 선택한 위치입니다. 서버가 GPS를 직접 조회하지는 않습니다.
 
@@ -18,8 +18,8 @@
 응답은 `destination_id`, `destination_name`, `destination_category`, `distance_m`, `duration_s`, `path`입니다.
 가까운 3곳 중 하나를 선택한 대피소 대신 반환하지 않습니다.
 
-기존 팀원 구현의 `destination_type: facility`도 유지합니다. 이는 `facilities` 수집본의 `water`, `emergency_medical` 대상이며,
-상가정보의 병원·약국·편의점 등과는 별개입니다. 현재 프런트엔드는 대피소만 연결합니다.
+지도에서 선택한 급수시설은 `destination_type: facility`로 조회합니다. 병원·약국은 `destination_type: poi`와 공공 상가정보 핀의 ID를 보냅니다.
+서버는 상가정보에서 해당 ID의 좌표와 분류를 확인합니다. 상가정보의 병원·약국은 실시간 진료·영업 정보가 아닙니다.
 
 ## 주변 대피소 최대 3곳 비교
 

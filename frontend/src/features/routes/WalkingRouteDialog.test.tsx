@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { WalkingRouteDialog } from './WalkingRouteDialog';
 
 const point = { longitude: 127.0358, latitude: 37.3005 };
-const destination = { id: 'chosen', name: 'TEST CHOSEN', address: 'TEST ADDRESS', location: point };
+const destination = { id: 'chosen', kind: 'shelter' as const, name: 'TEST CHOSEN', address: 'TEST ADDRESS', location: point };
 const props = { origin: { point, name: 'TEST ORIGIN', address: '', source: 'map' as const }, destination,
   candidates: [destination], locating: false, locationError: '', onLocate: vi.fn(), onPickOrigin: vi.fn(), onSelect: vi.fn(), onClose: vi.fn(),
   shelters: [destination], busy: false, error: null, completed: false, selectedRouteId: null, onFind: vi.fn(), onCompare: vi.fn(), onSelectRoute: vi.fn() };
@@ -44,4 +44,36 @@ it('disables route requests without an origin and while a request is pending', (
     expect(html).toMatch(/class="route-ui-submit" disabled=""/);
     expect(html).toMatch(/disabled=""[^>]*>주변 대피소 3곳 비교/);
   }
+});
+
+it('labels a water facility destination and keeps the availability caveat', () => {
+  const water = { ...destination, id: 'w-1', kind: 'water' as const, name: 'TEST WATER' };
+  const html = renderToStaticMarkup(<WalkingRouteDialog {...props} destination={water} candidates={[water]} routes={[]} />);
+  expect(html).toContain('출발지에서 급수시설까지');
+  expect(html).toContain('선택한 급수시설 경로 확인');
+  expect(html).toContain('음용 가능 여부와 운영 상태는 현장 확인');
+  expect(html).not.toContain('선택한 대피소 경로');
+});
+
+it('falls back to shelter wording when nothing is selected', () => {
+  const html = renderToStaticMarkup(<WalkingRouteDialog {...props} destination={null} candidates={[]} routes={[]} />);
+  expect(html).toContain('출발지에서 대피소까지');
+  expect(html).toContain('대피소를 선택해 주세요');
+});
+
+it('labels a pharmacy destination and says it is not emergency information', () => {
+  const pharmacy = { ...destination, id: 'p-1', kind: 'pharmacy' as const, name: 'TEST PHARMACY' };
+  const html = renderToStaticMarkup(<WalkingRouteDialog {...props} destination={pharmacy} candidates={[]} routes={[]} />);
+  expect(html).toContain('출발지에서 약국까지');
+  expect(html).toContain('선택한 약국 경로 확인');
+  expect(html).toContain('응급실 운영·진료 시간·영업 여부는 알 수 없습니다');
+  expect(html).not.toContain('route-ui-change');
+});
+
+it('only shows walking metrics for the selected kind when facility and shelter IDs coincide', () => {
+  const water = { ...destination, kind: 'water' as const };
+  const result = { shelter_id: water.id, distance_m: 421, duration_s: 322, path: [point, point] };
+  const waterRoute = { ...result, destinationKind: 'water' as const };
+  expect(renderToStaticMarkup(<WalkingRouteDialog {...props} destination={water} routes={[waterRoute]} />)).toContain('421m');
+  expect(renderToStaticMarkup(<WalkingRouteDialog {...props} destination={water} routes={[result]} />)).not.toContain('421m');
 });

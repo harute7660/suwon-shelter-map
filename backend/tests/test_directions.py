@@ -3,7 +3,7 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db
+from app import db, poi_catalog
 from app.common import Point
 from app.features import routes, tmap_routes
 from app.main import app
@@ -86,3 +86,32 @@ def test_missing_key_and_upstream_failure(monkeypatch):
     monkeypatch.setattr(tmap_routes, "urlopen", network)
     assert request().status_code == 503
     network.assert_not_called()
+
+
+def poi(category: str):
+    return poi_catalog.PublicPoi(
+        id="poi-1", name="TEST CLINIC", category=category, address="TEST ADDRESS",
+        location=Point(**FAR["location"]), source_ids=["TEST"],
+    )
+
+
+@pytest.mark.parametrize("category", ["hospital", "pharmacy"])
+def test_medical_poi_destination_routed_from_catalog(monkeypatch, category):
+    snapshot, provider = setup(monkeypatch, [])
+    lookup = Mock(return_value=poi(category))
+    monkeypatch.setattr(poi_catalog, "find_poi", lookup)
+    response = request(destination_type="poi", destination_id="poi-1")
+    assert response.status_code == 200
+    lookup.assert_called_once_with("poi-1")
+    snapshot.assert_not_called()
+    provider.assert_called_once_with(origin=Point(**ORIGIN), destination=Point(**FAR["location"]))
+    assert response.json()["destination_category"] == category
+    assert response.json()["destination_name"] == "TEST CLINIC"
+
+
+@pytest.mark.parametrize("found", [None, poi("convenience")])
+def test_missing_or_non_medical_poi_not_routed(monkeypatch, found):
+    _, provider = setup(monkeypatch, [])
+    monkeypatch.setattr(poi_catalog, "find_poi", Mock(return_value=found))
+    assert request(destination_type="poi", destination_id="poi-1").status_code == 404
+    provider.assert_not_called()

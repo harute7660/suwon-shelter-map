@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { requestWalkingRoutes } from './routeRequest';
+import { requestWalkingRoutes, type RouteTarget } from './routeRequest';
 import type { Point, WalkingRoute } from '../../shared/types';
 
 export function useWalkingRoutes() {
@@ -18,14 +18,14 @@ export function useWalkingRoutes() {
     setRoutes([]); setError(null); setCompleted(false); setSelectedId(null);
   }, [cancel]);
   useEffect(() => () => pending.current?.abort(), []);
-  const find = useCallback(async (origin: Point, destinationId: string | null = null) => {
+  const find = useCallback(async (origin: Point, target: RouteTarget | null = null) => {
     if (pending.current) return;
     const controller = new AbortController(); pending.current = controller;
     setBusy(true); setError(null); setCompleted(false); setRoutes([]); setSelectedId(null);
     try {
-      const result = await requestWalkingRoutes(origin, destinationId, controller.signal);
+      const result = await requestWalkingRoutes(origin, target, controller.signal);
       if (pending.current === controller && !controller.signal.aborted) {
-        setRoutes(result); setSelectedId(destinationId); setCompleted(true);
+        setRoutes(result); setSelectedId(target?.id ?? null); setCompleted(true);
       }
     } catch (cause) {
       if (pending.current === controller && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : '경로를 불러오지 못했습니다.');

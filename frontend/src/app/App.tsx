@@ -5,7 +5,7 @@ import { WalkingRouteDialog, type RouteDestination } from '../features/routes/Wa
 import { useWalkingRoutes } from '../features/routes/useWalkingRoutes';
 import { useSunlight } from '../features/sunlight/useSunlight';
 import { MapActions } from '../features/map-controls/MapActions';
-import type { PoiVisibility } from '../map/poi';
+import type { MapPoi, PoiVisibility } from '../map/poi';
 import { MapView, type MapFocus } from '../map/MapView';
 import { useDataset } from '../shared/api';
 import type { Facility, Point, Shelter } from '../shared/types';
@@ -70,12 +70,27 @@ export function App() {
   const requestId = useRef(0);
   const nearby = useMemo(() => nearbyPlaces(all, facilities.data?.items ?? [], location?.point ?? null, radiusM, showShelters, showWater), [all, facilities.data, location, radiusM, showShelters, showWater]);
   // Destination IDs remain backend IDs; prefixed IDs are for map markers only.
-  const routeCandidates = useMemo(() => nearbyPlaces(all, [], routeOrigin?.point ?? location?.point ?? null, radiusM, true, false).items
-    .map(toRouteDestination), [all, routeOrigin, location, radiusM]);
-  function openDirections(shelter?: NearbyPlace) {
+  // "Change destination" offers places of the same type as the chosen destination.
+  // Hospitals/pharmacies get no candidates here: their list lives in MapView, so only the clicked one is offered.
+  const routeKind = routeDestination?.kind ?? 'shelter';
+  const routeCandidates = useMemo(() => {
+    if (!routeOpen || (routeKind !== 'water' && routeKind !== 'shelter')) return [];
+    const origin = routeOrigin?.point ?? location?.point ?? null;
+    return nearbyPlaces(all, facilities.data?.items ?? [], origin, radiusM,
+      routeKind === 'shelter', routeKind === 'water').items.map(toRouteDestination);
+  }, [routeOpen, all, facilities.data, routeOrigin, location, radiusM, routeKind]);
+  function openDirections(place?: NearbyPlace) {
+    const target = place ?? nearby.items.find(item => item.id === selectedId);
+    startDirections(target ? toRouteDestination(target) : null);
+  }
+  function openPoiDirections(poi: MapPoi) {
+    // MapView only offers this for catalog hospitals/pharmacies, which always carry an ID.
+    if (!poi.id || (poi.category !== 'hospital' && poi.category !== 'pharmacy')) return;
+    startDirections({ id: poi.id, kind: poi.category, name: poi.name, address: poi.address ?? '', location: poi.location });
+  }
+  function startDirections(destination: RouteDestination | null) {
     clearRoutes();
-    const target = shelter ?? nearby.items.find(item => item.id === selectedId && item.kind === 'shelter');
-    setRouteDestination(target ? toRouteDestination(target) : null);
+    setRouteDestination(destination);
     setRouteOrigin(location?.source === 'gps' || location?.source === 'map' ? location : null);
     setRouteLocationError(''); setRouteLocating(false); setRouteOpen(true); setListOpen(false);
   }
@@ -178,13 +193,16 @@ export function App() {
   function findRoute(compare = false) {
     if (!routeOrigin || routeLocating || walking.busy || (!compare && !routeDestination)) return;
     if (compare) setRouteDestination(null);
-    void walking.find(routeOrigin.point, compare ? null : routeDestination!.id);
+    void walking.find(routeOrigin.point, compare ? null : { id: routeDestination!.id, kind: routeDestination!.kind });
   }
   function selectRoute(id: string) {
+    // A single-destination route (shelter or water) is already the chosen destination.
+    if (routeDestination?.id === id) { walking.setSelectedId(id); return; }
+    // Comparison results are always shelters.
     const shelter = all.find(item => item.id === id);
     if (!shelter) return;
     walking.setSelectedId(id);
-    setRouteDestination({ id: shelter.id, name: shelter.name, address: shelter.address, location: shelter.location });
+    setRouteDestination({ id: shelter.id, kind: 'shelter', name: shelter.name, address: shelter.address, location: shelter.location });
   }
   const areaProps = { areas, province, district, onProvince: changeProvince, onDistrict: changeDistrict, prefix: 'toolbar' };
   function changeMapMode(mode: 'nearby' | 'regions') {
@@ -225,7 +243,7 @@ export function App() {
     <main className="map-stage">
       <MapView region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
         pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
-        selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} />
+        selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} onPoiDirections={openPoiDirections} />
       {mapMode === 'regions' && <DistributionPanel model={distribution} onExplore={exploreRegion} night={regionNight} />}
       {mapMode === 'nearby' && !routePicking && <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
@@ -283,7 +301,8 @@ export function App() {
 }
 
 function toRouteDestination(place: NearbyPlace): RouteDestination {
-  return { id: place.id.slice('shelter:'.length), name: place.name, address: place.address, location: place.location };
+  // Map IDs are "shelter:<id>" or "water:<id>"; the server expects the bare backend ID.
+  return { id: place.id.slice(`${place.kind}:`.length), kind: place.kind, name: place.name, address: place.address, location: place.location };
 }
 
 function DatasetNotice({ label, loading, error, hasData, onRetry, water = false }: {

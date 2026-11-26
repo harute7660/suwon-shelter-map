@@ -48,7 +48,7 @@ def get_walking_route(origin: Point, destination: Point) -> TmapRouteResult:
         "endX": f"{destination.longitude:.7f}",
         "endY": f"{destination.latitude:.7f}",
         "startName": "출발지",
-        "endName": "대피소",
+        "endName": "도착지",
         "reqCoordType": "WGS84GEO",
         "resCoordType": "WGS84GEO",
         "searchOption": "0",

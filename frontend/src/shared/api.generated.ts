@@ -186,7 +186,7 @@ export interface components {
              * Destination Type
              * @enum {string}
              */
-            destination_type: "shelter" | "facility";
+            destination_type: "shelter" | "facility" | "poi";
             /** Destination Id */
             destination_id: string;
         };
@@ -200,7 +200,7 @@ export interface components {
              * Destination Category
              * @enum {string}
              */
-            destination_category: "shelter" | "water" | "emergency_medical";
+            destination_category: "shelter" | "water" | "emergency_medical" | "hospital" | "pharmacy";
             /** Distance M */
             distance_m: number;
             /** Duration S */
