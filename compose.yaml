@@ -30,6 +30,7 @@ services:
       DATABASE_URL: postgresql://shelter:${POSTGRES_PASSWORD:-local-development-only}@db:5432/shelter
       DATA_GO_KR_SERVICE_KEY: ${DATA_GO_KR_SERVICE_KEY:-}
       BOOTSTRAP_PUBLIC_DATA: ${BOOTSTRAP_PUBLIC_DATA:-true}
+      SAFETYDATA_WATER_KEY: ${SAFETYDATA_WATER_KEY:-}
       GG_API_KEY: ${GG_API_KEY:-}
       TMAP_API_KEY: ${TMAP_API_KEY:-}
       UTIC_API_KEY: ${UTIC_API_KEY:-}

@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { Point, Shelter, WalkingRoute } from '../../shared/types';
+import type { Point, RouteDestinationKind, Shelter, WalkingRoute } from '../../shared/types';
 import type { LocationChoice } from '../location/location';
 import { formatDistance } from '../location/location';
 import { formatWalkTime, ROUTE_COLORS } from './routeGeometry';
-import type { RouteDestinationKind } from './routeRequest';
+import { routeMarkerId } from './routeRequest';
 import './walking-route-ui.css';
 
 export type RouteDestination = { id: string; kind: RouteDestinationKind; name: string; address: string; location: Point };
@@ -52,7 +52,7 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
   const gpsOrigin = origin?.source === 'gps' ? origin : null;
   const mapOrigin = origin?.source === 'map' ? origin : null;
   const accuracy = gpsOrigin?.accuracy;
-  const result = destination ? routes.find(route => route.shelter_id === destination.id) : undefined;
+  const result = destination ? routes.find(route => routeMarkerId(route) === `${destination.kind}:${destination.id}`) : undefined;
   const emptyMetric = busy ? '조회 중…' : error ? '조회 실패' : '조회 전';
   // Candidates follow the destination type; with no destination the dialog lists shelters.
   const text = KIND_TEXT[destination?.kind ?? candidates[0]?.kind ?? 'shelter'];

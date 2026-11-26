@@ -69,3 +69,11 @@ it('labels a pharmacy destination and says it is not emergency information', () 
   expect(html).toContain('응급실 운영·진료 시간·영업 여부는 알 수 없습니다');
   expect(html).not.toContain('route-ui-change');
 });
+
+it('only shows walking metrics for the selected kind when facility and shelter IDs coincide', () => {
+  const water = { ...destination, kind: 'water' as const };
+  const result = { shelter_id: water.id, distance_m: 421, duration_s: 322, path: [point, point] };
+  const waterRoute = { ...result, destinationKind: 'water' as const };
+  expect(renderToStaticMarkup(<WalkingRouteDialog {...props} destination={water} routes={[waterRoute]} />)).toContain('421m');
+  expect(renderToStaticMarkup(<WalkingRouteDialog {...props} destination={water} routes={[result]} />)).not.toContain('421m');
+});

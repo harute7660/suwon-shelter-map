@@ -12,6 +12,7 @@ import { distanceMeters, toLngLat } from '../shared/geo';
 import type { Point, WalkingRoute } from '../shared/types';
 import { addWalkingRouteLayers } from './walkingRouteLayers';
 import { createWalkingRouteRecovery } from './walkingRouteRecovery';
+import { routeMarkerId } from '../features/routes/routeRequest';
 import { formatWalkTime } from '../features/routes/routeGeometry';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
 import { formatDistance, SEOUL } from '../features/location/location';
@@ -34,6 +35,21 @@ const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 export type MapFocus = { point: Point; zoom: number };
 type Props = { region: RegionMapState | null; sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
   pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void; onPoiDirections: (poi: MapPoi) => void };
+
+function appendWalkingDirections(content: HTMLElement, route: WalkingRoute | undefined, label: string, onClick: () => void) {
+  const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
+  for (const [label, text] of [['도보 거리', route ? formatDistance(route.distance_m) : '조회 전'], ['예상 시간', route ? formatWalkTime(route.duration_s) : '조회 전']]) {
+    const metric = document.createElement('div');
+    const caption = document.createElement('span'); caption.textContent = label;
+    const value = document.createElement('b'); value.textContent = text;
+    metric.append(caption, value); metrics.append(metric);
+  }
+  const directions = document.createElement('button'); directions.type = 'button';
+  directions.className = 'popup-directions'; directions.textContent = label;
+  directions.setAttribute('aria-haspopup', 'dialog');
+  directions.addEventListener('click', onClick);
+  content.append(metrics, directions);
+}
 
 function pinImage(color: string, water = false) {
   const canvas = document.createElement('canvas'); canvas.width = 48; canvas.height = 60;
@@ -301,22 +317,9 @@ export function MapView(props: Props) {
     const note = document.createElement('small'); note.textContent = `직선 ${formatDistance(shelter.distanceM)} · 등록시설 정보이며 현재 개방 여부는 확인이 필요합니다.`;
     if (shelter.kind === 'water') note.textContent = `직선 ${formatDistance(shelter.distanceM)} · ${shelter.waterUsage === 'drinking' ? '등록 용도: 음용수' : shelter.waterUsage === 'domestic' ? '등록 용도: 생활용수' : '음용 여부 미확인'} · 현재 수질과 운영 여부는 현장 확인이 필요합니다.`;
     content.append(title, address, note);
-    {
-      // Shelters and water facilities both offer walking directions; IDs are "<kind>:<backend id>".
-      const route = props.routes.find(item => item.shelter_id === shelter.id.slice(`${shelter.kind}:`.length));
-      const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
-      for (const [label, text] of [['도보 거리', route ? formatDistance(route.distance_m) : '조회 전'], ['예상 시간', route ? formatWalkTime(route.duration_s) : '조회 전']]) {
-        const metric = document.createElement('div');
-        const caption = document.createElement('span'); caption.textContent = label;
-        const value = document.createElement('b'); value.textContent = text;
-        metric.append(caption, value); metrics.append(metric);
-      }
-      const directions = document.createElement('button'); directions.type = 'button';
-      directions.className = 'popup-directions'; directions.textContent = shelter.kind === 'water' ? '이 급수시설로 길찾기 ↗' : '이 대피소로 길찾기 ↗';
-      directions.setAttribute('aria-haspopup', 'dialog');
-      directions.addEventListener('click', () => latest.current.onDirections(shelter));
-      content.append(metrics, directions);
-    }
+    appendWalkingDirections(content, props.routes.find(route => routeMarkerId(route) === shelter.id),
+      shelter.kind === 'water' ? '이 급수시설로 길찾기 ↗' : '이 대피소로 길찾기 ↗',
+      () => latest.current.onDirections(shelter));
     popupRef.current = new maplibregl.Popup({ maxWidth: '290px', offset: 32 }).setLngLat(toLngLat(shelter.location)).setDOMContent(content).addTo(map);
   }, [props.selectedId, props.shelters, props.routes, poi, poiChoices, props.picking]);
   useEffect(() => { if (props.picking) setPoi(null); }, [props.picking]);
@@ -369,19 +372,10 @@ export function MapView(props: Props) {
     locate.addEventListener('click', () => latest.current.onLocate()); content.append(locate);
     // Only server catalog hospitals/pharmacies have an ID the route API can look up; tile POIs do not.
     if (poi.id && (poi.category === 'hospital' || poi.category === 'pharmacy')) {
-      const route = props.routes.find(item => item.shelter_id === poi.id);
-      const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
-      for (const [label, text] of [['도보 거리', route ? formatDistance(route.distance_m) : '조회 전'], ['예상 시간', route ? formatWalkTime(route.duration_s) : '조회 전']]) {
-        const metric = document.createElement('div');
-        const caption = document.createElement('span'); caption.textContent = label;
-        const value = document.createElement('b'); value.textContent = text;
-        metric.append(caption, value); metrics.append(metric);
-      }
-      const directions = document.createElement('button'); directions.type = 'button';
-      directions.className = 'popup-directions'; directions.textContent = poi.category === 'pharmacy' ? '이 약국으로 길찾기 ↗' : '이 병원으로 길찾기 ↗';
-      directions.setAttribute('aria-haspopup', 'dialog');
-      directions.addEventListener('click', () => latest.current.onPoiDirections(poi));
-      content.append(metrics, directions);
+      const markerId = `${poi.category}:${poi.id}`;
+      appendWalkingDirections(content, props.routes.find(route => routeMarkerId(route) === markerId),
+        poi.category === 'pharmacy' ? '이 약국으로 길찾기 ↗' : '이 병원으로 길찾기 ↗',
+        () => latest.current.onPoiDirections(poi));
     }
     const popup = new maplibregl.Popup({ maxWidth: '290px', offset: 12 }).setLngLat(toLngLat(poi.location)).setDOMContent(content).addTo(map);
     popupRef.current = popup;

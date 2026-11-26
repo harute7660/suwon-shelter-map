@@ -12,7 +12,7 @@ it('sends selected ID to directions without allowing a client destination coordi
   vi.stubGlobal('fetch', fetch);
   const signal = new AbortController().signal;
   expect(await requestWalkingRoutes(origin, shelter, signal)).toEqual([{
-    shelter_id: 'chosen', distance_m: 970, duration_s: 780, path: result.path,
+    shelter_id: 'chosen', destinationKind: 'shelter', distance_m: 970, duration_s: 780, path: result.path,
   }]);
   expect(fetch.mock.calls[0][0]).toBe('/api/routes/directions');
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ origin, destination_type: 'shelter', destination_id: 'chosen' });
@@ -42,7 +42,7 @@ it('asks the server for a water facility as a facility destination', async () =>
   const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => water });
   vi.stubGlobal('fetch', fetch);
   expect(await requestWalkingRoutes(origin, { id: 'w-1', kind: 'water' }, new AbortController().signal)).toEqual([{
-    shelter_id: 'w-1', distance_m: 970, duration_s: 780, path: result.path,
+    shelter_id: 'w-1', destinationKind: 'water', distance_m: 970, duration_s: 780, path: result.path,
   }]);
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ origin, destination_type: 'facility', destination_id: 'w-1' });
 });

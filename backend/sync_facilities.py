@@ -4,6 +4,7 @@ import json
 import os
 
 from fastapi import HTTPException
+from psycopg.types.json import Jsonb
 
 from app import db
 from app.providers.mois_water import SOURCE_URL, ProviderError, collect_water_facilities
@@ -13,10 +14,26 @@ def synchronize(key):
     # Fetch and validate every page before touching the saved snapshot.
     result = collect_water_facilities(key)
     db.initialize()
-    db.save_snapshot(
-        "facilities", [x.model_dump(mode="json") for x in result.items],
-        SOURCE_URL, result.fetched_at,
-    )
+    # facilities has one source/date for the whole snapshot. Never replace a
+    # mixed dataset with the water provider's rows or relabel medical data.
+    with db.connection() as conn:
+        change = conn.execute(
+            """INSERT INTO dataset_snapshots(kind, items, source_url, fetched_at)
+               VALUES ('facilities', %s, %s, %s)
+               ON CONFLICT (kind) DO UPDATE SET items = EXCLUDED.items,
+                   source_url = EXCLUDED.source_url, fetched_at = EXCLUDED.fetched_at
+               WHERE dataset_snapshots.fetched_at <= EXCLUDED.fetched_at
+                   AND NOT EXISTS (
+                       SELECT 1 FROM jsonb_array_elements(dataset_snapshots.items) AS item
+                       WHERE item->>'kind' IS DISTINCT FROM 'water'
+                   )""",
+            (Jsonb([item.model_dump(mode="json") for item in result.items]),
+             SOURCE_URL, result.fetched_at),
+        )
+        if change.rowcount == 0:
+            raise ProviderError(
+                "기존 자료가 더 최신이거나 다른 종류의 시설이 있어 갱신하지 않았습니다."
+            )
     return result
 
 
@@ -26,7 +43,7 @@ def main():
         "--check-only", action="store_true", help="API 검증만 하고 DB에 저장하지 않음"
     )
     args = parser.parse_args()
-    key = os.environ.get("DATA_GO_KR_SERVICE_KEY", "")
+    key = os.environ.get("SAFETYDATA_WATER_KEY", "")
     try:
         result = collect_water_facilities(key) if args.check_only else synchronize(key)
     except (ProviderError, HTTPException) as exc:

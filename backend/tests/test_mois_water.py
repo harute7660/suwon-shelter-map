@@ -15,10 +15,10 @@ def row(number="TEST-1", **updates):
     }
 
 
-def page(items, total, code="00"):
+def page(items, total, code="00", index=1):
     return {
         "header": {"resultCode": code, "resultMsg": "TEST"},
-        "numOfRows": len(items), "pageNo": 1, "totalCount": total, "body": items,
+        "numOfRows": len(items), "pageNo": index, "totalCount": total, "body": items,
     }
 
 
@@ -33,9 +33,14 @@ def collect(pages):
 
 
 def test_pagination_reads_every_page():
-    result, calls = collect([page([row("A")], 2), page([row("B")], 2)])
+    result, calls = collect([page([row("A")], 2), page([row("B")], 2, index=2)])
     assert calls == [1, 2]
     assert result.received == len(result.items) == 2
+
+
+def test_repeated_page_cannot_replace_the_snapshot():
+    with pytest.raises(provider.ProviderError, match="페이지"):
+        collect([page([row("A")], 2), page([row("A")], 2)])
 
 
 def test_converts_web_mercator_to_lat_lon():
@@ -105,4 +110,4 @@ def test_rejects_when_nothing_valid():
 
 def test_rejects_count_change_during_collection():
     with pytest.raises(provider.ProviderError):
-        collect([page([row("A")], 2), page([row("B")], 3)])
+        collect([page([row("A")], 2), page([row("B")], 3, index=2)])

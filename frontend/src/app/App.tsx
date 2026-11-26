@@ -73,8 +73,12 @@ export function App() {
   // "Change destination" offers places of the same type as the chosen destination.
   // Hospitals/pharmacies get no candidates here: their list lives in MapView, so only the clicked one is offered.
   const routeKind = routeDestination?.kind ?? 'shelter';
-  const routeCandidates = useMemo(() => nearbyPlaces(all, facilities.data?.items ?? [], routeOrigin?.point ?? location?.point ?? null, radiusM,
-    routeKind === 'shelter', routeKind === 'water').items.map(toRouteDestination), [all, facilities.data, routeOrigin, location, radiusM, routeKind]);
+  const routeCandidates = useMemo(() => {
+    if (!routeOpen || (routeKind !== 'water' && routeKind !== 'shelter')) return [];
+    const origin = routeOrigin?.point ?? location?.point ?? null;
+    return nearbyPlaces(all, facilities.data?.items ?? [], origin, radiusM,
+      routeKind === 'shelter', routeKind === 'water').items.map(toRouteDestination);
+  }, [routeOpen, all, facilities.data, routeOrigin, location, radiusM, routeKind]);
   function openDirections(place?: NearbyPlace) {
     const target = place ?? nearby.items.find(item => item.id === selectedId);
     startDirections(target ? toRouteDestination(target) : null);

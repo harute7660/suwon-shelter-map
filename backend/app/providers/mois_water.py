@@ -13,7 +13,7 @@ from app.features.facilities import Facility
 SOURCE_URL = "https://www.safetydata.go.kr/disaster-data/view?dataSn=89"
 ENDPOINT = "https://www.safetydata.go.kr/V2/api/DSSP-IF-00098"
 PAGE_SIZE = 100
-MAX_PAGES = 900  # The platform allows at most 1,000 calls per day.
+MAX_PAGES = 900  # Bound a manual refresh, including malformed pagination.
 EARTH_RADIUS_M = 6378137.0
 
 
@@ -103,13 +103,14 @@ def fetch_page(key, page):
         ) from None
 
 
-def parse_page(payload):
-    # TODO: confirm against a real response once the key is approved.
+def parse_page(payload, requested_page):
     try:
         if str(payload["header"]["resultCode"]) not in ("0", "00"):
             raise ProviderError(
                 "급수시설 API가 오류를 반환했습니다. 인증키·승인·한도를 확인하세요."
-                )
+            )
+        if "pageNo" in payload and int(payload["pageNo"]) != requested_page:
+            raise ProviderError("급수시설 API가 요청과 다른 페이지를 반환했습니다.")
         total = int(payload["totalCount"])
         rows = payload.get("body")
         if rows in (None, ""):
@@ -126,15 +127,15 @@ def parse_page(payload):
 def collect_water_facilities(key, fetch=fetch_page):
     if not key or not key.strip():
         raise ProviderError(
-            "DATA_GO_KR_SERVICE_KEY가 없습니다. 재난안전데이터 공유플랫폼에서 발급하세요."
-            )
+            "SAFETYDATA_WATER_KEY가 없습니다. 재난안전데이터 공유플랫폼에서 발급하세요."
+        )
     key = key.strip()
     collected = {}
     excluded = Counter()
     received = 0
     expected = None
     for page in range(1, MAX_PAGES + 1):
-        rows, total = parse_page(fetch(key, page))
+        rows, total = parse_page(fetch(key, page), page)
         if expected is not None and total != expected:
             raise ProviderError("수집 도중 자료 건수가 변경되었습니다. 다시 수집하세요.")
         expected = total
