@@ -1,4 +1,19 @@
-/* The marker is positioned by MapLibre. Only its caption extends below the dot. */
+/* Keep captions outside the dot so its center stays on the selected coordinate. */
+.origin-region-label {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #f8fcff;
+  color: #234e7c;
+  box-shadow: 0 1px 4px #10232b40;
+  font: 700 11px/1.4 var(--ui-font, sans-serif);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.origin-region-label[data-night="true"] { background: #23343f; color: #c5e1ff; }
 .origin-summary {
   --summary-ink: #243e44;
   --summary-surface: #f8fcfa;
