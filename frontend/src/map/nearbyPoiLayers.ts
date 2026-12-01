@@ -1,9 +1,11 @@
 import type { Map, GeoJSONSource } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
 import type { MapPoi, PoiVisibility } from './poi';
+import { FACILITY_DETAIL_ZOOM } from './facilityZoom';
 export const POI_SOURCE = 'nearby-resources';
 export const POI_CLUSTERS = 'resource-clusters';
 export const POI_POINTS = 'resource-points';
+const POI_COLORS = { fuel: '#96601d', convenience: '#32826b', pharmacy: '#187b87', hospital: '#b85b49', supermarket: '#7962aa' };
 export function setNearbyPoiData(map: Map, items: MapPoi[], visible: PoiVisibility, picking: boolean) {
   const data: FeatureCollection = { type: 'FeatureCollection', features: items.filter(p => visible[p.category] && !picking).map(p => ({
     type: 'Feature', id: p.id, properties: { id: p.id, name: p.name, subclass: p.category },
@@ -16,10 +18,10 @@ function facilityImage(kind: 'fuel' | 'convenience' | 'supermarket' | 'pharmacy'
   const cluster = kind === 'cluster';
   canvas.width = cluster ? 144 : 76; canvas.height = cluster ? 80 : 84;
   const ctx = canvas.getContext('2d')!; ctx.scale(2, 2);
-  const color = kind === 'fuel' ? '#96601d' : kind === 'convenience' ? '#32826b' : kind === 'pharmacy' ? '#187b87' : kind === 'hospital' ? '#b85b49' : '#7962aa';
+  const color = cluster ? '#ffffff' : POI_COLORS[kind];
   ctx.shadowColor = '#16344a30'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
   ctx.beginPath(); ctx.roundRect(3, 3, cluster ? 66 : 32, cluster ? 32 : 32, cluster ? 12 : 11);
-  ctx.fillStyle = cluster ? '#ffffff' : color; ctx.fill();
+  ctx.fillStyle = color; ctx.fill();
   ctx.shadowColor = 'transparent'; ctx.strokeStyle = cluster ? '#d9e6e0' : '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
   if (!cluster) {
     ctx.translate(9, 8); ctx.scale(.83, .83); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -37,12 +39,23 @@ function facilityImage(kind: 'fuel' | 'convenience' | 'supermarket' | 'pharmacy'
 export function addNearbyPoiLayers(map: Map) {
   for (const kind of ['fuel', 'convenience', 'supermarket', 'pharmacy', 'hospital', 'cluster'] as const) map.addImage(`resource-${kind}`, facilityImage(kind), { pixelRatio: 2 });
   map.addSource(POI_SOURCE, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 85, clusterMaxZoom: 14, clusterProperties: { fuel_count: ['+', ['case', ['==', ['get', 'subclass'], 'fuel'], 1, 0]], convenience_count: ['+', ['case', ['==', ['get', 'subclass'], 'convenience'], 1, 0]], supermarket_count: ['+', ['case', ['==', ['get', 'subclass'], 'supermarket'], 1, 0]], pharmacy_count: ['+', ['case', ['==', ['get', 'subclass'], 'pharmacy'], 1, 0]], hospital_count: ['+', ['case', ['==', ['get', 'subclass'], 'hospital'], 1, 0]] } });
-  map.addLayer({ id: POI_CLUSTERS, type: 'symbol', source: POI_SOURCE, filter: ['has', 'point_count'], layout: {
-    'icon-image': 'resource-cluster', 'icon-allow-overlap': false,
-    'text-field': ['concat', ['case', ['==', ['get', 'fuel_count'], ['get', 'point_count']], '주유소  ', ['==', ['get', 'convenience_count'], ['get', 'point_count']], '편의점  ', ['==', ['get', 'supermarket_count'], ['get', 'point_count']], '마트  ', ['==', ['get', 'pharmacy_count'], ['get', 'point_count']], '약국  ', ['==', ['get', 'hospital_count'], ['get', 'point_count']], '병원  ', '시설  '], ['to-string', ['get', 'point_count_abbreviated']]],
-    'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, -.1], 'text-allow-overlap': false,
-  }, paint: { 'text-color': '#35544b' } });
-  map.addLayer({ id: POI_POINTS, type: 'symbol', source: POI_SOURCE, filter: ['!', ['has', 'point_count']], layout: {
+  map.addLayer({ id: POI_CLUSTERS, type: 'circle', source: POI_SOURCE, minzoom: FACILITY_DETAIL_ZOOM, filter: ['has', 'point_count'],
+    paint: {
+      'circle-radius': ['step', ['get', 'point_count'], 12, 100, 15],
+      'circle-stroke-width': 1.5, 'circle-stroke-color': '#355563',
+      'circle-color': ['case',
+        ['==', ['get', 'fuel_count'], ['get', 'point_count']], POI_COLORS.fuel,
+        ['==', ['get', 'convenience_count'], ['get', 'point_count']], POI_COLORS.convenience,
+        ['==', ['get', 'supermarket_count'], ['get', 'point_count']], POI_COLORS.supermarket,
+        ['==', ['get', 'pharmacy_count'], ['get', 'point_count']], POI_COLORS.pharmacy,
+        ['==', ['get', 'hospital_count'], ['get', 'point_count']], POI_COLORS.hospital,
+        '#475969'],
+    } });
+  map.addLayer({ id: 'resource-cluster-count', type: 'symbol', source: POI_SOURCE, minzoom: FACILITY_DETAIL_ZOOM, filter: ['has', 'point_count'],
+    layout: { 'text-field': ['to-string', ['get', 'point_count_abbreviated']], 'text-font': ['Noto Sans Regular'],
+      'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true },
+    paint: { 'text-color': '#ffffff' } });
+  map.addLayer({ id: POI_POINTS, type: 'symbol', source: POI_SOURCE, minzoom: FACILITY_DETAIL_ZOOM, filter: ['!', ['has', 'point_count']], layout: {
     'icon-image': ['concat', 'resource-', ['get', 'subclass']], 'icon-allow-overlap': true,
   } });
   map.addLayer({ id: 'resource-names', type: 'symbol', source: POI_SOURCE, filter: ['!', ['has', 'point_count']], minzoom: 15, layout: {

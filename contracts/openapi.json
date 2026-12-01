@@ -372,7 +372,8 @@
             "type": "string",
             "enum": [
               "shelter",
-              "facility"
+              "facility",
+              "poi"
             ],
             "title": "Destination Type"
           },
@@ -406,7 +407,9 @@
             "enum": [
               "shelter",
               "water",
-              "emergency_medical"
+              "emergency_medical",
+              "hospital",
+              "pharmacy"
             ],
             "title": "Destination Category"
           },

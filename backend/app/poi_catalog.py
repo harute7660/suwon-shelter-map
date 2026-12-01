@@ -243,17 +243,21 @@ def distance_m(longitude: float, latitude: float, other_lon: float, other_lat: f
     return 2 * EARTH_RADIUS_M * math.asin(math.sqrt(min(1.0, max(0.0, haversine))))
 
 
+def poi_from_row(row) -> PublicPoi:
+    return PublicPoi(
+        id=row["id"], name=row["name"], category=row["category"],
+        address=row["address"], position_note=row["position_note"],
+        source_ids=row["source_ids"], subcategory=row.get("subcategory"),
+        location=Point(longitude=row["longitude"], latitude=row["latitude"]),
+    )
+
+
 def select_within_radius(rows, longitude: float, latitude: float, radius_m: int):
     selected = []
     for row in rows:
         distance = distance_m(longitude, latitude, row["longitude"], row["latitude"])
         if distance <= radius_m:
-            item = PublicPoi(
-                id=row["id"], name=row["name"], category=row["category"],
-                address=row["address"], position_note=row["position_note"],
-                source_ids=row["source_ids"], subcategory=row.get("subcategory"),
-                location=Point(longitude=row["longitude"], latitude=row["latitude"]),
-            )
+            item = poi_from_row(row)
             selected.append((distance, item.id, item))
     selected.sort(key=lambda entry: (entry[0], entry[1]))
     return [entry[2] for entry in selected]
@@ -279,3 +283,17 @@ def nearby_pois(longitude: float, latitude: float, radius_m: int) -> NearbyPois:
               latitude - delta_lat, latitude + delta_lat)).fetchall()
     items = select_within_radius(rows, longitude, latitude, radius_m)
     return NearbyPois(meta=PoiMetadata.model_validate(metadata), items=items, total=len(items))
+
+
+def find_poi(poi_id: str) -> PublicPoi | None:
+    """Look up one catalog entry by ID; 503 when the catalog itself is not loaded."""
+    with db.connection() as conn:
+        if conn.execute("SELECT 1 FROM public_poi_metadata").fetchone() is None:
+            raise HTTPException(503, "공공 상가정보를 아직 불러오지 않았습니다.")
+        row = conn.execute("""
+            SELECT id, name, category, address, longitude, latitude, position_note, source_ids,
+                   subcategory
+            FROM public_pois
+            WHERE id = %s
+        """, (poi_id,)).fetchone()
+    return poi_from_row(row) if row is not None else None

@@ -324,3 +324,36 @@ def test_partial_copy_failure_does_not_mark_category_or_commit_metadata(monkeypa
     monkeypatch.setattr(poi_catalog, "copy_items", copier)
     assert poi_catalog.append_missing_categories(connection, META, tmp_path) == 1
     assert copier.call_count == 1
+
+
+def test_find_poi_reads_one_row_by_id(monkeypatch):
+    row = item("clinic-1", category="hospital")
+    row.pop("location")
+    row.update(ORIGIN)
+    connection = Mock()
+    metadata_result, row_result = Mock(), Mock()
+    metadata_result.fetchone.return_value = {"?column?": 1}
+    row_result.fetchone.return_value = row
+    connection.execute.side_effect = [metadata_result, row_result]
+    use_connection(monkeypatch, connection)
+    found = poi_catalog.find_poi("clinic-1")
+    assert found.id == "clinic-1" and found.category == "hospital"
+    assert found.location.longitude == ORIGIN["longitude"]
+    sql, params = connection.execute.call_args.args
+    assert "WHERE id = %s" in sql and params == ("clinic-1",)
+
+
+def test_find_poi_distinguishes_unknown_id_from_unloaded_catalog(monkeypatch):
+    connection = Mock()
+    loaded, missing = Mock(), Mock()
+    loaded.fetchone.return_value = {"?column?": 1}
+    missing.fetchone.return_value = None
+    connection.execute.side_effect = [loaded, missing]
+    use_connection(monkeypatch, connection)
+    assert poi_catalog.find_poi("nope") is None
+    connection = Mock()
+    connection.execute.return_value.fetchone.return_value = None
+    use_connection(monkeypatch, connection)
+    with pytest.raises(Exception) as error:
+        poi_catalog.find_poi("nope")
+    assert getattr(error.value, "status_code", None) == 503

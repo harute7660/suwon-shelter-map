@@ -3,7 +3,7 @@ import type { Sunlight } from '../features/sunlight/solar';
 
 type PaintProperty = Parameters<Map['getPaintProperty']>[1];
 type PaintChange = { id: string; property: PaintProperty; original: ReturnType<Map['getPaintProperty']>; night: string };
-// Capture only the original basemap. Markers, range and routes keep their category colors.
+// Capture the basemap before the app adds its own layers.
 export function createSunlightTheme(map: Map) {
   const changes: PaintChange[] = [];
   const originalLight = map.getLight();
@@ -33,6 +33,14 @@ export function createSunlightTheme(map: Map) {
       // No setStyle(): preserve loaded tiles, custom sources, selection and route layers.
       for (const change of changes) if (map.getLayer(change.id)) {
         map.setPaintProperty(change.id, change.property, night ? change.night : change.original);
+      }
+      for (const layer of ['shelter-cluster-disc', 'resource-clusters']) {
+        if (map.getLayer(layer)) map.setPaintProperty(layer, 'circle-stroke-color', night ? '#f3cf70' : '#355563');
+      }
+      if (map.getLayer('range-outline')) {
+        map.setPaintProperty('range-outline', 'line-color', night ? '#f3cf70' : '#357bc9');
+        map.setPaintProperty('range-outline', 'line-opacity', night ? .95 : .4);
+        map.setPaintProperty('range-outline', 'line-width', night ? 2 : 1.5);
       }
       if (map.getLayer('buildings-3d')) map.setPaintProperty('buildings-3d', 'fill-extrusion-color', night ? '#52677c' : '#c3d4e1');
       wasNight = night;
