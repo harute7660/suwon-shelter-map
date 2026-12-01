@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { KINDS, mapHeight, mapWidth, overlaps, viewport } from './offline';
 import type { Coordinates, Nearby, Shape, StreetData } from './offline';
+import { indexRoads, visibleRoads } from './visibleRoads';
 
 type Props = {
   center: Coordinates; radius: number; shapes: Shape[]; streets: StreetData | null;
@@ -10,7 +11,7 @@ type Props = {
 export function FacilityMap({ center, radius, shapes, streets, places, selected, picking, onSelect, onPick }: Props) {
   const view = useMemo(() => viewport(center, radius), [center, radius]);
   const shortlist = places.slice(0, 24);
-  const selectedIndex = places.findIndex(p => p.row[0] === selected);
+  const selectedIndex = selected === null ? -1 : places.findIndex(p => p.row[0] === selected);
   if (selectedIndex >= shortlist.length) shortlist.push(places[selectedIndex]);
   return <svg className={'pocket-map' + (picking ? ' is-picking' : '')} viewBox={'0 0 ' + mapWidth + ' ' + mapHeight}
     role="group" aria-label="오프라인 시설 지도" onClick={event => {
@@ -45,11 +46,14 @@ export function FacilityMap({ center, radius, shapes, streets, places, selected,
   </svg>;
 }
 const MapBase = memo(function MapBase({ view, shapes, streets }: { view: ReturnType<typeof viewport>; shapes: Shape[]; streets: StreetData | null }) {
+  const roadIndex = useMemo(() => indexRoads(streets?.ways ?? []), [streets]);
   function path(points: Coordinates[]) {
-    return points.map((point, i) => {
+    let result = '';
+    for (const point of points) {
       const [x, y] = view.screen(point);
-      return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
-    }).join('');
+      result += (result ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    return result;
   }
   const visible = shapes.filter(s => overlaps(view.bounds, s.bounds));
   const roadData = streets && overlaps(view.bounds, streets.bounds) ? streets : null;
@@ -62,7 +66,7 @@ const MapBase = memo(function MapBase({ view, shapes, streets }: { view: ReturnT
     labels.push({ name, x, y });
   }
   for (const s of visible) label(s.name, s.center, false);
-  if (roadData) for (const way of roadData.ways) {
+  if (roadData) for (const way of visibleRoads(roadIndex, view)) {
     roadGroups[way.class] += path(way.points);
     if (way.class === 'major' && way.name && labels.length < 11) label(way.name, way.points[Math.floor(way.points.length / 2)], true);
   }

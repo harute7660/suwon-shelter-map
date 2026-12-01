@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { asset, cellFiles, formatDistance, nearby, viewport } from './offline';
+import { asset, cellFiles, formatDistance, nearby, radiusBounds } from './offline';
 import type { Coordinates, Manifest, Nearby, Row } from './offline';
 import './nearbyWater.css';
 
 export async function nearestWater(shelter: Row, cells: Manifest['cells'], read = asset<Row[]>) {
   const center: Coordinates = [shelter[3], shelter[4]];
   const radius = 500;
-  const files = cellFiles(cells, viewport(center, radius).bounds, ['water']);
+  const files = cellFiles(cells, radiusBounds(center, radius), ['water']);
   const groups = await Promise.all(files.map(file => read(file)));
   return nearby(groups.flat(), center, radius, ['water'])[0] ?? null;
 }

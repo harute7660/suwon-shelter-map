@@ -1,4 +1,5 @@
 import { distanceMeters } from '../src/shared/geo';
+import { earthRadius } from '@turf/helpers';
 
 export type Coordinates = [number, number];
 export type Bounds = [number, number, number, number];
@@ -23,6 +24,17 @@ export type Manifest = {
 export const campus: Center = { name: '경기대 수원캠퍼스 · 기본 위치', point: [127.0356, 37.3004] };
 export const mapWidth = 400;
 export const mapHeight = 250;
+
+// Bounds for facility queries. The wider map viewport also includes visible
+// streets and district names outside the search radius.
+export function radiusBounds([lon, lat]: Coordinates, meters: number): Bounds {
+  const radians = Math.PI / 180;
+  const angular = (meters + 0.01) / earthRadius;
+  const latDelta = angular / radians;
+  const lonDelta = Math.asin(Math.sin(angular) / Math.cos(lat * radians)) / radians;
+  return [lon - lonDelta, lat - latDelta, lon + lonDelta, lat + latDelta];
+}
+
 export function viewport(center: Coordinates, radius: number) {
   const sx = 111320 * Math.cos(center[1] * Math.PI / 180);
   const sy = 111195;
@@ -73,7 +85,7 @@ export function cellFiles(cells: Manifest['cells'], bounds: Bounds, kinds: Kind[
   return files;
 }
 export function nearby(rows: Row[], center: Coordinates, radius: number, kinds: Kind[]): Nearby[] {
-  const bbox = viewport(center, radius).bounds;
+  const bbox = radiusBounds(center, radius);
   const origin = { longitude: center[0], latitude: center[1] };
   const result = [];
   for (const row of rows) {
