@@ -1,0 +1,539 @@
+@font-face {
+  font-family: 'LINE Seed KR';
+  src: url('/fonts/line-seed-kr/LINESeedKR-Rg.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'LINE Seed KR';
+  src: url('/fonts/line-seed-kr/LINESeedKR-Bd.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --ui-font: 'LINE Seed KR',system-ui,sans-serif;
+  --ink: #203831;
+  --muted: #586960;
+  --line: #d6ded6;
+  --paper: #f5f6f1;
+  font-family: var(--ui-font);
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button,a {
+  touch-action: manipulation;
+}
+
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible {
+  outline: 3px solid #2a6c9d;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: .65;
+}
+
+.pocket-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #173c35;
+  color: #fff;
+  padding: 14px max(16px,calc((100vw - 670px) / 2));
+  gap: 10px;
+}
+
+.pocket-header>div {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.app-title {
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -1px;
+}
+
+.edition {
+  font-size: 12px;
+  color: #c5dad1;
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.connection i,.map-caption i,.pocket-filters i {
+  display: inline-block;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: #ebcb80;
+}
+
+.connection.connected i {
+  background: #99c8b4;
+}
+
+.pocket-main {
+  max-width: 700px;
+  margin: auto;
+  padding: 18px clamp(12px,4vw,20px) 28px;
+}
+
+.pocket-intro,.location-actions,.radius-row,.radius-row>div,.pocket-tools,.local-places>header,.place-detail header,.map-caption {
+  display: flex;
+  align-items: center;
+}
+
+.pocket-intro {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-tag {
+  color: #587467;
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pocket-intro h1 {
+  font-size: clamp(17px,4.6vw,22px);
+  letter-spacing: -.6px;
+  line-height: 1.45;
+  margin: 0;
+  word-break: keep-all;
+}
+
+.sun-note {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.sun-note b {
+  font-size: 13px;
+  color: var(--ink);
+  display: block;
+}
+
+.location-actions {
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.location-actions button,.radius-row button,.pocket-filters button,.more-places,.local-places p button {
+  background: white;
+  color: var(--ink);
+  border: 1px solid #bfcfc4;
+  border-radius: 6px;
+  min-height: 40px;
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.location-actions button:first-child {
+  color: #fff;
+  background: #315c4b;
+  border-color: #315c4b;
+}
+
+.location-actions button[aria-pressed=true],.radius-row button[aria-pressed=true] {
+  background: #254e41;
+  color: white;
+  border-color: #254e41;
+}
+
+.pocket-notice {
+  color: #465c4f;
+  background: #e8eee3;
+  border-left: 3px solid #698663;
+  margin: 7px 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.map-paper {
+  background: #fff;
+  border: 1px solid #c5d1c5;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.pocket-map {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 8/5;
+  user-select: none;
+}
+
+.pocket-map.is-picking {
+  cursor: crosshair;
+}
+
+.map-caption {
+  border-top: 1px solid var(--line);
+  padding: 7px 10px;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  line-height: 1.4;
+  font-size: 10px;
+}
+
+.map-caption i {
+  background: #3576bb;
+  margin-right: 2px;
+}
+
+.area-label,.map-scale text,.map-compass text {
+  fill: #52665b;
+  paint-order: stroke;
+  stroke: #f9faf4;
+  stroke-width: 2px;
+  font: 700 9px var(--ui-font);
+}
+
+.area-label {
+  text-anchor: middle;
+}
+
+.map-scale text,.map-compass text {
+  font-size: 8px;
+}
+
+.map-pin {
+  cursor: pointer;
+}
+
+.map-pin:focus-visible circle:nth-last-of-type(1) {
+  stroke: #0b221a;
+  stroke-width: 3;
+}
+
+.pin-number {
+  font: bold 7px system-ui;
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.radius-row {
+  gap: 9px;
+  justify-content: space-between;
+  margin: 12px 0 8px;
+}
+
+.radius-row>span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.radius-row>div {
+  gap: 4px;
+}
+
+.radius-row button {
+  min-height: 35px;
+  padding: 3px 9px;
+  font-size: 11px;
+}
+
+.pocket-filters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.pocket-filters button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  padding: 3px 8px;
+  min-height: 36px;
+  color: #58685f;
+  border-color: #cfd8cf;
+}
+
+.pocket-filters i {
+  width: 6px;
+  height: 6px;
+  background: #95a39b;
+}
+
+.pocket-filters button[aria-pressed=true] {
+  color: var(--cat);
+  border-color: var(--cat);
+  box-shadow: inset 0 0 0 1px var(--cat);
+  background: #fff;
+}
+
+.pocket-filters button[aria-pressed=true] i {
+  background: var(--cat);
+}
+
+.pocket-tools {
+  gap: 8px;
+  margin: 15px 0;
+}
+
+.pocket-tools>.map-tool-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex: 1;
+  min-height: 45px;
+  border: 1px solid #b7c6b9;
+  border-radius: 7px;
+  background: #e7eee5;
+  color: #284a39;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.local-places {
+  border-top: 1px solid #b7c6b9;
+}
+
+.local-places>header,.place-detail header {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.local-places h2,.place-detail h2,.place-dialog h2 {
+  font-size: 17px;
+  margin: 16px 0 12px;
+  letter-spacing: -.4px;
+}
+
+.local-places>header span,.local-places>p,.place-detail p,.pocket-footer {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.local-places ol,.place-dialog ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.local-places li button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+}
+
+.local-places li button[aria-pressed=true] {
+  background: #e7eee5;
+}
+
+.row-number {
+  min-width: 23px;
+  font-size: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.local-places li small,.local-places li strong {
+  display: block;
+}
+
+.local-places li small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.local-places li strong {
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.local-places li b {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #436050;
+}
+
+.more-places {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+}
+
+.place-detail {
+  margin-top: 12px;
+  border: 1px solid #b3c6b7;
+  border-left: 4px solid #47735c;
+  background: #fff;
+  padding: 7px 14px 13px;
+  border-radius: 5px;
+}
+
+.place-detail header {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.place-detail header button,.place-dialog header button {
+  background: transparent;
+  border: 0;
+  font-size: 23px;
+  min-height: 38px;
+  min-width: 38px;
+  color: var(--ink);
+}
+
+.place-detail h2 {
+  margin: 0 0 5px;
+}
+
+.place-detail p {
+  margin: 4px 0;
+}
+
+.place-detail a,.pocket-footer a {
+  color: #285a46;
+  text-underline-offset: 3px;
+}
+
+.place-detail a {
+  display: inline-block;
+  font-size: 13px;
+  padding: 9px 0;
+}
+
+.place-detail small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.pocket-footer {
+  padding-top: 12px;
+}
+
+.pocket-footer summary {
+  cursor: pointer;
+  min-height: 40px;
+  line-height: 40px;
+}
+
+.pocket-footer details p {
+  margin: 8px 0;
+}
+
+.place-dialog {
+  width: min(450px,calc(100vw - 24px));
+  max-height: 80vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  background: #fafbf7;
+  color: var(--ink);
+}
+
+.place-dialog::backdrop {
+  background: #142b25a3;
+}
+
+.place-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.place-dialog h2 {
+  margin: 0 0 6px;
+}
+
+.place-dialog label,.place-dialog p {
+  font-size: 12px;
+}
+
+.place-dialog label {
+  display: block;
+  margin: 10px 0 5px;
+}
+
+.place-dialog input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #97ad9f;
+  border-radius: 5px;
+}
+
+.place-dialog p {
+  color: var(--muted);
+}
+
+.place-dialog li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 3px;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+@media(max-width:340px) {
+  .radius-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .pocket-intro h1 {
+    font-size: 16px;
+  }
+  .location-actions {
+    flex-wrap: wrap;
+  }
+}
