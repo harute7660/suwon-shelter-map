@@ -2,7 +2,7 @@
 .sunlight-status summary { list-style: none; display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 8px 13px; border: 1px solid #dce2e6; border-radius: 9px; background: #fff; box-shadow: var(--ui-shadow); cursor: pointer; white-space: nowrap; }
 .sunlight-status summary::-webkit-details-marker { display: none; }
 .sunlight-status summary svg { color: #a26a22; flex: none; }
-.sunlight-status.night summary svg { color: #536eae; }
+.sunlight-status.night summary svg { fill: #f5cd60; color: #805c19; }
 .sunlight-status time { font-variant-numeric: tabular-nums; }
 .sunlight-status strong { font-weight: 700; }
 .sunlight-divider { height: 12px; width: 1px; background: #dde2e6; }

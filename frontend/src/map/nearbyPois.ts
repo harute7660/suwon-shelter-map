@@ -1,7 +1,6 @@
 import type { Point } from '../shared/types';
-import type { MapPoi, PoiCategory } from './poi';
+import { poiLabels, type MapPoi, type PoiCategory } from './poi';
 
-const kinds: Record<PoiCategory, string> = { convenience: '편의점', supermarket: '마트', fuel: '주유소', pharmacy: '약국', hospital: '병원·의원' };
 type PublicPoi = {
   id: string; name: string; category: PoiCategory; address: string;
   location: Point; position_note?: string | null; subcategory?: string | null;
@@ -25,11 +24,11 @@ export async function loadNearbyPois(origin: Point, radiusM: number, signal: Abo
   if (data.meta?.status !== 'ready' || !Array.isArray(data.items)) throw new Error('상가정보가 아직 준비되지 않았습니다.');
   signal.throwIfAborted();
   return data.items.map(item => {
-    if (!item.id || !item.name || !Object.hasOwn(kinds, item.category) ||
+    if (!item.id || !item.name || !Object.hasOwn(poiLabels, item.category) ||
       !Number.isFinite(item.location?.longitude) || !Number.isFinite(item.location?.latitude) ||
       item.location.longitude < 124 || item.location.longitude > 132 ||
       item.location.latitude < 32 || item.location.latitude > 40) throw new Error('시설 위치 정보를 확인하지 못했습니다.');
-    return { id: item.id, name: item.name, kind: kinds[item.category], category: item.category,
+    return { id: item.id, name: item.name, kind: poiLabels[item.category], category: item.category,
       location: item.location, address: item.address, positionNote: item.position_note || undefined,
       dataDate: data.meta.data_date, sourceUrl: data.meta.source_url,
       ...(item.category === 'hospital' && typeof item.subcategory === 'string' && item.subcategory.trim()

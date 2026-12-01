@@ -1,0 +1,78 @@
+/* The marker is positioned by MapLibre. Only its caption extends below the dot. */
+.origin-summary {
+  --summary-ink: #243e44;
+  --summary-surface: #f8fcfa;
+  --summary-edge: #355563;
+  --summary-rule: #d2dedd;
+  --summary-muted: #526667;
+  --shelter-ink: #226853;
+  --water-ink: #236897;
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  text-align: start;
+  width: max-content;
+  max-width: min(238px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 3px 5px;
+  border: 1px solid var(--summary-edge);
+  border-radius: 0;
+  background: var(--summary-surface);
+  box-shadow: 0 1px 4px #10232b26;
+  color: var(--summary-ink);
+  font: 400 11px/1.4 var(--ui-font, sans-serif);
+  white-space: nowrap;
+  cursor: zoom-in;
+}
+.origin-summary[data-night="true"] {
+  --summary-ink: #eef6f8;
+  --summary-surface: #23343f;
+  --summary-edge: #f3cf70;
+  --summary-rule: #43535c;
+  --summary-muted: #b6c7cc;
+  --shelter-ink: #9dddc2;
+  --water-ink: #9fcff4;
+}
+.origin-summary:focus-visible { outline: 2px solid #528fee; outline-offset: 3px; }
+.origin-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 14px;
+}
+.origin-radius {
+  color: var(--summary-muted);
+  font-size: 10px;
+  line-height: 13px;
+  padding-bottom: 1px;
+}
+.origin-radius strong { font-size: 12px; color: var(--summary-ink); }
+.origin-group {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  padding-block: 1px;
+}
+.origin-group + .origin-group { border-top: 1px solid var(--summary-rule); }
+.origin-group:last-child { padding-bottom: 0; }
+.origin-group-name { color: var(--summary-muted); font-size: 10px; font-weight: 700; }
+.origin-group-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 5px;
+}
+.origin-count svg { width: 11px; height: 11px; color: var(--shelter-ink); }
+.origin-count.water svg { color: var(--water-ink); }
+.origin-count.fuel svg { color: #885a1e; }
+.origin-count.supermarket svg { color: #735695; }
+.origin-count.hospital svg { color: #a14d46; }
+.origin-count.pharmacy svg { color: #176c79; }
+[data-night="true"] .origin-count.fuel svg { color: #e9bd7f; }
+[data-night="true"] .origin-count.supermarket svg { color: #c9b4eb; }
+[data-night="true"] .origin-count.hospital svg { color: #eeb2a9; }
+[data-night="true"] .origin-count.pharmacy svg { color: #8ed8de; }
+.origin-count b { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }

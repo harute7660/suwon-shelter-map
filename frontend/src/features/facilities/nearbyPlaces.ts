@@ -10,10 +10,10 @@ export type NearbyPlace = {
 
 export function nearbyPlaces(shelters: Shelter[], facilities: Facility[], origin: Point | null,
   radius: number, showShelters: boolean, showWater: boolean) {
-  if (!origin) return { total: 0, items: [] as NearbyPlace[] };
+  const counts = { shelter: 0, water: 0 };
+  if (!origin) return { total: 0, counts, items: [] as NearbyPlace[] };
   type Candidate = { item: Shelter | Facility; id: string; kind: NearbyPlace['kind']; distanceM: number };
   const nearest: Candidate[] = [];
-  let total = 0;
   // Latitude separation is a lower bound on spherical distance. Use Turf's
   // radius and a small rounding margin; the exact distance still decides inclusion.
   const latitudeDelta = radius / earthRadius * 180 / Math.PI + 1e-9;
@@ -25,7 +25,7 @@ export function nearbyPlaces(shelters: Shelter[], facilities: Facility[], origin
       && Math.abs(origin.latitude - item.location.latitude) > latitudeDelta) return;
     const distanceM = distanceMeters(origin, item.location);
     if (!(distanceM <= radius)) return;
-    total += 1;
+    counts[kind] += 1;
     const candidate = { item, id: `${kind}:${item.id}`, kind, distanceM };
     if (nearest.length === 50 && compare(candidate, nearest[49]) >= 0) return;
     // Keep only the first 50, inserting after equal keys to retain stable ties.
@@ -41,7 +41,7 @@ export function nearbyPlaces(shelters: Shelter[], facilities: Facility[], origin
   };
   if (showShelters) for (const shelter of shelters) consider(shelter, 'shelter');
   if (showWater) for (const facility of facilities) if (facility.kind === 'water') consider(facility, 'water');
-  return { total, items: nearest.map(({ item, id, kind, distanceM }, i) => ({
+  return { total: counts.shelter + counts.water, counts, items: nearest.map(({ item, id, kind, distanceM }, i) => ({
     ...item,
     ...(kind === 'water' ? { address: item.address || '주소 미제공', waterUsage: (item as Facility).water_usage } : {}),
     id, kind, distanceM, rank: i + 1,
