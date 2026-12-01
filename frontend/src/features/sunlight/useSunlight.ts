@@ -9,16 +9,15 @@ export function useSunlight(point: Point | null) {
 
   useEffect(() => {
     if (latitude === undefined || longitude === undefined) return;
-    const refresh = () => setNow(new Date());
-    const onVisibility = () => { if (document.visibilityState === 'visible') refresh(); };
+    const refresh = () => { if (!document.hidden) setNow(new Date()); };
     refresh();
     const timer = window.setInterval(refresh, 30_000);
     window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('visibilitychange', refresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
-      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('visibilitychange', refresh);
     };
   }, [latitude, longitude]);
 

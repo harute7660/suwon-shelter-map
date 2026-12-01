@@ -62,8 +62,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .area-fields label > span { font-size: 12px; color: var(--ui-muted); font-weight: 400; }
 .building-search { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; color: var(--ui-text); background: #fff; font-size: 13px; }
 .building-search > span { display: flex; margin: 0; }
-.locate-button { display: grid; place-items: center; color: var(--ui-accent); border-color: var(--ui-border); border-radius: 8px; box-shadow: var(--ui-shadow); }
-.map-dimension { border-color: var(--ui-border); color: var(--ui-text); }
 
 .facility-categories { padding: 12px; border: 1px solid var(--ui-border); border-radius: 8px; box-shadow: var(--ui-shadow); }
 .facility-categories legend { margin-bottom: 10px; font-size: 13px; color: var(--ui-text); }
@@ -228,8 +226,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .toolbar-filter { padding: 4px; }
   .toolbar-filter .area-fields select { font-size: 12px; min-height: 40px; }
   .building-search { padding: 8px; min-height: 40px; font-size: 0; }
-  .locate-button { width: 31px; height: 34px; top: 159px; border-radius: 5px; }
-  .locate-button svg { width: 20px; height: 20px; }
+
   .facility-categories { padding: 10px; max-width: 340px; }
   .facility-categories legend { font-size: 12px; margin-bottom: 8px; }
   .filter-count { font-size: 10px; }

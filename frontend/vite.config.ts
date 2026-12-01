@@ -6,6 +6,14 @@ const domain = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN || 'app.gith
 const webPort = process.env.WEB_PORT || '8080';
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Keep the map engine in the browser cache across guide-only releases.
+        codeSplitting: { groups: [{ name: 'maplibre', test: /node_modules[\\/]maplibre-gl[\\/]dist[\\/]maplibre-gl\.mjs$/ }] },
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,

@@ -30,6 +30,7 @@ export function App() {
   const [location, setLocation] = useState<LocationChoice | null>(null);
   const [mapMode, setMapMode] = useState<'nearby' | 'regions'>('nearby');
   const [dialogOpen, setDialogOpen] = useState(true);
+  const locationButton = useRef<HTMLButtonElement>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [province, setProvince] = useState('');
@@ -113,7 +114,10 @@ export function App() {
       if (id === routeLocationRequest.current) setRouteLocating(false);
     }
   }
-  useEffect(() => () => { routeLocationRequest.current += 1; }, []);
+  useEffect(() => () => {
+    requestId.current += 1;
+    routeLocationRequest.current += 1;
+  }, []);
   const chooseLocation = useCallback((choice: LocationChoice) => {
     setMapMode('nearby');
     clearRoutes(); setRouteOrigin(null);
@@ -158,7 +162,12 @@ export function App() {
       if (id === requestId.current) { setLocationError(error instanceof Error ? error.message : '현재 위치를 확인하지 못했습니다.'); setDialogOpen(true); }
     } finally { if (id === requestId.current) setLocating(false); }
   }, [chooseLocation]);
-  useEffect(() => { void locate(); return () => { requestId.current += 1; }; }, [locate]);
+  function closeLocationDialog() {
+    requestId.current += 1;
+    setLocating(false); setLocationError(''); setDialogOpen(false);
+    setPicking(false); setDraft(null);
+    if (document.activeElement === document.body) locationButton.current?.focus();
+  }
   function changeProvince(value: string) { requestId.current += 1; setLocating(false); setProvince(value); setDistrict(''); }
   function changeDistrict(value: string) {
     requestId.current += 1; setLocating(false); setDistrict(value);
@@ -218,7 +227,6 @@ export function App() {
     requestId.current += 1; setLocating(false); setLocationError('');
     setMapMode(mode); setDialogOpen(false); setListOpen(false); setSelectedId(null);
     closeDirections();
-    if (mode === 'nearby' && !location) setDialogOpen(true);
   }
   const moved = location && distanceMeters(location.point, center) > 200;
   const pending = (showShelters && (shelters.loading || !!shelters.error || shelters.data?.meta.status !== 'ready')) || (showWater && (facilities.loading || !!facilities.error || facilities.data?.meta.status !== 'ready'));
@@ -238,10 +246,12 @@ export function App() {
         <button type="button" aria-pressed={mapMode === 'nearby'} disabled={picking} onClick={() => changeMapMode('nearby')}>내 주변</button>
         <button type="button" aria-pressed={mapMode === 'regions'} disabled={picking} onClick={() => changeMapMode('regions')}>지역별 분포</button>
       </div>
-      <button className="header-location" aria-label="위치 설정" disabled={routePicking} onClick={() => setDialogOpen(true)}><UiIcon name="locate" /><span>위치 설정</span></button>
+      <button ref={locationButton} className="header-location" aria-label="위치 설정" disabled={routePicking} onClick={() => setDialogOpen(true)}><UiIcon name="locate" /><span>위치 설정</span></button>
     </header>
     <main className="map-stage">
       <MapView region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
+        locationControl={mapMode === 'nearby' && !routePicking &&
+          <button type="button" className="map-tool-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}><UiIcon name="locate" /></button>}
         originRegionName={location?.regionCenter ? location.name : undefined}
         pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
         shelterCount={showShelters && shelters.data?.meta.status === 'ready' ? nearby.counts.shelter : null}
@@ -251,7 +261,6 @@ export function App() {
       {mapMode === 'nearby' && !routePicking && <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
           <button className="building-search" onClick={() => setDialogOpen(true)}><span><UiIcon name="search" /></span> 건물·주소 찾기</button></div>
-        <button className="locate-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}><UiIcon name="locate" /></button>
       </div>}
       {mapMode === 'nearby' && !picking && <CategoryFilters pois={pois} onPoi={(kind, value) => setPois(current => ({ ...current, [kind]: value }))} shelters={showShelters} water={showWater}
         onDirections={() => openDirections()}
@@ -297,9 +306,9 @@ export function App() {
       onPickOrigin={pickRouteOrigin} onSelect={selectDestination} onClose={closeDirections} />}
     {dialogOpen && <LocationDialog {...areaProps} shelters={all} locating={locating} locationError={locationError}
       onManualInput={() => { requestId.current += 1; setLocating(false); }}
-      onLocate={() => void locate()} onChoose={choosePlace} onPickMap={startPicking} hasLocation={!!location}
+      onLocate={() => void locate()} onChoose={choosePlace} onPickMap={startPicking}
       onExploreRegions={() => changeMapMode('regions')}
-      onClose={() => { requestId.current += 1; setLocating(false); setDialogOpen(false); setPicking(false); setDraft(null); if (location) setFocus({ point: location.point, zoom: 14 }); }} />}
+      onClose={closeLocationDialog} />}
   </div>;
 }
 
