@@ -1,0 +1,10 @@
+.place-detail .pocket-water {
+  border-block-start: 1px solid #c9d9d2;
+  margin-block-start: .7rem;
+  padding-block-start: .65rem;
+}
+.pocket-water h3 { margin: 0 0 .35rem; font-size: .85rem; color: #275b61; }
+.place-detail .pocket-water p { margin: 0; }
+.pocket-water strong { margin-inline-end: .6rem; }
+.pocket-water span { white-space: nowrap; color: #215272; font-variant-numeric: tabular-nums; }
+.place-detail .pocket-water small { display: block; margin: .2rem 0; }
