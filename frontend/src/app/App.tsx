@@ -15,7 +15,7 @@ import { AreaFields, LocationDialog } from '../features/location/LocationDialog'
 import { buildSearchAreas, deviceLocation, formatDistance, isSupportedLocation, SEOUL, type LocationChoice, type PlaceOption } from '../features/location/location';
 import { useDistribution } from '../features/distribution/useDistribution';
 import { DistributionPanel } from '../features/distribution/DistributionPanel';
-import type { RegionFeature, RegionMapState } from '../features/distribution/types';
+import type { RegionCategory, RegionFeature, RegionMapState } from '../features/distribution/types';
 
 export function App() {
   const walking = useWalkingRoutes();
@@ -29,24 +29,6 @@ export function App() {
   const areas = useMemo(() => buildSearchAreas(all), [all]);
   const [location, setLocation] = useState<LocationChoice | null>(null);
   const [mapMode, setMapMode] = useState<'nearby' | 'regions'>('nearby');
-  const distribution = useDistribution(mapMode === 'regions', location?.point ?? null);
-  // Region browsing also follows local daylight when location permission was skipped.
-  const regionCenter = distribution.selected?.properties.center ?? distribution.parent?.properties.center
-    ?? distribution.collection.features[0]?.properties.center;
-  const sunlight = useSunlight(location?.point ?? (mapMode === 'regions'
-    ? regionCenter ? { longitude: regionCenter[0], latitude: regionCenter[1] } : SEOUL : null));
-  const regionNight = sunlight ? !sunlight.isDay : false;
-  const regionMap: RegionMapState | null = useMemo(() => mapMode === 'regions' ? {
-    collection: distribution.collection, category: distribution.category, metric: distribution.metric,
-    selectedCode: distribution.selected?.properties.code ?? null, threeD: distribution.threeD, night: regionNight,
-    waterShelters: distribution.waterShelters, selectedWaterShelterId: distribution.selectedWaterShelterId,
-    onSelectWaterShelter: distribution.onSelectWaterShelter, onClearWaterShelter: distribution.onClearWaterShelter,
-    focusRegion: distribution.waterDetail ? distribution.selected : null,
-    waterDetail: distribution.waterDetail,
-    onSelect: distribution.onSelect, onToggle3D: () => distribution.setThreeD(value => !value),
-  } : null, [mapMode, distribution.collection, distribution.category, distribution.metric, distribution.selected,
-    distribution.threeD, distribution.onSelect, distribution.setThreeD, regionNight, distribution.waterShelters,
-    distribution.selectedWaterShelterId, distribution.onSelectWaterShelter, distribution.onClearWaterShelter, distribution.waterDetail]);
   const [dialogOpen, setDialogOpen] = useState(true);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
@@ -140,6 +122,33 @@ export function App() {
     setSelectedId(null); setVisibleRows(10); setListOpen(false);
     setFocus({ point: choice.point, zoom: 14 });
   }, [clearRoutes]);
+  const exploreRegion = useCallback((feature: RegionFeature, category: RegionCategory) => {
+    const [longitude, latitude] = feature.properties.center;
+    setRadiusM(2000);
+    if (category === 'shelter') setShowShelters(true);
+    else if (category === 'water') setShowWater(true);
+    else setPois(current => ({ ...current, [category]: true }));
+    chooseLocation({ point: { longitude, latitude }, source: 'map', regionCenter: true, name: `${feature.properties.name} 중심`,
+      address: `${feature.properties.parent_name} ${feature.properties.name}` });
+  }, [chooseLocation]);
+  const distribution = useDistribution(mapMode === 'regions', location?.point ?? null, exploreRegion);
+  // Region browsing also follows local daylight when location permission was skipped.
+  const regionCenter = distribution.selected?.properties.center ?? distribution.parent?.properties.center
+    ?? distribution.collection.features[0]?.properties.center;
+  const sunlight = useSunlight(location?.point ?? (mapMode === 'regions'
+    ? regionCenter ? { longitude: regionCenter[0], latitude: regionCenter[1] } : SEOUL : null));
+  const regionNight = sunlight ? !sunlight.isDay : false;
+  const regionMap: RegionMapState | null = useMemo(() => mapMode === 'regions' ? {
+    collection: distribution.collection, category: distribution.category, metric: distribution.metric,
+    selectedCode: distribution.selected?.properties.code ?? null, threeD: distribution.threeD, night: regionNight,
+    waterShelters: distribution.waterShelters, selectedWaterShelterId: distribution.selectedWaterShelterId,
+    onSelectWaterShelter: distribution.onSelectWaterShelter, onClearWaterShelter: distribution.onClearWaterShelter,
+    focusRegion: distribution.waterDetail ? distribution.selected : null,
+    waterDetail: distribution.waterDetail,
+    onSelect: distribution.onSelect, onToggle3D: () => distribution.setThreeD(value => !value),
+  } : null, [mapMode, distribution.collection, distribution.category, distribution.metric, distribution.selected,
+    distribution.threeD, distribution.onSelect, distribution.setThreeD, regionNight, distribution.waterShelters,
+    distribution.selectedWaterShelterId, distribution.onSelectWaterShelter, distribution.onClearWaterShelter, distribution.waterDetail]);
   const locate = useCallback(async () => {
     const id = ++requestId.current; setLocating(true); setLocationError('');
     try {
@@ -211,15 +220,6 @@ export function App() {
     closeDirections();
     if (mode === 'nearby' && !location) setDialogOpen(true);
   }
-  function exploreRegion(feature: RegionFeature) {
-    const [longitude, latitude] = feature.properties.center;
-    setRadiusM(2000);
-    if (distribution.category === 'shelter') setShowShelters(true);
-    else if (distribution.category === 'water') setShowWater(true);
-    else setPois(current => ({ ...current, [distribution.category]: true }));
-    chooseLocation({ point: { longitude, latitude }, source: 'map', name: `${feature.properties.name} 중심 주변`,
-      address: `${feature.properties.parent_name} ${feature.properties.name} · 중심점 반경 2km` });
-  }
   const moved = location && distanceMeters(location.point, center) > 200;
   const pending = (showShelters && (shelters.loading || !!shelters.error || shelters.data?.meta.status !== 'ready')) || (showWater && (facilities.loading || !!facilities.error || facilities.data?.meta.status !== 'ready'));
   const totalText = pending && nearby.total === 0 ? '데이터 확인 필요' : nearby.total > nearby.items.length ? `${nearby.total}곳 중 가까운 ${nearby.items.length}곳` : `${nearby.total}곳`;
@@ -242,11 +242,12 @@ export function App() {
     </header>
     <main className="map-stage">
       <MapView region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
+        originRegionName={location?.regionCenter ? location.name : undefined}
         pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
         shelterCount={showShelters && shelters.data?.meta.status === 'ready' ? nearby.counts.shelter : null}
         waterCount={showWater && facilities.data?.meta.status === 'ready' ? nearby.counts.water : null}
         selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} onPoiDirections={openPoiDirections} />
-      {mapMode === 'regions' && <DistributionPanel model={distribution} onExplore={exploreRegion} night={regionNight} />}
+      {mapMode === 'regions' && <DistributionPanel model={distribution} night={regionNight} />}
       {mapMode === 'nearby' && !routePicking && <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
           <button className="building-search" onClick={() => setDialogOpen(true)}><span><UiIcon name="search" /></span> 건물·주소 찾기</button></div>

@@ -2,7 +2,7 @@ import type { Point, Shelter } from '../../shared/types';
 import type { components } from '../../shared/api.generated';
 import { distanceMeters } from '../../shared/geo';
 
-export type LocationChoice = { point: Point; name: string; address: string; source: 'gps' | 'search' | 'map'; accuracy?: number };
+export type LocationChoice = { point: Point; name: string; address: string; source: 'gps' | 'search' | 'map'; accuracy?: number; regionCenter?: true };
 export type SearchArea = { province: string; district: string; center: Point; west: number; south: number; east: number; north: number };
 export type PlaceOption = components['schemas']['Place'];
 export type NearbyShelter = Shelter & { distanceM: number; rank: number };
