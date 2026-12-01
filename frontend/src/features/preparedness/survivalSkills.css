@@ -1,0 +1,40 @@
+.survival-skills { max-width: 720px; margin-inline: auto; }
+.survival-skill-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 6px; margin-bottom: 18px; }
+.survival-skill-picker button {
+  flex: 1; min-height: 40px; padding: 6px 10px; border: 1px solid #adb9af;
+  border-radius: 5px; background: #fff; color: #354a40; font-size: 13px; font-weight: 700;
+}
+.survival-skill-picker button[aria-pressed="true"] { background: #284c41; color: #fff; border-color: #284c41; }
+.survival-skill-content { overflow-wrap: anywhere; }
+.survival-skill-content h3 { margin: 0 0 8px; color: #25392e; font-size: 20px; line-height: 1.4; }
+.survival-skill-reference {
+  display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 16px 0 19px; padding: 10px 0;
+  border-block: 1px solid #d7ded7;
+}
+.survival-skill-reference dt { color: #52635a; font-size: 12px; }
+.survival-skill-reference dd { margin: 3px 0 0; color: #263b31; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.skill-compass {
+  display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 18px;
+  margin: 14px 0 22px; padding: 12px 0; border-block: 1px solid #d7ded7;
+}
+.skill-compass-face { width: 100%; height: auto; color: #557268; }
+.skill-compass-face text { fill: #415b50; font: 700 12px system-ui, sans-serif; }
+.skill-compass strong { color: #304438; font-size: 14px; }
+.skill-compass p, .survival-practice p { margin: 4px 0 8px; color: #536058; font-size: 13px; line-height: 1.65; }
+.skill-compass-choices { display: flex; flex-wrap: wrap; gap: 4px; }
+.skill-compass-choices button {
+  min-height: 36px; background: #fff; border: 1px solid #a8b8af; border-radius: 4px;
+  padding: 3px 9px; color: #354a40; font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.skill-compass-choices button[aria-pressed=true] { background: #284c41; color: #fff; border-color: #284c41; }
+.survival-practice { margin: 14px 0 18px; border-top: 1px solid #d7ded7; }
+.survival-practice details { border-bottom: 1px solid #d7ded7; }
+.survival-practice summary { padding: 12px 2px; color: #314c40; font-size: 13px; font-weight: 700; cursor: pointer; }
+.survival-practice p { padding: 0 4px 6px; }
+@media (max-width: 450px) {
+  .survival-skill-picker { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .survival-skill-picker button { padding-inline: 3px; font-size: 12px; }
+  .survival-skill-reference { gap: 8px 14px; }
+  .skill-compass { grid-template-columns: 62px minmax(0, 1fr); gap: 12px; }
+  .skill-compass-choices button { padding: 3px 6px; min-height: 40px; }
+}

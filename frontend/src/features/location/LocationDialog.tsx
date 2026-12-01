@@ -18,7 +18,7 @@ export function AreaFields({ areas, province, district, onProvince, onDistrict, 
   </div>;
 }
 
-type Props = AreaProps & { shelters: Shelter[]; locating: boolean; locationError: string; onLocate: () => void; onManualInput: () => void; onChoose: (place: PlaceOption) => void; onPickMap: () => void; onClose: () => void; hasLocation: boolean; onExploreRegions?: () => void };
+type Props = AreaProps & { shelters: Shelter[]; locating: boolean; locationError: string; onLocate: () => void; onManualInput: () => void; onChoose: (place: PlaceOption) => void; onPickMap: () => void; onClose: () => void; onExploreRegions?: () => void };
 export function LocationDialog(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const controller = useRef<AbortController | null>(null);
@@ -46,9 +46,13 @@ export function LocationDialog(props: Props) {
     } catch (err) { if (!request.signal.aborted) setError(err instanceof Error ? err.message : '장소 검색에 연결하지 못했습니다.'); }
     finally { if (!request.signal.aborted) setBusy(false); }
   }
-  return <dialog className="location-dialog" ref={dialog} aria-labelledby="location-title" onCancel={event => { event.preventDefault(); props.hasLocation ? props.onClose() : props.onPickMap(); }}>
-    <div className="dialog-heading"><h1 id="location-title">위치 설정</h1>{props.hasLocation && <button className="icon-button" aria-label="위치 설정 닫기" onClick={props.onClose}><UiIcon name="close" /></button>}</div>
-    <p className="dialog-description">주변 시설을 찾을 기준 위치를 정해 주세요.</p>
+  function dismiss() {
+    dialog.current?.close();
+    props.onClose();
+  }
+  return <dialog className="location-dialog" ref={dialog} aria-labelledby="location-title" aria-describedby="location-description" onCancel={event => { event.preventDefault(); dismiss(); }}>
+    <div className="dialog-heading"><h1 id="location-title">위치 설정</h1><button type="button" className="icon-button" aria-label="위치 설정 닫기" onClick={dismiss}><UiIcon name="close" /></button></div>
+    <p id="location-description" className="dialog-description">위치를 정하면 가까운 시설을 찾을 수 있어요. 지도를 먼저 둘러보려면 이 창을 닫으세요.</p>
     <button className="button primary gps-start" onClick={props.onLocate} disabled={props.locating}><UiIcon name="locate" />{props.locating ? '현재 위치 확인 중…' : '현재 위치로 찾기'}</button>
     {props.locationError && <p className="inline-message" role="status">{props.locationError}</p>}
     <div className="divider"><span>또는 직접 검색</span></div>

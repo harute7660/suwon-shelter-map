@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
@@ -28,6 +29,7 @@ import { mountWaterPair } from './waterPairOverlay';
 import { createNearbyMapDataUpdater } from './nearbyMapData';
 import { BASEMAP_STYLE, MAP_LOADING, watchMapRecovery, type MapNotice } from './mapRecovery';
 import './mapNotice.css';
+import './mapTools.css';
 import { EmergencyTools } from '../features/preparedness/EmergencyTools';
 import { OriginSummary } from './OriginSummary';
 import { FACILITY_DETAIL_ZOOM } from './facilityZoom';
@@ -38,7 +40,7 @@ const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 const NO_POIS: MapPoi[] = [];
 export type MapFocus = { point: Point; zoom: number };
 type Props = { region: RegionMapState | null; sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
-  shelterCount: number | null; waterCount: number | null; originRegionName?: string;
+  shelterCount: number | null; waterCount: number | null; originRegionName?: string; locationControl: ReactNode;
   pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void; onPoiDirections: (poi: MapPoi) => void };
 
 function appendWalkingDirections(content: HTMLElement, route: WalkingRoute | undefined, buttonLabel: string, onClick: () => void) {
@@ -432,10 +434,13 @@ export function MapView(props: Props) {
         }} />}
     </>, originElement)}
     <div ref={container} className="map-canvas" aria-label={props.region ? '구·동별 시설 분포 지도' : '내 주변 대피소와 비상급수시설 지도'} />
-    <button className="map-dimension" onClick={toggle3D} aria-label="입체 지도 전환" disabled={props.region?.waterDetail}
-      title={props.region?.waterDetail ? '대피소 위치를 확인하는 동안 평면 지도를 표시합니다.' : undefined}
-      aria-pressed={props.region?.threeD ?? threeD}>{(props.region?.threeD ?? threeD) ? '2D' : '3D'}</button>
-    <EmergencyTools />
+    <div className="map-tool-rail" role="group" aria-label="지도 도구">
+      {props.locationControl}
+      <button className="map-tool-button" type="button" onClick={toggle3D} aria-label="입체 지도 전환" disabled={props.region?.waterDetail}
+        title={props.region?.waterDetail ? '대피소 위치를 확인하는 동안 평면 지도를 표시합니다.' : undefined}
+        aria-pressed={props.region?.threeD ?? threeD}>{(props.region?.threeD ?? threeD) ? '2D' : '3D'}</button>
+      <EmergencyTools />
+    </div>
     {!props.region && !poi && !poiChoices.length && !props.picking && Object.values(props.pois).some(Boolean) && poiStatus && <div className="poi-hint" role="status">{poiStatus}{poiFailed && <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button>}</div>}
     {notice && <div className="map-notice" role="status">
       <span>{notice.message}</span>

@@ -1,0 +1,76 @@
+.map-stage {
+  --map-tool-size: 40px;
+  --map-tool-glyph: 18px;
+  --map-tool-gap: 6px;
+  --map-tool-edge: 10px;
+  --map-tool-top: 20px;
+}
+
+.map-canvas .maplibregl-ctrl-top-right {
+  top: var(--map-tool-top);
+  right: var(--map-tool-edge);
+}
+.map-canvas .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 0; }
+.map-canvas .maplibregl-ctrl-group button {
+  width: var(--map-tool-size);
+  height: var(--map-tool-size);
+}
+.map-canvas .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  /* MapLibre's zoom artwork includes padding inside its SVG viewBox. */
+  background-size: calc(var(--map-tool-glyph) * 2);
+}
+
+/* The native zoom control occupies the first two rows of the rail. */
+.map-tool-rail {
+  position: absolute;
+  right: var(--map-tool-edge);
+  top: calc(var(--map-tool-top) + var(--map-tool-size) * 2 + var(--map-tool-gap));
+  z-index: 2;
+  display: grid;
+  gap: var(--map-tool-gap);
+}
+.map-tool-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: var(--map-tool-size);
+  height: var(--map-tool-size);
+  padding: 0;
+  border: 1px solid #b7c4be;
+  border-radius: 5px;
+  background: #fff;
+  color: #304d45;
+  box-shadow: var(--ui-shadow);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+}
+.map-tool-button > svg {
+  display: block;
+  flex: none;
+  width: var(--map-tool-glyph);
+  height: var(--map-tool-glyph);
+}
+.map-tool-button > span {
+  font-size: 10px;
+  line-height: 12px;
+  letter-spacing: -.45px;
+  white-space: nowrap;
+}
+.map-tool-button:enabled:hover, .map-tool-button[aria-pressed="true"] {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+.map-tool-button:disabled { cursor: default; opacity: .65; }
+
+@media (max-width: 959px) {
+  .map-stage { --map-tool-size: 44px; --map-tool-top: 13px; }
+  .map-stage .map-toolbar,
+  .map-stage .facility-categories,
+  .map-stage .distribution-panel {
+    right: calc(var(--map-tool-edge) + var(--map-tool-size) + var(--map-tool-gap));
+  }
+}
