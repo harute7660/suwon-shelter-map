@@ -1,7 +1,31 @@
+import { existsSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CHECKLIST_KEY, loadChecklist, parseChecklist, saveChecklist } from './checklist';
+import { BAG_ITEMS } from './content';
+import { BAG_PRODUCTS } from './bagProducts';
 
 afterEach(() => vi.unstubAllGlobals());
+it('gives every listed item a distinct, restorable ID and its own pixel illustration', () => {
+  const ids = BAG_ITEMS.map(item => item.id);
+  expect(parseChecklist(JSON.stringify(ids))).toEqual(ids);
+  for (const id of ids) {
+    for (const path of [`${id}.jpg`, `thumb/${id}.webp`, `detail/${id}.webp`]) {
+      const image = new URL(`../../../public/images/emergency/${path}`, import.meta.url);
+      expect(existsSync(image), path).toBe(true);
+    }
+  }
+});
+it('links every supply to a specific Coupang listing and retains full-bag items in a saved checklist', () => {
+  expect(Object.keys(BAG_PRODUCTS).sort()).toEqual(BAG_ITEMS.map(item => item.id).sort());
+  for (const { productId, label } of Object.values(BAG_PRODUCTS)) {
+    expect(productId).toMatch(/^\d+$/);
+    expect(label.trim().length).toBeGreaterThan(0);
+  }
+  const compact = BAG_ITEMS.filter(item => item.compact).map(item => item.id);
+  expect(compact).toContain('medicine');
+  expect(compact).not.toContain('repair-tape');
+  expect(parseChecklist('["medicine","repair-tape"]')).toEqual(['medicine', 'repair-tape']);
+});
 it('recovers from malformed and outdated persisted checklist data', () => {
   expect(parseChecklist('{broken')).toEqual([]);
   expect(parseChecklist('{"water":true}')).toEqual([]);
