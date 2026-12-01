@@ -86,8 +86,8 @@ export function WalkingRouteDialog({ origin, destination, candidates, locating, 
       <section className="route-ui-stop route-ui-origin" aria-label="출발지">
         <span className="route-ui-stop-marker" aria-hidden="true" />
         <div className="route-ui-stop-content">
-          <div className="route-ui-label-row"><span className="route-ui-label">출발</span>{(gpsOrigin || mapOrigin) && <span className="route-ui-origin-badge">{mapOrigin ? '직접 선택' : '기기 위치'}</span>}</div>
-          <strong>{mapOrigin ? '지도에서 선택한 출발지' : gpsOrigin ? '내 현재 위치' : '출발지를 설정해 주세요'}</strong>
+          <div className="route-ui-label-row"><span className="route-ui-label">출발</span>{(gpsOrigin || mapOrigin) && <span className="route-ui-origin-badge">{mapOrigin?.regionCenter ? '지역 중심' : mapOrigin ? '직접 선택' : '기기 위치'}</span>}</div>
+          <strong>{mapOrigin?.regionCenter ? mapOrigin.name : mapOrigin ? '지도에서 선택한 출발지' : gpsOrigin ? '내 현재 위치' : '출발지를 설정해 주세요'}</strong>
           {gpsOrigin ? <p>{accuracy !== undefined && Number.isFinite(accuracy)
             ? `기기 위치 · 오차 약 ${Math.round(accuracy).toLocaleString()}m` : '기기에서 확인한 위치를 출발지로 사용합니다.'}</p>
             : mapOrigin ? <p>{mapOrigin.address || `${mapOrigin.point.latitude.toFixed(5)}, ${mapOrigin.point.longitude.toFixed(5)} · 지도에서 선택`}</p>

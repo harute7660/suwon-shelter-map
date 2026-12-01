@@ -17,8 +17,9 @@ function model(): DistributionModel {
     onSelect: vi.fn(), onBack: vi.fn(), retry: vi.fn(), setProvince: vi.fn(), setCategory: vi.fn(), setMetric: vi.fn(), setThreeD: vi.fn() };
 }
 it('labels the drilldown as a 2km vicinity, never all facilities in the selected dong', () => {
-  const html = renderToStaticMarkup(<DistributionPanel model={model()} onExplore={vi.fn()} />);
-  expect(html).toContain('동 중심 주변 2km 보기');
+  const html = renderToStaticMarkup(<DistributionPanel model={model()} />);
+  expect(html).toContain('중심 반경 2km');
+  expect(html).not.toContain('동 중심 주변 2km 보기');
   expect(html).toContain('연무동');
   expect(html).toContain('안전도나 현재 개방 여부를 뜻하지 않습니다');
   expect(html).not.toContain('1km²당 시설 수');
@@ -27,17 +28,17 @@ it('labels the drilldown as a 2km vicinity, never all facilities in the selected
 it('shows a numerator and denominator with percentage and keeps errors distinct from no matches', () => {
   const value = model(); value.category = 'shelter'; value.metric = 'water_access'; value.waterDetail = true;
   value.waterError = '대피소 목록 조회 실패';
-  const html = renderToStaticMarkup(<DistributionPanel model={value} onExplore={vi.fn()} />);
+  const html = renderToStaticMarkup(<DistributionPanel model={value} />);
   expect(html).toContain('75%');
   expect(html).toContain('4곳 중 3곳');
   expect(html).toContain('직선 500m');
   expect(html).toContain('대피소 목록 조회 실패');
   expect(html).not.toContain('조건에 맞는 등록 대피소가 없습니다');
-  expect(html).not.toContain('동 중심 주변 2km 보기');
+  expect(html).not.toContain('중심 반경 2km');
 });
 it('shows load failure and retry rather than a false zero-facility result', () => {
   const value = model(); value.selected = null; value.error = '지역 데이터 조회 실패'; value.collection.features = [];
-  const html = renderToStaticMarkup(<DistributionPanel model={value} onExplore={vi.fn()} />);
+  const html = renderToStaticMarkup(<DistributionPanel model={value} />);
   expect(html).toContain('지역 데이터 조회 실패');
   expect(html).toContain('다시 시도');
   expect(html).not.toContain('0곳 집계');
@@ -48,7 +49,7 @@ it.each([false, true])('shares the map gradient and row colors with the count si
   value.collection.features = [10, 20, 30, 40, 50].map((count, index) => ({ ...dong, properties: {
     ...dong.properties, code: String(index), name: `지역 ${index}`, counts: { ...dong.properties.counts, water: count },
   } }));
-  const html = renderToStaticMarkup(<DistributionPanel model={value} onExplore={vi.fn()} night={night} />);
+  const html = renderToStaticMarkup(<DistributionPanel model={value} night={night} />);
   const scale = createRegionColorScale([10, 20, 30, 40, 50], night);
   expect(html).toContain(`--distribution-gradient:${scale.gradient}`);
   const swatches = Array.from(html.matchAll(/class="distribution-swatch"[^>]*background-color:([^";]+)/g), match => match[1]);
@@ -68,7 +69,7 @@ it('keeps zero-percent swatches distinct from missing data and explains ratio he
     { ...dong, properties: { ...dong.properties, code: 'zero', water_access: { total_shelters: 4, nearby_shelters: 0 } } },
     { ...dong, properties: { ...dong.properties, code: 'unknown', water_access: undefined } },
   ];
-  const html = renderToStaticMarkup(<DistributionPanel model={value} onExplore={vi.fn()} />);
+  const html = renderToStaticMarkup(<DistributionPanel model={value} />);
   const swatches = Array.from(html.matchAll(/class="distribution-swatch"[^>]*background-color:([^";]+)/g), match => match[1]);
   expect(swatches).toEqual([regionPalette().low, regionPalette().empty]);
   expect(html).toContain('--distribution-gradient:' + createRegionColorScale([0, null], false, 'water_access').gradient);

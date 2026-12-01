@@ -4,7 +4,7 @@ import { collectionBounds, EMPTY_REGIONS, fetchRegions, filterDistricts, nearest
 import type { RegionCategory, RegionCollection, RegionFeature, RegionMetric, WaterShelterCollection } from './types';
 import { fetchWaterShelters, filterWaterShelters } from './waterShelters';
 
-export function useDistribution(enabled: boolean, origin: Point | null) {
+export function useDistribution(enabled: boolean, origin: Point | null, onExplore: (dong: RegionFeature, category: RegionCategory) => void) {
   const [index, setIndex] = useState<RegionCollection | null>(null);
   const [province, setProvinceState] = useState('');
   const [query, setQuery] = useState('');
@@ -88,9 +88,14 @@ export function useDistribution(enabled: boolean, origin: Point | null) {
     const feature = collection.features.find(item => item.properties.code === code);
     if (!feature) return;
     setSelectedWaterShelterId(null);
-    if (parent) setSelected(feature);
-    else { setParent(feature); setSelected(null); setDongs(null); setWaterFailure(null); }
-  }, [collection, parent]);
+    if (!parent) {
+      setParent(feature); setSelected(null); setDongs(null); setWaterFailure(null);
+    } else if (metric === 'water_access') {
+      setSelected(feature);
+    } else {
+      onExplore(feature, countCategory);
+    }
+  }, [collection, parent, metric, countCategory, onExplore]);
   const waterDetail = metric === 'water_access' && parent !== null;
   const waterResult = useMemo(() => {
     if (!enabled || !waterDetail || !waterData || waterData.meta.district_code !== parent?.properties.code) return { data: null, error: null };

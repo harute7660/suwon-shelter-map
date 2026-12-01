@@ -38,7 +38,7 @@ const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 const NO_POIS: MapPoi[] = [];
 export type MapFocus = { point: Point; zoom: number };
 type Props = { region: RegionMapState | null; sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
-  shelterCount: number | null; waterCount: number | null;
+  shelterCount: number | null; waterCount: number | null; originRegionName?: string;
   pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void; onPoiDirections: (poi: MapPoi) => void };
 
 function appendWalkingDirections(content: HTMLElement, route: WalkingRoute | undefined, buttonLabel: string, onClick: () => void) {
@@ -134,6 +134,7 @@ export function MapView(props: Props) {
     const recovery = watchMapRecovery(map, setNotice);
     recoveryRef.current = recovery;
     let normalCamera: ReturnType<typeof captureNearbyCamera> | null = null;
+    let focusBeforeRegions: MapFocus | null = null;
     let normalBuildingVisibility: 'visible' | 'none' = 'none';
     let previousCollection: RegionMapState['collection'] = null;
     let previousFocus: RegionMapState['focusRegion'] = null;
@@ -148,6 +149,7 @@ export function MapView(props: Props) {
       if (region) {
         if (!normalCamera) {
           normalCamera = captureNearbyCamera(map);
+          focusBeforeRegions = latest.current.focus;
           normalBuildingVisibility = map.getLayer('buildings-3d') && map.getLayoutProperty('buildings-3d', 'visibility') === 'visible' ? 'visible' : 'none';
         }
         if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', 'none');
@@ -157,7 +159,12 @@ export function MapView(props: Props) {
         previousCollection = region.collection; previousFocus = region.focusRegion; previous3D = region.threeD;
         previousMetric = region.metric; previousCategory = region.category;
       } else if (normalCamera) {
-        restoreNearbyCamera(map, normalCamera, latest.current.routes, latest.current.selectedRouteId);
+        if (latest.current.focus && latest.current.focus !== focusBeforeRegions) {
+          // A new search focus owns the flight. Restore the nearby viewing angle first.
+          map.jumpTo({ pitch: normalCamera.pitch, bearing: normalCamera.bearing });
+        } else {
+          restoreNearbyCamera(map, normalCamera, latest.current.routes, latest.current.selectedRouteId);
+        }
         if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', normalBuildingVisibility);
         normalCamera = null; previousCollection = null; previousFocus = null;
       }
@@ -410,8 +417,9 @@ export function MapView(props: Props) {
     map.easeTo({ pitch: next ? 45 : 0, bearing: 0, duration: 500 }); setThreeD(next);
   }
   return <div className="map-wrap">
-    {overview && props.origin && !regionMode && !props.picking && !props.routes.length
-      && createPortal(<OriginSummary shelter={props.shelterCount} water={props.waterCount}
+    {props.origin && !regionMode && !props.picking && !props.routes.length && createPortal(<>
+      {props.originRegionName && <span className="origin-region-label" data-night={props.sunlight?.isDay === false}>{props.originRegionName}</span>}
+      {overview && <OriginSummary shelter={props.shelterCount} water={props.waterCount}
         counts={poiReady ? poiCounts : null} visible={props.pois} radius={formatDistance(props.radiusM)}
         night={props.sunlight?.isDay === false} onExpand={() => {
           if (!props.origin) return;
@@ -421,7 +429,8 @@ export function MapView(props: Props) {
             ? poi.location : facility?.location;
           mapRef.current?.easeTo({ center: toLngLat(closest ?? props.origin), zoom: FACILITY_DETAIL_ZOOM + 1,
             padding: nearbyCameraPadding(window.innerWidth) });
-        }} />, originElement)}
+        }} />}
+    </>, originElement)}
     <div ref={container} className="map-canvas" aria-label={props.region ? '구·동별 시설 분포 지도' : '내 주변 대피소와 비상급수시설 지도'} />
     <button className="map-dimension" onClick={toggle3D} aria-label="입체 지도 전환" disabled={props.region?.waterDetail}
       title={props.region?.waterDetail ? '대피소 위치를 확인하는 동안 평면 지도를 표시합니다.' : undefined}
