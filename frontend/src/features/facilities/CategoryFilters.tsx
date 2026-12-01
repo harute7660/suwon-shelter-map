@@ -1,7 +1,9 @@
-import type { PoiCategory, PoiVisibility } from '../../map/poi';
+import { poiLabels, type PoiCategory, type PoiVisibility } from '../../map/poi';
 import { UiIcon } from '../../shared/UiIcon';
+import { facilityGroups } from './facilityGroups';
 
 type FacilityKind = 'shelter' | 'water' | PoiCategory;
+const filterLabels = { ...poiLabels, shelter: '대피소', water: '급수시설', hospital: '병원' };
 export function FacilityIcon({ kind }: { kind: FacilityKind }) {
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {kind === 'shelter' && <><path d="m3 11 9-8 9 8M6 10v11h12V10" /><path d="M10 21v-7h4v7" /></>}
@@ -17,30 +19,21 @@ export function FacilityIcon({ kind }: { kind: FacilityKind }) {
 export function CategoryFilters(props: { shelters: boolean; water: boolean; pois: PoiVisibility;
   onShelters: (value: boolean) => void; onWater: (value: boolean) => void; onPoi: (kind: PoiCategory, value: boolean) => void;
   onDirections: () => void }) {
-  const groups = [
-    { name: '생존', style: 'survival', items: [
-      { kind: 'shelter', title: '대피소', checked: props.shelters, change: props.onShelters },
-      { kind: 'water', title: '비상급수시설', checked: props.water, change: props.onWater },
-      { kind: 'fuel', title: '주유소', checked: props.pois.fuel, change: (v: boolean) => props.onPoi('fuel', v) },
-    ] },
-    { name: '생활', style: 'daily', items: [
-      { kind: 'convenience', title: '편의점', checked: props.pois.convenience, change: (v: boolean) => props.onPoi('convenience', v) },
-      { kind: 'supermarket', title: '마트', checked: props.pois.supermarket, change: (v: boolean) => props.onPoi('supermarket', v) },
-    ] },
-    { name: '의료', style: 'medical', items: [
-      { kind: 'hospital', title: '병원', checked: props.pois.hospital, change: (v: boolean) => props.onPoi('hospital', v) },
-      { kind: 'pharmacy', title: '약국', checked: props.pois.pharmacy, change: (v: boolean) => props.onPoi('pharmacy', v) },
-    ] },
-  ] as const;
+  const checked = { ...props.pois, shelter: props.shelters, water: props.water };
+  function toggle(kind: FacilityKind, value: boolean) {
+    if (kind === 'shelter') props.onShelters(value);
+    else if (kind === 'water') props.onWater(value);
+    else props.onPoi(kind, value);
+  }
   return <fieldset className="facility-categories">
-    <legend>지도에 표시할 시설 <span className="filter-count">{Number(props.shelters) + Number(props.water) + Object.values(props.pois).filter(Boolean).length}개 선택</span></legend>
-    {groups.map(group => <div key={group.name} className={`category-group ${group.style}`} role="group" aria-label={group.name}>
+    <legend>지도에 표시할 시설 <span className="filter-count">{Object.values(checked).filter(Boolean).length}개 선택</span></legend>
+    {facilityGroups.map(group => <div key={group.name} className={`category-group ${group.style}`} role="group" aria-label={group.name}>
       <span className="category-group-title">{group.name}</span>
-      <div className="category-options">{group.items.map(c =>
-        <label key={c.kind} className={`category-card ${c.kind}${c.checked ? ' active' : ''}`}>
-          <input type="checkbox" aria-label={c.title} checked={c.checked} onChange={e => c.change(e.target.checked)} />
-          <span className="category-icon"><FacilityIcon kind={c.kind} /></span>
-          <span className="category-copy"><strong>{c.kind === 'water' ? '급수시설' : c.title}</strong></span>
+      <div className="category-options">{group.kinds.map(kind =>
+        <label key={kind} className={`category-card ${kind}${checked[kind] ? ' active' : ''}`}>
+          <input type="checkbox" aria-label={kind === 'water' ? '비상급수시설' : filterLabels[kind]} checked={checked[kind]} onChange={e => toggle(kind, e.target.checked)} />
+          <span className="category-icon"><FacilityIcon kind={kind} /></span>
+          <span className="category-copy"><strong>{filterLabels[kind]}</strong></span>
         </label>)}
       </div>
     </div>)}

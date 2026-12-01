@@ -243,6 +243,8 @@ export function App() {
     <main className="map-stage">
       <MapView region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
         pois={pois} originLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'} onLocate={() => void locate()} origin={picking ? draft : location?.point ?? null} focus={focus} shelters={picking ? [] : nearby.items}
+        shelterCount={showShelters && shelters.data?.meta.status === 'ready' ? nearby.counts.shelter : null}
+        waterCount={showWater && facilities.data?.meta.status === 'ready' ? nearby.counts.water : null}
         selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} onPoiDirections={openPoiDirections} />
       {mapMode === 'regions' && <DistributionPanel model={distribution} onExplore={exploreRegion} night={regionNight} />}
       {mapMode === 'nearby' && !routePicking && <div className="map-toolbar">

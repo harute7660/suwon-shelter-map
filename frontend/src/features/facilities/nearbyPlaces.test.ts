@@ -12,7 +12,11 @@ function exhaustive(shelters: Shelter[], facilities: Facility[], origin: Point, 
   ].map(item => ({ ...item, distanceM: distanceMeters(origin, item.location) }))
     .filter(item => item.distanceM <= radius)
     .sort((a, b) => a.distanceM - b.distanceM || a.id.localeCompare(b.id));
-  return { total: candidates.length, items: candidates.slice(0, 50).map((item, i) => ({ ...item, rank: i + 1 })) };
+  const counts = {
+    shelter: candidates.filter(item => item.kind === 'shelter').length,
+    water: candidates.filter(item => item.kind === 'water').length,
+  };
+  return { total: candidates.length, counts, items: candidates.slice(0, 50).map((item, i) => ({ ...item, rank: i + 1 })) };
 }
 
 describe('facility categories', () => {
@@ -22,6 +26,7 @@ describe('facility categories', () => {
   it('filters each category independently and namespaces identifiers', () => {
     expect(nearbyPlaces(shelters, facilities, location, 500, true, true).items.map(i => i.id)).toEqual(['shelter:same', 'water:same']);
     expect(nearbyPlaces(shelters, facilities, location, 500, false, true).items.map(i => i.kind)).toEqual(['water']);
+    expect(nearbyPlaces(shelters, facilities, location, 500, false, true).counts).toEqual({ shelter: 0, water: 1 });
     expect(nearbyPlaces(shelters, facilities, location, 500, true, false).items.map(i => i.kind)).toEqual(['shelter']);
     expect(nearbyPlaces(shelters, facilities, location, 500, false, false).total).toBe(0);
   });
@@ -61,6 +66,7 @@ describe('facility categories', () => {
     const result = nearbyPlaces(manyShelters, manyFacilities, location, 1000, true, true);
     expect(result).toEqual(exhaustive(manyShelters, manyFacilities, location, 1000));
     expect(result.total).toBe(266);
+    expect(result.counts).toEqual({ shelter: 185, water: 81 });
     expect(result.items).toHaveLength(50);
     expect(result.items.map(item => item.rank)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
   });
