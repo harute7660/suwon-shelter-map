@@ -8,3 +8,12 @@
 .pocket-water strong { margin-inline-end: .6rem; }
 .pocket-water span { white-space: nowrap; color: #215272; font-variant-numeric: tabular-nums; }
 .place-detail .pocket-water small { display: block; margin: .2rem 0; }
+.water-connection text {
+  font: 700 10px var(--ui-font);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.water-endpoint { cursor: pointer; }
+.water-endpoint text { fill: white; }
+.water-endpoint:focus-visible .endpoint-tag { stroke: #132d25; stroke-width: 2.5px; }
+.water-distance { fill: #1c4051; }
