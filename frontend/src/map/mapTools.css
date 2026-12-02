@@ -27,8 +27,11 @@
   top: calc(var(--map-tool-top) + var(--map-tool-size) * 2 + var(--map-tool-gap));
   z-index: 2;
   display: grid;
-  gap: var(--map-tool-gap);
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #263b3429, var(--ui-shadow);
 }
+.map-canvas .maplibregl-ctrl-top-right .maplibregl-ctrl-group { border-radius: 8px; box-shadow: 0 0 0 1px #263b3429, var(--ui-shadow); }
 .map-tool-button {
   display: flex;
   flex-direction: column;
@@ -38,16 +41,18 @@
   width: var(--map-tool-size);
   height: var(--map-tool-size);
   padding: 0;
-  border: 1px solid #b7c4be;
-  border-radius: 5px;
-  background: #fff;
-  color: #304d45;
-  box-shadow: var(--ui-shadow);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ui-ink);
   font-size: 13px;
   line-height: 1;
   font-weight: 700;
   cursor: pointer;
 }
+.map-tool-rail .map-tool-button + .map-tool-button { box-shadow: inset 0 1px var(--ui-border); }
+.map-tool-rail .map-tool-button:first-child { border-radius: 8px 8px 0 0; }
+.map-tool-rail .map-tool-button:last-child { border-radius: 0 0 8px 8px; }
 .map-tool-button > svg {
   display: block;
   flex: none;
@@ -67,7 +72,13 @@
 .map-tool-button:disabled { cursor: default; opacity: .65; }
 
 @media (max-width: 959px) {
-  .map-stage { --map-tool-size: 44px; --map-tool-top: 13px; }
+  .map-stage {
+    --map-tool-size: 38px;
+    --map-tool-glyph: 15px;
+    --map-tool-gap: 4px;
+    --map-tool-top: 10px;
+  }
+  .map-tool-rail .map-tool-button { gap: 0; font-size: 12px; }
   .map-stage .map-toolbar,
   .map-stage .facility-categories,
   .map-stage .distribution-panel {

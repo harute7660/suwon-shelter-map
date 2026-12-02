@@ -37,10 +37,12 @@ export function createSunlightTheme(map: Map) {
       for (const layer of ['shelter-cluster-disc', 'resource-clusters']) {
         if (map.getLayer(layer)) map.setPaintProperty(layer, 'circle-stroke-color', night ? '#f3cf70' : '#355563');
       }
+      if (map.getLayer('range-casing')) map.setPaintProperty('range-casing', 'line-opacity', night ? 0 : .9);
       if (map.getLayer('range-outline')) {
-        map.setPaintProperty('range-outline', 'line-color', night ? '#f3cf70' : '#357bc9');
-        map.setPaintProperty('range-outline', 'line-opacity', night ? .95 : .4);
-        map.setPaintProperty('range-outline', 'line-width', night ? 2 : 1.5);
+        map.setPaintProperty('range-outline', 'line-color', night ? '#f3cf70' : '#17191b');
+        map.setPaintProperty('range-outline', 'line-opacity', night ? .95 : 1);
+        map.setPaintProperty('range-outline', 'line-width', night ? 2 : 2.5);
+        map.setPaintProperty('range-outline', 'line-dasharray', night ? [3, 3] : undefined);
       }
       if (map.getLayer('buildings-3d')) map.setPaintProperty('buildings-3d', 'fill-extrusion-color', night ? '#52677c' : '#c3d4e1');
       wasNight = night;

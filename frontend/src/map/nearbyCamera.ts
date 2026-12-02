@@ -2,8 +2,8 @@ import type { Map } from 'maplibre-gl';
 import type { WalkingRoute } from '../shared/types';
 import { updateWalkingRoutes } from './walkingRouteLayers';
 
-export function nearbyCameraPadding(width: number) {
-  return { top: 70, right: 55, bottom: 60, left: width >= 960 ? 370 : 20 };
+export function nearbyCameraPadding(width: number, drawerOpen = true) {
+  return { top: 70, right: 55, bottom: 60, left: width >= 960 ? (drawerOpen ? 370 : 55) : 20 };
 }
 
 export function captureNearbyCamera(map: Map) {
@@ -16,7 +16,7 @@ export function restoreNearbyCamera(map: Map, snapshot: ReturnType<typeof captur
   const { width, height, ...camera } = snapshot;
   const container = map.getContainer();
   const resized = width !== container.clientWidth || height !== container.clientHeight;
-  const view = { ...camera, padding: resized ? nearbyCameraPadding(container.clientWidth) : camera.padding };
+  const view = { ...camera, padding: resized ? nearbyCameraPadding(container.clientWidth, !container.closest?.('.drawer-closed')) : camera.padding };
   if (resized && routes.length) {
     // An old desktop fit can put the route under the side panel on a narrow screen.
     // Start from a valid nearby view, then fit preserved routes to the current layout.

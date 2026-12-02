@@ -1,7 +1,7 @@
 .map-mode-switch { display: flex; align-self: stretch; align-items: stretch; padding: 0; gap: 18px; border: 0; background: transparent; }
-.map-mode-switch button { min-height: 44px; padding: 2px 1px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #59636b; font: 700 13px var(--ui-font); white-space: nowrap; }
-.map-mode-switch button[aria-pressed=true] { background: transparent; border-bottom-color: var(--ui-accent); color: var(--ui-accent); box-shadow: none; }
-.map-mode-switch button:hover:not(:disabled) { color: var(--ui-accent); }
+.map-mode-switch button { min-height: 44px; padding: 2px 1px 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #c2d0ca; font: 700 13px var(--ui-font); white-space: nowrap; }
+.map-mode-switch button[aria-pressed=true] { background: transparent; border-bottom-color: var(--ui-signal); color: #fff; box-shadow: none; }
+.map-mode-switch button:hover:not(:disabled) { color: #fff; }
 .distribution-panel { position: absolute; z-index: 3; left: 16px; top: 16px; bottom: 48px; width: 340px; display: flex; flex-direction: column; border: 1px solid var(--ui-border); border-radius: 8px; background: #fff; color: var(--ui-text); box-shadow: var(--ui-shadow); overflow: hidden; }
 .distribution-controls { padding: 16px; flex: none; }
 .distribution-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -85,7 +85,8 @@
   .map-mode-switch button { padding: 2px 0 0; min-height: 44px; font-size: 12px; }
   .app-header:has(.map-mode-switch) { gap: 8px; }
   .app-header:has(.map-mode-switch) .brand { font-size: 16px; gap: 5px; }
-  .app-header:has(.map-mode-switch) .brand-icon { display: none; }
+  .app-header:has(.map-mode-switch) .brand-icon { display: grid; width: 24px; height: 24px; }
+  .app-header .brand-icon svg { width: 15px; height: 15px; }
   .app-header:has(.map-mode-switch) .brand small { display: none; }
   .app-header:has(.map-mode-switch) .header-location { margin-left: 0; width: 36px; padding: 7px; }
   .app-header:has(.map-mode-switch) .header-location > span { display: none; }
@@ -127,4 +128,8 @@
   .app-header:has(.map-mode-switch) .brand { font-size: 14px; }
   .map-mode-switch { gap: 8px; }
   .map-mode-switch button { padding: 2px 0 0; font-size: 11px; }
+}
+@media (min-width: 960px) {
+  .distribution-panel { inset: 0 auto 0 0; width: var(--sidebar-width); border: 0; border-right: 1px solid var(--ui-border); border-radius: 0; box-shadow: none; }
+  .is-distribution .maplibregl-ctrl-bottom-left { left: var(--sidebar-width); }
 }

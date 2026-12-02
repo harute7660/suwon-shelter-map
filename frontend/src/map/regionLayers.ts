@@ -20,7 +20,7 @@ export const REGION_HEIGHT_EXAGGERATION = 3;
 export const REGION_PITCH = 52;
 export const REGION_HIT_LAYERS = ['region-area', 'region-columns', 'region-labels'];
 const REGION_LAYERS = [...REGION_HIT_LAYERS, 'region-boundary-casing', 'region-boundaries', 'region-selection', 'region-roof-edges'];
-const NEARBY_LAYERS = ['range-fill', 'range-outline', 'shelter-cluster-disc', 'shelter-clusters', 'shelter-pins',
+const NEARBY_LAYERS = ['range-fill', 'range-casing', 'range-outline', 'shelter-cluster-disc', 'shelter-clusters', 'shelter-pins',
   'resource-clusters', 'resource-cluster-count', 'resource-points', 'resource-names',
   'walking-route-halo', 'walking-route-lines', 'walking-route-ends', 'walking-route-numbers'];
 const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };

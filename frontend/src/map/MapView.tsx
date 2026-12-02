@@ -12,7 +12,7 @@ import { addNearbyPoiLayers, setNearbyPoiData, POI_SOURCE, POI_CLUSTERS, POI_POI
 const HIDE_BASE_POIS: PoiVisibility = { fuel: false, convenience: false, supermarket: false, pharmacy: false, hospital: false };
 import { distanceMeters, toLngLat } from '../shared/geo';
 import type { Point, WalkingRoute } from '../shared/types';
-import { addWalkingRouteLayers } from './walkingRouteLayers';
+import { addWalkingRouteLayers, fitWalkingRoutes } from './walkingRouteLayers';
 import { createWalkingRouteRecovery } from './walkingRouteRecovery';
 import { routeMarkerId } from '../features/routes/routeRequest';
 import { formatWalkTime } from '../features/routes/routeGeometry';
@@ -39,9 +39,20 @@ export const CAMPUS: Point = { longitude: 127.0358, latitude: 37.3005 };
 const MAP_BOUNDS: maplibregl.LngLatBoundsLike = [[120.8, 30.5], [132.3, 47]];
 const NO_POIS: MapPoi[] = [];
 export type MapFocus = { point: Point; zoom: number };
-type Props = { region: RegionMapState | null; sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
+type Props = { drawerOpen: boolean; region: RegionMapState | null; sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
   shelterCount: number | null; waterCount: number | null; originRegionName?: string; locationControl: ReactNode;
   pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void; onPoiDirections: (poi: MapPoi) => void };
+
+function overviewOrigin(props: Props) {
+  return props.region || props.picking || props.routes.length ? null : props.origin;
+}
+
+function syncOverviewOrigin(map: maplibregl.Map, props: Props) {
+  const origin = overviewOrigin(props);
+  map.getSource<GeoJSONSource>('overview-origin')?.setData(origin
+    ? { type: 'Point', coordinates: toLngLat(origin) }
+    : { type: 'FeatureCollection', features: [] });
+}
 
 function appendWalkingDirections(content: HTMLElement, route: WalkingRoute | undefined, buttonLabel: string, onClick: () => void) {
   const metrics = document.createElement('div'); metrics.className = 'route-popup-metrics';
@@ -102,6 +113,7 @@ export function MapView(props: Props) {
   const anyPoiEnabled = Object.values(props.pois).some(Boolean);
   const regionMode = props.region !== null;
   const latest = useRef(props); latest.current = props;
+  const previousDrawerOpen = useRef(props.drawerOpen);
   const [poi, setPoi] = useState<MapPoi | null>(null);
   const [poiChoices, setPoiChoices] = useState<MapPoi[]>([]);
   const [notice, setNotice] = useState<MapNotice | null>(MAP_LOADING);
@@ -176,15 +188,27 @@ export function MapView(props: Props) {
     map.on('zoom', () => setOverview(map.getZoom() < FACILITY_DETAIL_ZOOM));
     map.on('moveend', () => { const center = map.getCenter(); latest.current.onCenter({ longitude: center.lng, latitude: center.lat }); });
     map.on('resize', () => {
-      if (latest.current.region) fitRegion(map, latest.current.region);
-      else routeRecovery.update(latest.current.routes, latest.current.selectedRouteId, true);
+      const { region, routes, selectedRouteId, origin, drawerOpen } = latest.current;
+      if (region) fitRegion(map, region);
+      else if (routes.length) fitWalkingRoutes(map, routes, selectedRouteId);
+      else if (origin) {
+        const padding = nearbyCameraPadding(map.getContainer().clientWidth, drawerOpen);
+        if (map.getPadding().left !== padding.left) map.jumpTo({ center: map.getCenter(), padding });
+      }
     });
     map.on('style.load', () => {
       applySunlight.current = createSunlightTheme(map);
       const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
+      const label = map.getStyle().layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
       map.addSource('search-range', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'range-fill', source: 'search-range', type: 'fill', paint: { 'fill-color': '#2b72c4', 'fill-opacity': .045 } });
-      map.addLayer({ id: 'range-outline', source: 'search-range', type: 'line', paint: { 'line-dasharray': [3, 3] } });
+      map.addLayer({ id: 'range-fill', source: 'search-range', type: 'fill', paint: { 'fill-color': '#2b72c4', 'fill-opacity': .045 } }, label?.id);
+      map.addLayer({ id: 'range-casing', source: 'search-range', type: 'line',
+        paint: { 'line-color': '#fff', 'line-width': 4.5 } }, label?.id);
+      map.addLayer({ id: 'range-outline', source: 'search-range', type: 'line' }, label?.id);
+      map.addSource('overview-origin', { type: 'geojson', data: empty });
+      map.addLayer({ id: 'overview-origin-dot', source: 'overview-origin', type: 'circle', maxzoom: FACILITY_DETAIL_ZOOM,
+        paint: { 'circle-radius': 5, 'circle-color': '#3285d6', 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } }, label?.id);
+      syncOverviewOrigin(map, latest.current);
       addNearbyPoiLayers(map);
       map.addSource('shelters', { type: 'geojson', data: empty, cluster: true, clusterRadius: 60, clusterMaxZoom: 14, clusterProperties: { water_count: ['+', ['case', ['==', ['get', 'kind'], 'water'], 1, 0]] } });
       // Match facility controls: shelter green, water blue; selection keeps its category color.
@@ -201,13 +225,12 @@ export function MapView(props: Props) {
         'text-field': '', 'text-font': ['Noto Sans Regular'], 'text-size': 11,
         'text-offset': [0, -2.3], 'text-allow-overlap': true,
       }, paint: { 'text-color': '#fff' } });
-      const label = map.getStyle().layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
       if (map.getSource('openmaptiles')) map.addLayer({
         id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
         layout: { visibility: !latest.current.region && threeDRef.current ? 'visible' : 'none' }, filter: ['!=', ['get', 'hide_3d'], true],
         paint: { 'fill-extrusion-color': '#c3d4e1', 'fill-extrusion-height': ['max', 0, ['to-number', ['get', 'render_height'], 0]],
           'fill-extrusion-base': ['max', 0, ['to-number', ['get', 'render_min_height'], 0]], 'fill-extrusion-opacity': .8 },
-      }, label?.id);
+      }, 'range-fill');
       setNearbyPoiData(map, poiDataRef.current, latest.current.pois, latest.current.picking);
       addWalkingRouteLayers(map);
       addRegionLayers(map);
@@ -312,22 +335,33 @@ export function MapView(props: Props) {
   }, [poiData, props.pois, props.picking, props.selectedId, props.origin, props.radiusM]);
   useEffect(() => { updateNearbyData.current?.(props); }, [props.shelters, props.selectedId, props.origin, props.radiusM, props.picking]);
   useEffect(() => {
+    if (mapRef.current) syncOverviewOrigin(mapRef.current, props);
+  }, [props.origin, regionMode, props.picking, props.routes.length]);
+  useEffect(() => {
     routeRecoveryRef.current?.update(props.routes, props.selectedRouteId, !props.region);
   }, [props.routes, props.selectedRouteId]);
   useEffect(() => {
     const map = mapRef.current; if (!map) return;
     const origin = props.routes.length ? props.routeOrigin : props.origin;
-    if (origin && !props.region) {
+    if (origin && !props.region && !(overview && overviewOrigin(props))) {
       originElement.setAttribute('aria-label', props.routes.length ? '길찾기 출발지' : props.originLabel);
       const marker = new maplibregl.Marker({ element: originElement }).setLngLat(toLngLat(origin)).addTo(map);
       return () => { marker.remove(); };
     }
-  }, [originElement, props.origin, props.routeOrigin, props.originLabel, props.routes.length, regionMode]);
+  }, [originElement, props.origin, props.routeOrigin, props.originLabel, props.routes.length, props.picking, regionMode, overview]);
   useEffect(() => {
     if (!props.focus || props.region) return;
     mapRef.current?.flyTo({ center: toLngLat(props.focus.point), zoom: props.focus.zoom, duration: 650,
-      padding: nearbyCameraPadding(window.innerWidth) });
+      padding: nearbyCameraPadding(window.innerWidth, props.drawerOpen) });
   }, [props.focus]);
+  useEffect(() => {
+    if (previousDrawerOpen.current === props.drawerOpen) return;
+    previousDrawerOpen.current = props.drawerOpen;
+    const map = mapRef.current;
+    if (!map || props.region || window.innerWidth < 960) return;
+    if (props.routes.length) fitWalkingRoutes(map, props.routes, props.selectedRouteId);
+    else map.easeTo({ center: map.getCenter(), padding: nearbyCameraPadding(map.getContainer().clientWidth, props.drawerOpen), duration: 180 });
+  }, [props.drawerOpen]);
   useEffect(() => { if (mapRef.current) mapRef.current.getCanvas().style.cursor = props.picking ? 'crosshair' : ''; }, [props.picking]);
   useEffect(() => {
     waterPopupRef.current?.remove(); waterPopupRef.current = null;
@@ -419,9 +453,11 @@ export function MapView(props: Props) {
     map.easeTo({ pitch: next ? 45 : 0, bearing: 0, duration: 500 }); setThreeD(next);
   }
   return <div className="map-wrap">
-    {props.origin && !regionMode && !props.picking && !props.routes.length && createPortal(<>
-      {props.originRegionName && <span className="origin-region-label" data-night={props.sunlight?.isDay === false}>{props.originRegionName}</span>}
-      {overview && <OriginSummary shelter={props.shelterCount} water={props.waterCount}
+    {overviewOrigin(props) && !overview && props.originRegionName && createPortal(
+      <span className="origin-region-label" data-night={props.sunlight?.isDay === false}>{props.originRegionName}</span>, originElement)}
+    <div ref={container} className="map-canvas" aria-label={props.region ? '구·동별 시설 분포 지도' : '내 주변 대피소와 비상급수시설 지도'} />
+    {overviewOrigin(props) && overview && <OriginSummary shelter={props.shelterCount} water={props.waterCount}
+        regionName={props.originRegionName}
         counts={poiReady ? poiCounts : null} visible={props.pois} radius={formatDistance(props.radiusM)}
         night={props.sunlight?.isDay === false} onExpand={() => {
           if (!props.origin) return;
@@ -430,10 +466,8 @@ export function MapView(props: Props) {
           const closest = poi && (!facility || distanceMeters(props.origin, poi.location) < facility.distanceM)
             ? poi.location : facility?.location;
           mapRef.current?.easeTo({ center: toLngLat(closest ?? props.origin), zoom: FACILITY_DETAIL_ZOOM + 1,
-            padding: nearbyCameraPadding(window.innerWidth) });
+            padding: nearbyCameraPadding(window.innerWidth, props.drawerOpen) });
         }} />}
-    </>, originElement)}
-    <div ref={container} className="map-canvas" aria-label={props.region ? '구·동별 시설 분포 지도' : '내 주변 대피소와 비상급수시설 지도'} />
     <div className="map-tool-rail" role="group" aria-label="지도 도구">
       {props.locationControl}
       <button className="map-tool-button" type="button" onClick={toggle3D} aria-label="입체 지도 전환" disabled={props.region?.waterDetail}

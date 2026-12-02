@@ -7,8 +7,7 @@ function location(row: Row): Coordinates {
 
 // Keep the origin and all ordinary results on screen even if the water facility
 // is beyond the original search radius. Leave room for the endpoint labels.
-export function waterViewport(center: Coordinates, radius: number, shelter?: Row, water?: Row) {
-  const view = viewport(center, radius);
+export function waterViewport(view: ReturnType<typeof viewport>, shelter?: Row, water?: Row) {
   if (!shelter || !water) return view;
   let scale = 1;
   for (const row of [shelter, water]) {
@@ -16,7 +15,7 @@ export function waterViewport(center: Coordinates, radius: number, shelter?: Row
     scale = Math.max(scale, Math.abs(x - mapWidth / 2) / (mapWidth / 2 - 53),
       Math.abs(y - mapHeight / 2) / (mapHeight / 2 - 37));
   }
-  return scale === 1 ? view : viewport(center, radius * scale);
+  return scale === 1 ? view : viewport(view.center, view.radius * scale);
 }
 
 type Props = {

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BAG_GROUPS, BAG_ITEMS, BAG_PLANNING, BAG_PROFILES, type BagItem, type BagProfileId } from './evacuationBag';
+import { BAG_EXTRAS, BAG_GROUPS, BAG_ITEMS, BAG_PLANNING, BAG_PROFILES, type BagItem, type BagProfileId } from './evacuationBag';
 import { SourceLinks } from './SourceLinks';
 import { BAG_PRODUCTS } from './bagProducts';
 import './bagChecklist.css';
@@ -99,6 +99,15 @@ export function BagChecklist({ checked, onToggle }: { checked: string[]; onToggl
     <details key={profileId} className="kit-packing"><summary>무게·수납 예시와 가방 고르는 법</summary>
       <p>{profile.load}</p><ol>{profile.packing.map(step => <li key={step}>{step}</li>)}</ol><p>{profile.fit}</p>
       <SourceLinks ids={profile.sources} />
+    </details>
+    <details className="kit-packing kit-options">
+      <summary>상황별 추가 준비물 · {BAG_EXTRAS.filter(extra => checked.includes(extra.id)).length}개 체크</summary>
+      <p>함께 가는 사람과 숙박 여부를 보고 필요한 것만 체크하세요. 아래 항목은 기본 가방의 준비율에서 제외됩니다.</p>
+      {BAG_EXTRAS.map(extra => <label key={extra.id}>
+        <input type="checkbox" checked={checked.includes(extra.id)} aria-label={extra.name + ' 준비 확인'} onChange={() => onToggle(extra.id)} />
+        <span><strong>{extra.name}</strong><small>{extra.tip}</small></span>
+      </label>)}
+      <SourceLinks ids={['sensorBag', 'lt72Kit', 'ltHealthKit']} />
     </details>
     <div className="kit-progress"><h3>준비물 체크리스트</h3>
       <span aria-live="polite">{packed} / {items.length}개 준비</span>

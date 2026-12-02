@@ -2,6 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { asset } from './offline';
 import type { Area, Center } from './offline';
 
+function matchingAreas(areas: Area[], query: string) {
+  const limit = 30;
+  const text = query.trim();
+  if (!text) return areas.slice(0, limit);
+  const words = text.split(/\s+/);
+  const matches: Area[] = [];
+  for (const area of areas) {
+    if (words.every(word => area[0].includes(word))) matches.push(area);
+    if (matches.length === limit) break;
+  }
+  return matches;
+}
+
 export function RegionPicker({ onClose, onPick }: { onClose: () => void; onPick: (center: Center) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
@@ -20,10 +33,7 @@ export function RegionPicker({ onClose, onPick }: { onClose: () => void; onPick:
     asset<Area[]>('areas.json').then(rows => { if (live) setAreas(rows); }).catch(() => { if (live) setError(true); });
     return () => { live = false; };
   }, [retry]);
-  const matches = useMemo(() => {
-    const words = query.trim().split(/\s+/);
-    return areas?.filter(area => words.every(word => area[0].includes(word))).slice(0, 30) ?? [];
-  }, [areas, query]);
+  const matches = useMemo(() => areas ? matchingAreas(areas, query) : [], [areas, query]);
   return <dialog className="place-dialog" ref={ref} onCancel={e => { e.preventDefault(); onClose(); }} aria-labelledby="place-heading">
     <header><h2 id="place-heading">지역으로 위치 선택</h2><button onClick={onClose} aria-label="지역 선택 닫기">×</button></header>
     <label htmlFor="area-search">시·군·구 또는 행정동 이름</label>

@@ -13,7 +13,8 @@ type Props = {
 export function FacilityMap({ center, radius, shapes, streets, mapPins, linkedWater, selected, picking, onSelect, onPick }: Props) {
   const { pins: shortlist, selectedIndex } = mapPins;
   const shelter = linkedWater ? shortlist.find(pin => pin.row[0] === selected && pin.row[2] === 'shelter')?.row : undefined;
-  const view = useMemo(() => waterViewport(center, radius, shelter, linkedWater?.row), [center, radius, shelter, linkedWater]);
+  const baseView = useMemo(() => viewport(center, radius), [center, radius]);
+  const view = useMemo(() => waterViewport(baseView, shelter, linkedWater?.row), [baseView, shelter, linkedWater]);
   return <svg className={'pocket-map' + (picking ? ' is-picking' : '')} viewBox={'0 0 ' + mapWidth + ' ' + mapHeight}
     role="group" aria-label="오프라인 시설 지도" onClick={event => {
       if (!picking) return;

@@ -5,6 +5,7 @@ import { WalkingRouteDialog, type RouteDestination } from '../features/routes/Wa
 import { useWalkingRoutes } from '../features/routes/useWalkingRoutes';
 import { useSunlight } from '../features/sunlight/useSunlight';
 import { MapActions } from '../features/map-controls/MapActions';
+import { DrawerHandle } from '../features/map-controls/DrawerHandle';
 import type { MapPoi, PoiVisibility } from '../map/poi';
 import { MapView, type MapFocus } from '../map/MapView';
 import { useDataset } from '../shared/api';
@@ -42,6 +43,7 @@ export function App() {
   const [draft, setDraft] = useState<Point | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(true);
   const [visibleRows, setVisibleRows] = useState(10);
   const [routeOpen, setRouteOpen] = useState(false);
   const [routePicking, setRoutePicking] = useState(false);
@@ -240,6 +242,12 @@ export function App() {
   const facilitySummary = !location ? '위치를 설정해 주세요'
     : !showShelters && !showWater ? '시설 선택 꺼짐'
     : `반경 ${formatDistance(radiusM)} · ${totalText}`;
+  const showDrawerHandle = mapMode === 'nearby' && !picking;
+  const drawerClosed = showDrawerHandle && !drawerOpen;
+  function toggleResults() {
+    setListOpen(drawerClosed || !listOpen);
+    setDrawerOpen(true);
+  }
   return <div className={`app-shell${mapMode === 'regions' ? ' is-distribution' : ''}`}>
     <header className="app-header"><a className="brand" href="/" aria-label="대피소 찾기 홈"><span className="brand-icon"><FacilityIcon kind="shelter" /></span><span>대피소<span className="brand-light">찾기</span></span></a>
       <div className="map-mode-switch" role="group" aria-label="지도 보기 방식">
@@ -248,8 +256,8 @@ export function App() {
       </div>
       <button ref={locationButton} className="header-location" aria-label="위치 설정" disabled={routePicking} onClick={() => setDialogOpen(true)}><UiIcon name="locate" /><span>위치 설정</span></button>
     </header>
-    <main className="map-stage">
-      <MapView region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
+    <main className={`map-stage${drawerClosed ? ' drawer-closed' : ''}`}>
+      <MapView drawerOpen={drawerOpen} region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
         locationControl={mapMode === 'nearby' && !routePicking &&
           <button type="button" className="map-tool-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}><UiIcon name="locate" /></button>}
         originRegionName={location?.regionCenter ? location.name : undefined}
@@ -258,18 +266,21 @@ export function App() {
         waterCount={showWater && facilities.data?.meta.status === 'ready' ? nearby.counts.water : null}
         selectedId={selectedId} radiusM={radiusM} picking={picking} onPick={pickPoint} onCenter={setCenter} onSelect={selectShelter} onDirections={openDirections} onPoiDirections={openPoiDirections} />
       {mapMode === 'regions' && <DistributionPanel model={distribution} night={regionNight} />}
-      {mapMode === 'nearby' && !routePicking && <div className="map-toolbar">
+      {showDrawerHandle && <DrawerHandle open={drawerOpen} onChange={setDrawerOpen} />}
+      {mapMode === 'nearby' && !routePicking && <div id="nearby-drawer" className="nearby-drawer" inert={drawerClosed}>
+      <div className="map-toolbar">
         <div className="toolbar-filter"><AreaFields {...areaProps} onProvince={value => { changeProvince(value); setDialogOpen(true); }} onDistrict={value => { changeDistrict(value); setDialogOpen(true); }} />
-          <button className="building-search" onClick={() => setDialogOpen(true)}><span><UiIcon name="search" /></span> 건물·주소 찾기</button></div>
-      </div>}
-      {mapMode === 'nearby' && !picking && <CategoryFilters pois={pois} onPoi={(kind, value) => setPois(current => ({ ...current, [kind]: value }))} shelters={showShelters} water={showWater}
+          <button className="building-search" onClick={() => setDialogOpen(true)}><span><UiIcon name="search" /></span> 건물·주소 찾기</button>
+          <button className="mobile-place-search" onClick={() => setDialogOpen(true)}><UiIcon name="search" />지역·건물·주소 찾기</button></div>
+      </div>
+      {!picking && <CategoryFilters pois={pois} onPoi={(kind, value) => setPois(current => ({ ...current, [kind]: value }))} shelters={showShelters} water={showWater}
         onDirections={() => openDirections()}
         onShelters={value => { setShowShelters(value); setSelectedId(null); setVisibleRows(10); }}
         onWater={value => { setShowWater(value); setSelectedId(null); setVisibleRows(10); }} />}
-      {mapMode === 'nearby' && !picking && <aside className={`nearby-panel${listOpen ? ' is-open' : ''}`} aria-label="주변 시설 목록">
+      {!picking && <aside className={`nearby-panel${listOpen ? ' is-open' : ''}`} aria-label="주변 시설 목록">
         <div className="panel-heading"><h1>대피소·급수시설</h1><button type="button" className="panel-expand" aria-expanded={listOpen} onClick={() => setListOpen(open => !open)}><span className="panel-expand-desktop">{listOpen ? '작게 보기' : '크게 보기'}</span><span className="panel-expand-mobile">지도 보기</span></button></div>
         <button className="selected-location" onClick={() => setDialogOpen(true)}><span className="location-dot" aria-hidden="true" /><span><strong>{location?.name ?? '현재 위치를 설정해 주세요'}</strong><small>{location?.address ?? '위치를 정하면 가까운 대피소만 보여드려요.'}</small></span><span aria-hidden="true">›</span></button>
-        {location?.accuracy && location.accuracy > 1000 && <p className="inline-message">기기 위치 오차가 큽니다. 지도에서 위치를 확인해 주세요.</p>}
+        {location?.accuracy !== undefined && location.accuracy > 1000 && <p className="inline-message">기기 위치 오차가 큽니다. 지도에서 위치를 확인해 주세요.</p>}
         <div className="radius-control"><span>검색 반경</span><div>{[500, 1000, 2000, 5000].map(radius => <button key={radius} aria-pressed={radiusM === radius} onClick={() => { setRadiusM(radius); setSelectedId(null); setVisibleRows(10); }}>{radius < 1000 ? `${radius}m` : `${radius / 1000}km`}</button>)}</div></div>
         <div className="results-heading"><strong>{location ? totalText : '위치 설정 전'}</strong><span>직선거리 가까운 순</span></div>
         <div className="nearby-list">
@@ -291,14 +302,14 @@ export function App() {
         </div>
         <div className="panel-footer"><span>수집본 기준 · 개방·음용·운영 여부는 현장 확인 필요</span>{showShelters && shelters.data?.meta.source_url && <a href={shelters.data.meta.source_url} target="_blank" rel="noreferrer">대피소 출처 ↗</a>}{showWater && facilities.data?.meta.source_url && <a href={facilities.data.meta.source_url} target="_blank" rel="noreferrer">급수시설 출처 ↗</a>}</div></details>
       </aside>}
+      </div>}
       {picking ? <div className="pick-bar" role="status"><strong>{routePicking ? (draft ? '이곳을 출발지로 설정할까요?' : '지도에서 출발할 위치를 눌러 주세요') : (draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요')}</strong>{routePicking && routeDestination && <small className="pick-destination">도착 · {routeDestination.name}</small>}{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={confirmPickedLocation}>{routePicking ? '여기서 출발' : '이 위치로 설정'}</button></div></div>
         : mapMode === 'nearby' && <MapActions sunlight={sunlight} locationLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'}
-          summary={facilitySummary} moved={!!moved} listOpen={listOpen} routeCount={walking.routes.length}
+          summary={facilitySummary} moved={!!moved} listOpen={listOpen && !drawerClosed} routeCount={walking.routes.length}
           failed={failedDatasets} loading={datasetsLoading} onRetry={retryFailedDatasets}
-          onSearchHere={() => chooseMapPoint(center, '현 지도 중심')} onToggleList={() => setListOpen(open => !open)}
+          onSearchHere={() => chooseMapPoint(center, '현 지도 중심')} onToggleList={toggleResults}
           onShowRoutes={() => setRouteOpen(true)} onClearRoutes={clearRoutes} />}
     </main>
-    <footer className="app-footer">평상시 사전 확인용 서비스입니다. 실제 비상시에는 공식 대피 안내를 따라 주세요.</footer>
     {routeOpen && <WalkingRouteDialog origin={routeOrigin} destination={routeDestination} candidates={routeCandidates}
       routes={walking.routes} shelters={all} busy={walking.busy} error={walking.error} completed={walking.completed}
       selectedRouteId={walking.selectedId} onFind={() => findRoute()} onCompare={() => findRoute(true)} onSelectRoute={selectRoute}

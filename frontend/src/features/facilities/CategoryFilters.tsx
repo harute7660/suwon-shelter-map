@@ -1,9 +1,18 @@
+import { useId, useRef, useSyncExternalStore } from 'react';
 import { poiLabels, type PoiCategory, type PoiVisibility } from '../../map/poi';
 import { UiIcon } from '../../shared/UiIcon';
 import { facilityGroups } from './facilityGroups';
 
 type FacilityKind = 'shelter' | 'water' | PoiCategory;
 const filterLabels = { ...poiLabels, shelter: '대피소', water: '급수시설', hospital: '병원' };
+const compactQuery = '(max-width: 959px)';
+function subscribeToWidth(notify: () => void) {
+  const query = window.matchMedia(compactQuery);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+}
+const compactSnapshot = () => window.matchMedia(compactQuery).matches;
+const desktopSnapshot = () => false;
 export function FacilityIcon({ kind }: { kind: FacilityKind }) {
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {kind === 'shelter' && <><path d="m3 11 9-8 9 8M6 10v11h12V10" /><path d="M10 21v-7h4v7" /></>}
@@ -19,15 +28,17 @@ export function FacilityIcon({ kind }: { kind: FacilityKind }) {
 export function CategoryFilters(props: { shelters: boolean; water: boolean; pois: PoiVisibility;
   onShelters: (value: boolean) => void; onWater: (value: boolean) => void; onPoi: (kind: PoiCategory, value: boolean) => void;
   onDirections: () => void }) {
+  const compact = useSyncExternalStore(subscribeToWidth, compactSnapshot, desktopSnapshot);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const heading = useId();
   const checked = { ...props.pois, shelter: props.shelters, water: props.water };
+  const count = Object.values(checked).filter(Boolean).length;
   function toggle(kind: FacilityKind, value: boolean) {
     if (kind === 'shelter') props.onShelters(value);
     else if (kind === 'water') props.onWater(value);
     else props.onPoi(kind, value);
   }
-  return <fieldset className="facility-categories">
-    <legend>지도에 표시할 시설 <span className="filter-count">{Object.values(checked).filter(Boolean).length}개 선택</span></legend>
-    {facilityGroups.map(group => <div key={group.name} className={`category-group ${group.style}`} role="group" aria-label={group.name}>
+  const groups = facilityGroups.map(group => <div key={group.name} className={`category-group ${group.style}`} role="group" aria-label={group.name}>
       <span className="category-group-title">{group.name}</span>
       <div className="category-options">{group.kinds.map(kind =>
         <label key={kind} className={`category-card ${kind}${checked[kind] ? ' active' : ''}`}>
@@ -36,7 +47,28 @@ export function CategoryFilters(props: { shelters: boolean; water: boolean; pois
           <span className="category-copy"><strong>{filterLabels[kind]}</strong></span>
         </label>)}
       </div>
-    </div>)}
+    </div>);
+  if (compact) return <>
+    <div className="mobile-map-shortcuts">
+      <button type="button" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
+        <UiIcon name="filter" />시설 선택 <span className="mobile-filter-count">{count}</span>
+      </button>
+      <button type="button" aria-haspopup="dialog" onClick={props.onDirections}><UiIcon name="walk" />도보 길찾기</button>
+    </div>
+    <dialog ref={sheet} className="facility-sheet" aria-labelledby={heading}
+      onClick={event => { if (event.target === event.currentTarget) sheet.current?.close(); }}>
+      <div className="facility-sheet-body">
+        <header><h2 id={heading}>지도에 표시할 시설</h2>
+          <button type="button" aria-label="시설 선택 닫기" onClick={() => sheet.current?.close()}><UiIcon name="close" /></button>
+        </header>
+        {groups}
+        <button type="button" className="sheet-done" onClick={() => sheet.current?.close()}>지도 보기 · {count}개 선택</button>
+      </div>
+    </dialog>
+  </>;
+  return <fieldset className="facility-categories">
+    <legend>지도에 표시할 시설 <span className="filter-count">{count}개 선택</span></legend>
+    {groups}
     <button type="button" className="category-directions" onClick={props.onDirections} aria-haspopup="dialog">
       <UiIcon name="walk" />
       <span>도보 길찾기</span><span className="directions-chevron"><UiIcon name="arrow" /></span>
