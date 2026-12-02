@@ -5,10 +5,12 @@ import { useSunlight } from '../src/features/sunlight/useSunlight';
 import { koreanTime } from '../src/features/sunlight/solar';
 import { FacilityMap } from './FacilityMap';
 import { RegionPicker } from './RegionPicker';
-import { NearbyWater } from './NearbyWater';
+import { NearbyWater, nearestWater } from './NearbyWater';
 import { asset, campus, formatDistance, inBounds, KINDS, walkingLink } from './offline';
 import type { Center, Coordinates, Kind, Manifest, Nearby, Shape } from './offline';
 import { createNeighborhood } from './neighborhood';
+import { describeMapPins, getMapPins } from './mapPins';
+import { loadMapPreferences, saveMapPreferences, searchRadii } from './preferences';
 import './mobile.css';
 
 const allKinds = Object.keys(KINDS) as Kind[];
@@ -34,9 +36,11 @@ function useRead<T>(reader: Reader<T> | null, attempt = 0) {
 
 function App() {
   const [retry, setRetry] = useState(0);
-  const [center, setCenter] = useState<Center>(campus);
-  const [radius, setRadius] = useState(2000);
-  const [kinds, setKinds] = useState<Kind[]>(['shelter', 'water']);
+  const [prefs, setPrefs] = useState(loadMapPreferences);
+  const { radius, kinds } = prefs;
+  const [center, setCenter] = useState<Center>(prefs.region ?? campus);
+  const [restoredRegion, setRestoredRegion] = useState(Boolean(prefs.region));
+  useEffect(() => { saveMapPreferences(prefs); }, [prefs]);
   const [selectedId, setSelected] = useState<string | null>(null);
   const [showCount, setShowCount] = useState(8);
   const [online, setOnline] = useState(navigator.onLine);
@@ -46,6 +50,7 @@ function App() {
   const [locating, setLocating] = useState(false);
   const requestId = useRef(0);
   const detailRef = useRef<HTMLElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
   const sunlight = useSunlight({ longitude: center.point[0], latitude: center.point[1] });
   const manifestResult = useRead(readManifest, retry);
   const manifest = manifestResult?.value;
@@ -54,7 +59,13 @@ function App() {
   const reader = area?.facilitiesFor(kinds) ?? null;
   const facilities = useRead(reader);
   const rows = useMemo(() => facilities?.value?.filter(item => kinds.includes(item.row[2])) ?? noFacilities, [facilities, kinds]);
-  const selected = selectedId === null ? undefined : rows.find(item => item.row[0] === selectedId);
+  const mapPins = useMemo(() => getMapPins(rows, selectedId), [rows, selectedId]);
+  const selected = rows[mapPins.selectedIndex];
+  const shelter = selected?.row[2] === 'shelter' ? selected.row : null;
+  const [waterAttempt, setWaterAttempt] = useState(0);
+  const waterReader = useMemo(() => shelter && manifest ? () => nearestWater(shelter, manifest.cells) : null, [shelter, manifest]);
+  const waterResult = useRead(waterReader, waterAttempt);
+  const linkedWater = waterResult?.value ?? null;
   const error = manifestResult?.error || mapResult?.error || facilities?.error;
   const loading = !error && (!manifest || !mapResult || (reader !== null && !facilities));
 
@@ -89,10 +100,12 @@ function App() {
     setShowCount(8);
   }
 
-  function choose(next: Center) {
+  function choose(next: Center, source: 'region' | 'temporary' = 'temporary') {
     requestId.current++;
     setLocating(false); setPicking(false); setRegionOpen(false);
     if (manifest && !inBounds(next.point, manifest.bounds)) { setNotice('한국 내 시설 자료 범위를 벗어났어요. 다른 지역을 선택해 주세요.'); return; }
+    if (source === 'region') setPrefs(previous => ({ ...previous, region: next }));
+    setRestoredRegion(false);
     resetList(); setCenter(next); setNotice('');
   }
   function locate() {
@@ -107,33 +120,52 @@ function App() {
       setLocating(false); setNotice('위치를 확인하지 못했어요. 위치 권한을 확인하거나 지역을 직접 선택하세요.');
     }, { enableHighAccuracy: true, timeout: 13000, maximumAge: 30000 });
   }
-  function toggle(kind: Kind) { resetList(); setKinds(values => values.includes(kind) ? values.filter(k => k !== kind) : [...values, kind]); }
-  function changeRadius(meters: number) { if (meters !== radius) { resetList(); setRadius(meters); } }
+  function toggle(kind: Kind) {
+    resetList();
+    setPrefs(previous => ({ ...previous, kinds: previous.kinds.includes(kind)
+      ? previous.kinds.filter(k => k !== kind) : [...previous.kinds, kind] }));
+  }
+  function changeRadius(meters: number) {
+    if (meters === radius) return;
+    resetList();
+    setPrefs(previous => ({ ...previous, radius: meters }));
+  }
   function selectMap(id: string) { setSelected(id); requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: 'nearest' })); }
+  function showOnMap(id: string) {
+    setSelected(id);
+    requestAnimationFrame(() => {
+      mapRef.current?.focus({ preventScroll: true });
+      mapRef.current?.scrollIntoView({ block: 'start' });
+    });
+  }
   function selectPoint(point: Coordinates) { choose({ name: '지도에서 찍은 위치', point }); }
   return <>
     <header className="pocket-header"><div><div className="app-title">대피소 찾기</div><span className="edition">휴대용 지도</span></div>
       <span className={'connection' + (online ? ' connected' : '')}><i/>{online ? '인터넷 연결' : '오프라인'}</span></header>
     <main className="pocket-main">
-      <div className="pocket-intro"><div><p className="section-tag">내 주변</p><h1>{center.name}</h1></div>
+      <div className="pocket-intro"><div><p className="section-tag">{restoredRegion ? '마지막으로 본 지역' : '내 주변'}</p><h1>{center.name}</h1></div>
         {sunlight?.sunset && <span className="sun-note">일몰 <b>{koreanTime(sunlight.sunset)}</b></span>}</div>
       <div className="location-actions"><button onClick={locate} disabled={locating}>{locating ? '위치 확인 중…' : '◎ 기기 위치'}</button>
         <button onClick={() => { requestId.current++; setLocating(false); setNotice(''); setRegionOpen(true); }}>지역 선택</button>
         <button aria-pressed={picking} onClick={() => { requestId.current++; setLocating(false); setNotice(''); setPicking(v => !v); }}>{picking ? '위치 지정 취소' : '지도에서 지정'}</button></div>
       {picking && <p className="pocket-notice">지도에서 출발할 지점을 눌러 주세요.</p>}
       {notice && <p className="pocket-notice" role="status">{notice}</p>}
-      <div className="map-paper">
-        <FacilityMap center={center.point} radius={radius} shapes={mapResult?.value?.shapes ?? noShapes} streets={mapResult?.value?.streets ?? null} places={rows}
-          selected={selectedId} picking={picking} onPick={selectPoint} onSelect={selectMap}/>
-        <div className="map-caption"><span><i/> 출발 위치</span><span>{mapResult?.value?.streets ? '경기대 일대 도로 포함' : '행정동 경계도'} · 내장 지도</span></div>
+      <div className="map-paper" ref={mapRef} tabIndex={-1} role="region" aria-label="주변 시설 지도">
+        <FacilityMap center={center.point} radius={radius} shapes={mapResult?.value?.shapes ?? noShapes} streets={mapResult?.value?.streets ?? null} mapPins={mapPins}
+          linkedWater={linkedWater} selected={selectedId} picking={picking} onPick={selectPoint} onSelect={selectMap}/>
+        <div className="map-caption">
+          <span><i/> 출발 위치</span><span>{mapResult?.value?.streets ? '경기대 일대 도로 포함' : '행정동 경계도'} · 내장 지도</span>
+          {!error && !loading && <strong className="pin-count" role="status">{describeMapPins(rows.length, mapPins, linkedWater)}</strong>}
+        </div>
       </div>
-      <div className="radius-row"><span>검색 반경</span><div>{[500, 1000, 2000, 5000].map(m => <button aria-pressed={radius === m} key={m} onClick={() => changeRadius(m)}>{formatDistance(m).replace('.0 ', ' ')}</button>)}</div></div>
+      <div className="radius-row"><span>검색 반경</span><div>{searchRadii.map(m => <button aria-pressed={radius === m} key={m} onClick={() => changeRadius(m)}>{formatDistance(m).replace('.0 ', ' ')}</button>)}</div></div>
       <div className="pocket-filters" role="group" aria-label="표시할 시설">{allKinds.map(k => <button key={k} aria-pressed={kinds.includes(k)}
         style={{ '--cat': KINDS[k][1] } as React.CSSProperties} onClick={() => toggle(k)}><i/>{KINDS[k][0]}</button>)}</div>
       {selected && <section className="place-detail" aria-label="선택한 시설" ref={detailRef}>
         <header><span>{KINDS[selected.row[2]][0]} · 직선 {formatDistance(selected.distance)}</span><button onClick={() => setSelected(null)} aria-label="선택한 시설 닫기">×</button></header>
         <h2>{selected.row[1]}</h2><p>{selected.row[5] || '등록 주소 없음'}</p>
-        {selected.row[2] === 'shelter' && manifest && <NearbyWater key={selected.row[0]} shelter={selected.row} cells={manifest.cells} />}
+        {shelter && <NearbyWater status={!waterResult ? 'loading' : waterResult.error ? 'error' : 'ready'}
+          water={linkedWater} onRetry={() => setWaterAttempt(n => n + 1)} />}
         {selected.row[2] === 'water' && <p>음용 가능 여부는 현장 표지와 관리기관 공지를 확인하세요.</p>}
         {selected.row[6] && <p>{selected.row[6]}</p>}
         {online ? <><a href={walkingLink(center.point, selected.row)} target="_blank" rel="noopener noreferrer">카카오맵에서 도보 길찾기 ↗</a><small>누르면 출발·도착 좌표를 카카오맵에 전달합니다.</small></> : <small>도보 경로는 인터넷 연결 후 조회할 수 있어요.</small>}
@@ -143,7 +175,7 @@ function App() {
         {error ? <p role="alert">내장 자료를 읽지 못했어요. <button onClick={() => setRetry(v => v + 1)}>다시 읽기</button></p>
           : loading ? <p role="status">기기에 저장된 시설을 찾고 있어요.</p> : !rows.length ? <p>{kinds.length ? '이 반경에 등록된 시설이 없어요. 반경을 넓혀 보세요.' : '표시할 시설을 하나 이상 선택하세요.'}</p> : <>
             <ol>{rows.slice(0, showCount).map(({ row, distance }, i) => <li key={row[0]}>
-              <button aria-pressed={selectedId === row[0]} onClick={() => selectMap(row[0])}>
+              <button aria-pressed={selectedId === row[0]} onClick={() => showOnMap(row[0])}>
                 <span className="row-number" style={{ color: KINDS[row[2]][1] }}>{i + 1}</span>
                 <span><small>{KINDS[row[2]][0]}</small><strong>{row[1]}</strong></span><b>{formatDistance(distance)}</b>
               </button></li>)}</ol>
@@ -162,7 +194,7 @@ function App() {
         </details>
       </footer>
     </main>
-    {regionOpen && <RegionPicker onClose={() => setRegionOpen(false)} onPick={choose} />}
+    {regionOpen && <RegionPicker onClose={() => setRegionOpen(false)} onPick={next => choose(next, 'region')} />}
   </>;
 }
 createRoot(document.getElementById('root')!).render(<App />);

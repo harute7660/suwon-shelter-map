@@ -2,17 +2,18 @@ import { memo, useMemo } from 'react';
 import { KINDS, mapHeight, mapWidth, overlaps, viewport } from './offline';
 import type { Coordinates, Nearby, Shape, StreetData } from './offline';
 import { indexRoads, visibleRoads } from './visibleRoads';
+import { waterViewport, WaterConnection } from './WaterConnection';
+import { mapPinLimit, type getMapPins } from './mapPins';
 
 type Props = {
   center: Coordinates; radius: number; shapes: Shape[]; streets: StreetData | null;
-  places: Nearby[]; selected: string | null; picking: boolean;
+  mapPins: ReturnType<typeof getMapPins>; linkedWater: Nearby | null; selected: string | null; picking: boolean;
   onSelect: (id: string) => void; onPick: (p: Coordinates) => void;
 };
-export function FacilityMap({ center, radius, shapes, streets, places, selected, picking, onSelect, onPick }: Props) {
-  const view = useMemo(() => viewport(center, radius), [center, radius]);
-  const shortlist = places.slice(0, 24);
-  const selectedIndex = selected === null ? -1 : places.findIndex(p => p.row[0] === selected);
-  if (selectedIndex >= shortlist.length) shortlist.push(places[selectedIndex]);
+export function FacilityMap({ center, radius, shapes, streets, mapPins, linkedWater, selected, picking, onSelect, onPick }: Props) {
+  const { pins: shortlist, selectedIndex } = mapPins;
+  const shelter = linkedWater ? shortlist.find(pin => pin.row[0] === selected && pin.row[2] === 'shelter')?.row : undefined;
+  const view = useMemo(() => waterViewport(center, radius, shelter, linkedWater?.row), [center, radius, shelter, linkedWater]);
   return <svg className={'pocket-map' + (picking ? ' is-picking' : '')} viewBox={'0 0 ' + mapWidth + ' ' + mapHeight}
     role="group" aria-label="오프라인 시설 지도" onClick={event => {
       if (!picking) return;
@@ -23,6 +24,7 @@ export function FacilityMap({ center, radius, shapes, streets, places, selected,
     <circle cx={mapWidth / 2} cy={mapHeight / 2} r={radius / view.metersPerPixel} stroke="#477d70" fill="none" strokeDasharray="4 6" strokeWidth=".9" />
     {shortlist.map((p, index) => {
       const [id, name, kind, lon, lat] = p.row;
+      if (shelter && (id === shelter[0] || id === linkedWater?.row[0])) return null;
       const [x, y] = view.screen([lon, lat]);
       const active = selected === id;
       return <g key={id} transform={'translate(' + x + ',' + y + ')'} className="map-pin" role="button"
@@ -32,12 +34,17 @@ export function FacilityMap({ center, radius, shapes, streets, places, selected,
         <title>{name}</title><circle r="12" fill="transparent" />
         {active && <circle r="10" fill="none" stroke="#172c25" strokeWidth="2" />}
         <circle r={active ? 7.5 : 6.5} fill={KINDS[kind][1]} stroke="white" strokeWidth="1.4"/>
-        <text className="pin-number" y=".5">{index === 24 ? selectedIndex + 1 : index + 1}</text>
+        <text className="pin-number" y=".5">{index === mapPinLimit ? selectedIndex + 1 : index + 1}</text>
       </g>;
     })}
     <g pointerEvents="none" transform={'translate(' + mapWidth / 2 + ',' + mapHeight / 2 + ')'}>
       <circle r="9" fill="#3276bd" opacity=".19"/><circle r="4.8" fill="#2a68aa" stroke="white" strokeWidth="2"/>
     </g>
+    {shelter && linkedWater && <WaterConnection view={view} shelter={shelter} water={linkedWater} picking={picking}
+      onShelter={() => onSelect(shelter[0])} onWater={() => {
+        if (shortlist.some(pin => pin.row[0] === linkedWater.row[0])) onSelect(linkedWater.row[0]);
+        else document.getElementById('linked-water-detail')?.focus();
+      }}/>}
     <g className="map-compass" transform="translate(382,16)" aria-hidden="true"><text textAnchor="middle" y="0">N</text><path d="M0 4L-3.5 14L0 12L3.5 14Z" fill="#446056"/></g>
     <g className="map-scale" transform="translate(12,237)" aria-hidden="true">
       <path d={'M0 -3V0h' + (radius / 2 / view.metersPerPixel) + 'v-3'} fill="none" stroke="#425a50" strokeWidth="1.2" />
