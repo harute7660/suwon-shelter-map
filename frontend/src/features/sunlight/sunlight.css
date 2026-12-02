@@ -16,5 +16,4 @@
 @media (max-width: 959px) {
   .sunlight-status { font-size: 11px; }
   .sunlight-status summary { min-height: 40px; padding: 8px 11px; gap: 7px; }
-  .nearby-panel.is-open ~ .map-bottom-actions .sunlight-status { display: none; }
 }

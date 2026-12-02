@@ -39,8 +39,11 @@ export function MapActions(props: Props) {
     <div className="dock-primary">
       {props.moved && <button type="button" className="dock-search" onClick={props.onSearchHere}><UiIcon name="refresh" /><span>이 지도에서 검색</span></button>}
       <button type="button" className="dock-list" aria-expanded={props.listOpen} onClick={props.onToggleList}>
-        {props.listOpen ? <><UiIcon name="map" /><span>지도 보기</span></> : <span><strong>대피소·급수시설 목록</strong><small>{props.summary}</small></span>}
-        {!props.listOpen && <UiIcon name="arrow" />}
+        {props.listOpen ? <><UiIcon name="map" /><span>지도 보기</span></> : <>
+          <svg className="dock-list-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M3 6h.5M3 12h.5M3 18h.5" /></svg>
+          <span><strong>대피소·급수시설 목록</strong><small>{props.summary}</small></span>
+          <span className="dock-disclosure" aria-hidden="true"><UiIcon name="arrow" /></span>
+        </>}
       </button>
     </div>
   </div>;

@@ -49,7 +49,7 @@ export function viewport(center: Coordinates, radius: number) {
   }
   const [west, south] = position(0, mapHeight);
   const [east, north] = position(mapWidth, 0);
-  return { screen, position, metersPerPixel, bounds: [west, south, east, north] as Bounds };
+  return { center, radius, screen, position, metersPerPixel, bounds: [west, south, east, north] as Bounds };
 }
 export function overlaps(a: Bounds, b: Bounds) {
   return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];

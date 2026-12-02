@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import type { Map } from 'maplibre-gl';
 import type { WalkingRoute } from '../shared/types';
 import { createWalkingRouteRecovery } from './walkingRouteRecovery';
+import { fitWalkingRoutes } from './walkingRouteLayers';
 
 const routes = [
   { shelter_id: 'a', path: [{ longitude: 127, latitude: 37 }, { longitude: 127.01, latitude: 37.01 }] },
@@ -18,6 +19,17 @@ function fixture() {
     addSource() { source = { setData: vi.fn() }; return source; },
   };
 }
+
+it('refits a selected route without rewriting its geometry when the sidebar closes', () => {
+  const setData = vi.fn(), fitBounds = vi.fn();
+  const map = { getSource: () => ({ setData }), fitBounds,
+    getContainer: () => ({ clientWidth: 1280, clientHeight: 720, closest: () => ({}) }) } as unknown as Map;
+  fitWalkingRoutes(map, routes, 'b');
+  expect(fitBounds).toHaveBeenCalledExactlyOnceWith([[128, 38], [128.01, 38.01]], expect.objectContaining({
+    padding: { top: 100, bottom: 90, left: 90, right: 90 },
+  }));
+  expect(setData).not.toHaveBeenCalled();
+});
 
 it('fits the initial routes but preserves the camera when retrying unchanged routes', () => {
   const { recovery, fitBounds, addSource, removeSource } = fixture();

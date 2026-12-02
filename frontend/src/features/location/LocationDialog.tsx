@@ -52,7 +52,7 @@ export function LocationDialog(props: Props) {
   }
   return <dialog className="location-dialog" ref={dialog} aria-labelledby="location-title" aria-describedby="location-description" onCancel={event => { event.preventDefault(); dismiss(); }}>
     <div className="dialog-heading"><h1 id="location-title">위치 설정</h1><button type="button" className="icon-button" aria-label="위치 설정 닫기" onClick={dismiss}><UiIcon name="close" /></button></div>
-    <p id="location-description" className="dialog-description">위치를 정하면 가까운 시설을 찾을 수 있어요. 지도를 먼저 둘러보려면 이 창을 닫으세요.</p>
+    <p id="location-description" className="dialog-description">주변 시설을 찾을 기준 위치를 선택하세요.</p>
     <button className="button primary gps-start" onClick={props.onLocate} disabled={props.locating}><UiIcon name="locate" />{props.locating ? '현재 위치 확인 중…' : '현재 위치로 찾기'}</button>
     {props.locationError && <p className="inline-message" role="status">{props.locationError}</p>}
     <div className="divider"><span>또는 직접 검색</span></div>

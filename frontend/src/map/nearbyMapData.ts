@@ -3,6 +3,7 @@ import type { FeatureCollection } from 'geojson';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
 import type { Point } from '../shared/types';
 import { toLngLat } from '../shared/geo';
+import { setFacilitySourceData } from './facilitySourceData';
 
 type NearbyMapData = {
   shelters: NearbyPlace[]; selectedId: string | null; origin: Point | null; radiusM: number; picking: boolean;
@@ -22,7 +23,7 @@ export function createNearbyMapDataUpdater(map: Map) {
         type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(s.location) },
         properties: { id: s.id, kind: s.kind, rank: s.rank, selected: s.id === props.selectedId },
       })) };
-      shelters.setData(features);
+      setFacilitySourceData(map, shelters, features);
       shelterSource = shelters; previousShelters = props.shelters; previousSelectedId = props.selectedId;
     }
     const range = map.getSource('search-range') as GeoJSONSource | undefined;
@@ -37,7 +38,7 @@ export function createNearbyMapDataUpdater(map: Map) {
         });
         features.features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} });
       }
-      range.setData(features);
+      setFacilitySourceData(map, range, features);
       rangeSource = range; previousRange = rangeKey;
     }
   };

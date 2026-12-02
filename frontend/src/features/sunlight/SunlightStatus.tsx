@@ -2,7 +2,16 @@ import { koreanTime, type Sunlight } from './solar';
 import './sunlight.css';
 
 export function SunlightStatus({ sunlight, label }: { sunlight: Sunlight; label: string }) {
-  return <details className={`sunlight-status ${sunlight.isDay ? 'day' : 'night'}`}>
+  return <details className={`sunlight-status ${sunlight.isDay ? 'day' : 'night'}`}
+    onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+    }}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && event.currentTarget.open) {
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector('summary')?.focus();
+      }
+    }}>
     <summary aria-label={`일조 정보: ${sunlight.remaining}`}>
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
         {sunlight.isDay ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>

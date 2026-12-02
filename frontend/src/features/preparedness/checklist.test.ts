@@ -3,8 +3,14 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { CHECKLIST_KEY, loadChecklist, parseChecklist, saveChecklist } from './checklist';
 import { BAG_ITEMS } from './content';
 import { BAG_PRODUCTS } from './bagProducts';
+import { BAG_EXTRAS } from './evacuationBag';
 
 afterEach(() => vi.unstubAllGlobals());
+it('restores optional supplies alongside an existing bag without counting them as core items', () => {
+  const optional = BAG_EXTRAS.map(item => item.id);
+  expect(parseChecklist(JSON.stringify(['water', ...optional, optional[0], 'removed']))).toEqual(['water', ...optional]);
+  expect(BAG_ITEMS.some(item => optional.includes(item.id))).toBe(false);
+});
 it('gives every listed item a distinct, restorable ID and its own pixel illustration', () => {
   const ids = BAG_ITEMS.map(item => item.id);
   expect(parseChecklist(JSON.stringify(ids))).toEqual(ids);

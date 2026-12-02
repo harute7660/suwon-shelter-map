@@ -19,6 +19,10 @@
 .kit-packing dt { font-weight: 700; }
 .kit-packing dd { margin: 2px 0; }
 .kit-packing .prep-sources { padding: 0 0 10px; }
+.kit-options label { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; cursor: pointer; }
+.kit-options label + label { border-top: 1px solid #e0e6e0; }
+.kit-options input { flex-shrink: 0; margin: 4px 0 0; accent-color: #365e48; }
+.kit-options small { display: block; color: #53635b; font-size: 12px; line-height: 1.5; }
 .kit-progress { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px; margin: 18px 0 10px; }
 .kit-progress h3 { margin: 0; font-size: 17px; }
 .kit-progress span { color: #415f4d; font-size: 12px; font-variant-numeric: tabular-nums; }

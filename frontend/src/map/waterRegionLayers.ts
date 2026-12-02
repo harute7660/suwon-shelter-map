@@ -1,6 +1,7 @@
 import type { GeoJSONSource, Map } from 'maplibre-gl';
 import type { FeatureCollection, Point } from 'geojson';
 import type { RegionMapState, WaterShelterFeature, WaterShelterProperties } from '../features/distribution/types';
+import { setFacilitySourceData } from './facilitySourceData';
 
 export const WATER_REGION_SOURCE = 'region-water-shelters';
 export const WATER_REGION_CLUSTERS = 'region-water-shelter-clusters';
@@ -49,7 +50,7 @@ export function updateWaterRegionLayers(map: Map, state: RegionMapState | null) 
   const cached = renderedWater.get(map);
   const previous = cached?.source === source ? cached : undefined;
   if (!previous || previous.collection !== collection || previous.selectedId !== selectedId) {
-    source.setData(waterShelterRenderData(state));
+    setFacilitySourceData(map, source, waterShelterRenderData(state));
   }
   if (!previous || previous.visible !== visible) {
     for (const layer of WATER_REGION_HIT_LAYERS) map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
