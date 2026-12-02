@@ -12,7 +12,7 @@ const linked: Nearby = { row: ['w', '테스트 급수시설', 'water', origin[0]
 
 describe('offline shelter and water map connection', () => {
   it('keeps both labels inside the map when the water facility lies outside the search radius', () => {
-    const view = waterViewport(origin, 500, shelter, linked.row);
+    const view = waterViewport(viewport(origin, 500), shelter, linked.row);
     for (const row of [shelter, linked.row]) {
       const [x, y] = view.screen([row[3], row[4]]);
       expect(x).toBeGreaterThanOrEqual(52);
@@ -21,7 +21,12 @@ describe('offline shelter and water map connection', () => {
       expect(y).toBeLessThanOrEqual(mapHeight - 36);
     }
     expect(view.screen(origin)).toEqual([mapWidth / 2, mapHeight / 2]);
-    expect(waterViewport(origin, 500).bounds).toEqual(viewport(origin, 500).bounds);
+  });
+
+  it('reuses the base map projection when linking or clearing a water facility already in view', () => {
+    const base = viewport(origin, 2000);
+    expect(waterViewport(base, shelter, linked.row)).toBe(base);
+    expect(waterViewport(base)).toBe(base);
   });
 
   it.each([false, true])('draws exactly one marker per endpoint, including when water filter is off (water listed = %s)', listed => {

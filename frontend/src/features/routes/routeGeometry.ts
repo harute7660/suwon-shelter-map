@@ -24,10 +24,15 @@ export function routeGeometry(routes: WalkingRoute[], selectedId: string | null)
 }
 
 export function routeBounds(routes: WalkingRoute[], selectedId: string | null): [[number, number], [number, number]] | null {
-  const points = routes.filter(r => selectedId === null || r.shelter_id === selectedId).flatMap(r => r.path);
-  if (!points.length) return null;
-  return points.reduce<[[number, number], [number, number]]>((bounds, point) => [
-    [Math.min(bounds[0][0], point.longitude), Math.min(bounds[0][1], point.latitude)],
-    [Math.max(bounds[1][0], point.longitude), Math.max(bounds[1][1], point.latitude)],
-  ], [[Infinity, Infinity], [-Infinity, -Infinity]]);
+  let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+  for (const route of routes) {
+    if (selectedId !== null && route.shelter_id !== selectedId) continue;
+    for (const { longitude, latitude } of route.path) {
+      west = Math.min(west, longitude);
+      south = Math.min(south, latitude);
+      east = Math.max(east, longitude);
+      north = Math.max(north, latitude);
+    }
+  }
+  return west === Infinity ? null : [[west, south], [east, north]];
 }

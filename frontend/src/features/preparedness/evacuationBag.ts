@@ -1,6 +1,9 @@
 import type { SourceId } from './content';
 
 export const BAG_SOURCES = {
+  sensorBag: { label: '센서스튜디오 · 72시간 생존가방 영상', url: 'https://youtu.be/ehQEvkWKAIE' },
+  lt72Kit: { label: '리투아니아 재난대비 포털 LT72 · 대피가방 목록', url: 'https://lt72.lt/isvykimo-krepsys/?lang=en' },
+  ltHealthKit: { label: '리투아니아 보건부 비상건강상황센터 · 72시간 가방', url: 'https://essc.lrv.lt/lt/naujienos/ka-svarbu-tureti-72-valandu-isvykimo-krepsyje-rekomendacijos-gyventojams/' },
   koreaGoBag: { label: '행정안전부 · 2026 비상시 국민행동요령, 생존배낭 꾸리기(7쪽)', url: 'https://www.mois.go.kr/ebook/EmergencyGuidelines/2026/catImage/3/Emergency_Guidelines_Book_2026.pdf#page=9' },
   waterStorage: { label: '미국 CDC · 식수 비축량과 보관 용기', url: 'https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html' },
   redCrossKit: { label: '미국 적십자 · 가정·대피용 준비물', url: 'https://www.redcross.org/get-help/how-to-prepare-for-emergencies/survival-kit-supplies.html' },
@@ -339,3 +342,18 @@ export const BAG_ITEMS: BagItem[] = [
 ];
 
 export const BAG_GROUPS = [...new Set(BAG_ITEMS.map(item => item.group))];
+
+export const BAG_EXTRAS = [
+  { id: 'extra-family-card', name: '최근 가족사진·보호자 연락카드',
+    tip: '아이와 이동한다면 사진 한 장과 종이 연락카드를 준비하세요. 떨어졌을 때 보호자를 찾도록 카드에 이름과 연락처를 적어 안쪽 주머니에 넣으세요.' },
+  { id: 'extra-compass', name: '나침반',
+    tip: '종이지도를 챙긴다면 나침반도 함께 두세요. 평소 집 앞에서 지도의 북쪽을 맞추고 눈앞의 도로가 지도에서 어느 쪽인지 확인해 보세요.' },
+  { id: 'extra-wash', name: '칫솔·치약·속건 수건',
+    tip: '대피소에서 밤을 보낼 때를 위해 개인 칫솔, 작은 치약과 말리기 쉬운 수건을 한 주머니에 담으세요.' },
+  { id: 'extra-bedding', name: '침낭·단열매트',
+    tip: '실내에서 숙박하고 침구를 받기 어려울 때 고려하세요. 매트는 몸과 찬 바닥 사이에 깔고, 침낭은 계절과 직접 옮길 수 있는 부피에 맞추세요.' },
+  { id: 'extra-glasses', name: '여분 안경·단단한 안경집',
+    tip: '안경이 있어야 표지판이나 약 봉투를 읽을 수 있다면, 지금 도수가 맞는 여분을 안경집에 넣어 손이 닿는 곳에 두세요.' },
+  { id: 'extra-child-comfort', name: '아이가 익숙한 작은 장난감이나 책',
+    tip: '아이와 오래 기다려야 할 때 꺼낼 수 있도록 아이가 평소 좋아하고 혼자 들 수 있는 것 하나를 함께 골라 두세요.' },
+];

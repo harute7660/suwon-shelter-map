@@ -22,12 +22,17 @@ export function updateWalkingRoutes(map: Map, routes: WalkingRoute[], selectedId
   const source = map.getSource('walking-routes') as GeoJSONSource | undefined;
   if (!source) return;
   source.setData(routeGeometry(routes, selectedId));
+  if (fit) fitWalkingRoutes(map, routes, selectedId);
+}
+
+export function fitWalkingRoutes(map: Map, routes: WalkingRoute[], selectedId: string | null) {
   const bounds = routeBounds(routes, selectedId);
-  if (fit && bounds) {
-    const { clientWidth: width, clientHeight: height } = map.getContainer();
+  if (bounds) {
+    const container = map.getContainer();
+    const { clientWidth: width, clientHeight: height } = container;
     // Replace the padding left by location flyTo; adding it again can push routes off-screen.
     map.fitBounds(bounds, { maxZoom: 16.5, duration: 650, absolutePadding: true,
-      padding: width >= 960 ? { top: 100, bottom: 90, left: 400, right: 90 }
+      padding: width >= 960 ? { top: 100, bottom: 90, left: container.closest?.('.drawer-closed') ? 90 : 400, right: 90 }
         : { top: Math.min(320, height * .46), bottom: Math.min(190, height * .27), left: 30, right: 45 },
     });
   }

@@ -1,8 +1,8 @@
 .map-bottom-actions.map-action-dock {
   left: calc(50% + 180px);
   bottom: 22px;
-  width: min(540px, calc(100% - 430px));
-  max-width: none;
+  width: max-content;
+  max-width: calc(100% - 430px);
   align-items: stretch;
   gap: 8px;
 }
@@ -19,11 +19,13 @@
 }
 .dock-primary svg, .dock-route-actions svg, .dock-data-notice svg { width: 18px; height: 18px; flex: none; }
 .dock-primary .dock-search { background: #fff; color: var(--ui-text); white-space: nowrap; }
-.dock-primary .dock-list { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; flex: 1; }
+.dock-primary .dock-list { justify-content: flex-start; background: var(--ui-ink); border-color: var(--ui-ink); color: #fff; flex: 1; }
+.dock-list .dock-list-icon { width: 22px; height: 22px; color: var(--ui-signal); }
 .dock-list > span { display: grid; gap: 3px; text-align: left; }
-.dock-list strong { font-weight: 700; font-size: 12px; }
+.dock-list strong { font-weight: 700; font-size: 13px; }
 .dock-list small { font-size: 10px; font-weight: 400; opacity: .88; }
-.dock-list > svg { margin-left: auto; }
+.dock-list > .dock-disclosure { margin-left: auto; transform: rotate(-90deg); }
+.list-is-open .dock-primary .dock-list { justify-content: center; }
 .dock-secondary { align-items: center; }
 .dock-route-actions { display: flex; align-items: stretch; border: 1px solid var(--ui-border); background: #fff; border-radius: 8px; box-shadow: var(--ui-shadow); }
 .dock-route-actions button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; padding: 6px 10px; border: 0; background: none; color: var(--ui-text); font: inherit; font-size: 11px; white-space: nowrap; cursor: pointer; border-radius: 8px; }
@@ -37,17 +39,17 @@
 .dataset-recovery > span { display: grid; gap: 4px; flex: 1; min-width: 130px; }
 .dataset-recovery small { line-height: 1.5; }
 @media (max-width: 959px) {
-  .map-bottom-actions.map-action-dock { left: 50%; width: min(540px, calc(100% - 24px)); bottom: 24px; }
+  .map-bottom-actions.map-action-dock { left: 50%; width: min(540px, calc(100% - 24px)); max-width: none; bottom: 24px; }
   .map-action-dock .sunlight-status summary { gap: 6px; padding: 8px 10px; }
   .map-action-dock .sunlight-status time, .map-action-dock .sunlight-divider { display: none; }
   .map-action-dock.list-is-open { width: max-content; max-width: calc(100% - 24px); }
   .map-action-dock.list-is-open .dock-secondary, .map-action-dock.list-is-open .dock-search, .map-action-dock.list-is-open .dock-data-notice { display: none; }
   .map-action-dock.list-is-open .dock-list { min-width: 160px; }
-  .map-stage > .nearby-panel.is-open { bottom: 84px; }
+  .nearby-drawer > .nearby-panel.is-open { bottom: 84px; }
 }
 @media (max-width: 390px) {
   .dock-primary > button { padding: 8px 10px; font-size: 11px; gap: 6px; }
-  .dock-list strong { font-size: 11px; }
+  .dock-list strong { font-size: 13px; }
   .dock-secondary { gap: 6px; }
   .map-action-dock .sunlight-status summary { padding: 8px; gap: 5px; }
   .dock-route-actions button { padding: 6px 8px; }

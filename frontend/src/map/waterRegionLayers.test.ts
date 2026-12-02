@@ -38,8 +38,8 @@ it('does not show stale selections after changing regions or leaving the ratio m
 });
 
 it('clears old points when the new region has no matches and hides the overlay on mode exit', () => {
-  const source = { setData: vi.fn() }, layout = new globalThis.Map<string, string>();
-  const map = { getSource: () => source,
+  const source = { setData: vi.fn().mockResolvedValue(undefined) }, layout = new globalThis.Map<string, string>();
+  const map = { loaded: () => true, isMoving: () => false, getSource: () => source,
     setLayoutProperty: (id: string, _property: string, value: string) => layout.set(id, value) } as unknown as Map;
   updateWaterRegionLayers(map, state(bundle(3)));
   expect(source.setData.mock.lastCall?.[0].features).toHaveLength(3);
@@ -52,8 +52,8 @@ it('clears old points when the new region has no matches and hides the overlay o
 });
 
 it('skips unrelated region changes but retains water selection, metric switches, and style recovery', () => {
-  let source = { setData: vi.fn() };
-  const map = { getSource: () => source, setLayoutProperty: vi.fn() } as unknown as Map;
+  let source = { setData: vi.fn().mockResolvedValue(undefined) };
+  const map = { loaded: () => true, isMoving: () => false, getSource: () => source, setLayoutProperty: vi.fn() } as unknown as Map;
   const initial = state(bundle(75));
   updateWaterRegionLayers(map, initial);
   updateWaterRegionLayers(map, { ...initial, night: true });
@@ -67,7 +67,7 @@ it('skips unrelated region changes but retains water selection, metric switches,
   expect(source.setData.mock.lastCall?.[0].features).toEqual([]);
   updateWaterRegionLayers(map, selected);
   expect(source.setData.mock.lastCall?.[0].features).toHaveLength(75);
-  source = { setData: vi.fn() };
+  source = { setData: vi.fn().mockResolvedValue(undefined) };
   updateWaterRegionLayers(map, selected);
   expect(source.setData).toHaveBeenCalledTimes(1);
 });

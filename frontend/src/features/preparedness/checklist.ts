@@ -1,7 +1,7 @@
-import { BAG_ITEMS } from './content';
+import { BAG_EXTRAS, BAG_ITEMS } from './evacuationBag';
 
 export const CHECKLIST_KEY = 'shelter-map.emergency-bag.v1';
-const ids = new Set(BAG_ITEMS.map(item => item.id));
+const ids = new Set([...BAG_ITEMS, ...BAG_EXTRAS].map(item => item.id));
 export function parseChecklist(raw: string | null): string[] {
   try {
     const value: unknown = JSON.parse(raw || 'null');

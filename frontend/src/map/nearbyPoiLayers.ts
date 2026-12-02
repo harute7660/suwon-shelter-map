@@ -2,16 +2,19 @@ import type { Map, GeoJSONSource } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
 import type { MapPoi, PoiVisibility } from './poi';
 import { FACILITY_DETAIL_ZOOM } from './facilityZoom';
+import { setFacilitySourceData } from './facilitySourceData';
 export const POI_SOURCE = 'nearby-resources';
 export const POI_CLUSTERS = 'resource-clusters';
 export const POI_POINTS = 'resource-points';
 const POI_COLORS = { fuel: '#96601d', convenience: '#32826b', pharmacy: '#187b87', hospital: '#b85b49', supermarket: '#7962aa' };
 export function setNearbyPoiData(map: Map, items: MapPoi[], visible: PoiVisibility, picking: boolean) {
+  const source = map.getSource<GeoJSONSource>(POI_SOURCE);
+  if (!source) return;
   const data: FeatureCollection = { type: 'FeatureCollection', features: items.filter(p => visible[p.category] && !picking).map(p => ({
     type: 'Feature', id: p.id, properties: { id: p.id, name: p.name, subclass: p.category },
     geometry: { type: 'Point', coordinates: [p.location.longitude, p.location.latitude] },
   })) };
-  (map.getSource(POI_SOURCE) as GeoJSONSource | undefined)?.setData(data);
+  setFacilitySourceData(map, source, data);
 }
 function facilityImage(kind: 'fuel' | 'convenience' | 'supermarket' | 'pharmacy' | 'hospital' | 'cluster') {
   const canvas = document.createElement('canvas');

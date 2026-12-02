@@ -18,6 +18,8 @@
 
 ## 내용 근거
 
+비상가방의 ‘상황별 추가 준비물’은 두 가방에서 공통으로 쓰며 별도로 체크한다. [센서스튜디오 영상](https://youtu.be/ehQEvkWKAIE)의 한국어 자막에서 가족사진·보호자 연락카드(3분대), 나침반(6분대), 세면용품·수건과 침낭·단열매트(7분대)를 확인했다. [리투아니아 재난대비 포털 LT72](https://lt72.lt/isvykimo-krepsys/?lang=en)와 [보건부 비상건강상황센터의 72시간 가방 안내](https://essc.lrv.lt/lt/naujienos/ka-svarbu-tureti-72-valandu-isvykimo-krepsyje-rekomendacijos-gyventojams/)를 대조해 해당하는 이용자가 고를 수 있게 구성했다. 여분 안경과 아이가 익숙한 장난감·책은 LT72 목록에서 추가했다.
+
 - [국민안전24 비상사태 행동요령](https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?category=stateOfEmergency&menuSn=4)
 - [유엔 인권감시단 2026년 10월 우크라이나 민간인 보호 보고서](https://ukraine.ohchr.org/en/Protection-of-Civilians-in-Armed-Conflict-October-2026)
 - [KBS 전국 라디오 주파수](https://radio.kbs.co.kr/frequency.html)
