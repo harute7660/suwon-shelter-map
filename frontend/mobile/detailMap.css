@@ -1,0 +1,46 @@
+.offline-detail-map {
+  height: clamp(258px, 43vh, 440px);
+  height: clamp(258px, 43svh, 440px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #e9ede7;
+  color: #253830;
+}
+.offline-detail-map.is-night {background:#263139}
+.om-canvas { position:absolute; inset:0; }
+.om-canvas .maplibregl-canvas:focus-visible {outline:2px solid #277c9d;outline-offset:-3px}
+.om-tools {position:absolute;top:8px;right:8px;display:grid;overflow:hidden;border:1px solid #bec9c2;border-radius:8px;box-shadow:0 1px 4px #19292228;background:#fff}
+.om-tools button,.om-legend button {
+  appearance:none;margin:0;padding:0;border:0;background:#fcfdf9;color:#263d34;
+  border-radius:0;font:700 12px/1 system-ui,sans-serif;min-width:35px;min-height:35px;
+}
+.om-tools button:first-child,.om-tools button:nth-child(2),.om-tools button:last-child {font-size:18px}
+.om-tools button+button {border-top:1px solid #d9dfd9}
+.om-tools button[aria-pressed=true] {color:#fff;background:#315649}
+.om-marker {pointer-events:auto}
+.om-marker button.om-pin {
+  color:#fff;outline:0;border:1.5px solid white;border-radius:20px;padding:0 5px;
+  font:700 10px/1 system-ui,sans-serif;box-shadow:0 1px 3px #0007;
+  min-width:20px;height:20px;min-height:0;display:block;white-space:nowrap;
+}
+.om-active {z-index:2}
+.om-active button.om-pin {outline:2px solid #20372d;outline-offset:1px}
+.om-marker button.om-pin:focus-visible,.om-tools button:focus-visible,.om-legend button:focus-visible {outline:3px solid #0a78a2;outline-offset:-2px}
+.om-origin,.om-distance,.offline-detail-map.is-picking .om-marker {pointer-events:none}
+.om-origin {z-index:1}
+.om-origin span {display:block;border-radius:50%;width:12px;height:12px;border:2px solid #fff;background:#3479cb;box-shadow:0 0 0 5px #408fea45}
+.om-distance {z-index:1}
+.om-distance span {position:relative;top:-16px;font-size:10px;font-weight:700;background:#fff;color:#214250;padding:2px 5px;border:1px solid #527587;border-radius:4px}
+.om-credit {position:absolute;bottom:2px;right:4px;color:#35463f;background:#ffffffe8;padding:0 3px;font:9px/1.3 system-ui,sans-serif;pointer-events:none}
+.om-legend {position:absolute;bottom:19px;right:8px;display:grid;justify-items:end;gap:4px}
+.om-legend button,.om-key {border:1px solid #bdc9c0;border-radius:6px;background:#fcfdf9;box-shadow:0 1px 5px #19292228}
+.om-legend button {padding:0 9px;min-height:29px;font-size:11px}
+.om-key {max-width:min(190px,62vw);padding:8px 10px;font-size:11px}
+.om-key ul {list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.om-key li {display:flex;align-items:center;gap:4px;white-space:nowrap}
+.om-key i {width:9px;height:9px;border-radius:2px}
+.om-key p {margin:5px 0 0;border-top:1px solid #d8dfd8;padding-top:4px;line-height:1.4;color:#516057}
+.om-canvas .maplibregl-ctrl-scale {font-size:10px;line-height:14px;padding:0 3px;border-width:0 1px 1px;margin:0 0 4px 5px}
+.offline-map-retry {display:flex;align-items:center;justify-content:space-between;gap:6px;color:#46574d;padding:4px 8px;font-size:11px}
+.offline-map-retry button {font-size:11px;min-height:28px}
