@@ -15,9 +15,11 @@ final class BundledSite {
     static final String HOST = "appassets.androidplatform.net";
     static final String ORIGIN = "https://" + HOST;
     private final AssetManager assets;
+    private final PackedTiles tiles;
 
     BundledSite(AssetManager assets) {
         this.assets = assets;
+        this.tiles = new PackedTiles(assets);
     }
 
     static boolean isLocal(Uri uri) {
@@ -33,6 +35,7 @@ final class BundledSite {
             if (part.equals(".") || part.equals("..") || part.isEmpty()) return missing();
         }
         try {
+            if (path.startsWith("/tiles/")) return tiles.open(path);
             InputStream input = assets.open(path.substring(1), AssetManager.ACCESS_STREAMING);
             String mime = mimeType(path);
             boolean text = mime.startsWith("text/") || mime.endsWith("json") || mime.endsWith("xml");

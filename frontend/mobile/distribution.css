@@ -1,0 +1,14 @@
+.pocket-distribution {
+  --ui-border: #d3dbd6; --ui-text: #20342d; --ui-muted: #53665e; --ui-accent: #265b49; --ui-accent-soft: #e7f0e9;
+  width: min(100%, 40rem); max-width: 100%; max-height: 96dvh; padding: 0; border: 0;
+  border-radius: 12px; color: #20342d; background: #fafbf8; overscroll-behavior: contain;
+}
+.pocket-distribution::backdrop { background: #172b2580; }
+.pocket-distribution > header { position: sticky; top: 0; z-index: 4; padding: 5px 12px; background: #fafbf8; border-bottom: 1px solid #d3dbd6; }
+.pocket-distribution > header button { min-height: 40px; padding: 4px 10px; border: 0; background: transparent; font: inherit; font-weight: 700; color: #275441; }
+.pocket-distribution .dist-map { height: clamp(190px, 36dvh, 360px); width: 100%; }
+.pocket-distribution .distribution-panel, .pocket-distribution .distribution-results { position: static; width: 100%; max-width: none; max-height: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.pocket-distribution .distribution-panel .distribution-controls { max-height: none; overflow: visible; }
+.pocket-distribution .distribution-results-body { display: block; }
+.pocket-distribution .distribution-results-toggle { display: none; }
+.pocket-distribution .pair-caption { margin: 0; padding: 8px 16px; color: #235f63; font-size: 13px; font-weight: 700; }
