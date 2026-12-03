@@ -323,20 +323,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width: 959px) {
   .app-shell { min-height: 0; }
-  .app-header { height: 52px; }
-  .map-stage { --mobile-controls-left: 10px; --mobile-shortcuts-width: 198px; }
-  .drawer-handle { top: calc(var(--map-tool-top) + 38px); height: 44px; transform: translate(calc(var(--mobile-controls-left) + var(--mobile-shortcuts-width)), -50%); }
+  .app-header { height: 48px; }
+  .map-stage { --mobile-controls-left: 8px; --mobile-shortcuts-width: 166px; --mobile-shortcut-height: 30px; }
+  .drawer-handle { top: calc(var(--map-tool-top) + var(--mobile-shortcut-height) + 2px); width: 24px; height: 34px; transform: translate(calc(var(--mobile-controls-left) + var(--mobile-shortcuts-width)), -50%); }
   .map-stage .map-toolbar { top: var(--map-tool-top); left: var(--mobile-controls-left); }
   .map-stage .toolbar-filter { width: min(100%, var(--mobile-shortcuts-width)); padding: 0; border-radius: 9px; }
   .nearby-drawer:has(.mobile-map-shortcuts):not(:has(.nearby-panel.is-open)) .toolbar-filter { border-radius: 9px 9px 0 0; }
   .toolbar-filter > .area-fields, .toolbar-filter > .building-search { display: none; }
   .mobile-place-search, .mobile-map-shortcuts button {
-    display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 8px;
-    font: 700 12px var(--ui-font); color: var(--ui-text); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; min-height: var(--mobile-shortcut-height); padding: 0 6px;
+    font: 700 11.5px var(--ui-font); color: var(--ui-text); cursor: pointer;
   }
   .mobile-place-search { width: 100%; background: transparent; border: 0; border-radius: inherit; color: #465159; }
   .mobile-map-shortcuts {
-    position: absolute; z-index: 3; top: calc(var(--map-tool-top) + 38px);
+    position: absolute; z-index: 3; top: calc(var(--map-tool-top) + var(--mobile-shortcut-height) + 2px);
     left: var(--mobile-controls-left); right: calc(var(--map-tool-edge) + var(--map-tool-size) + var(--map-tool-gap));
     max-width: var(--mobile-shortcuts-width); display: grid; grid-template-columns: 1fr 1fr;
     border: 1px solid var(--ui-border); border-top: 0; border-radius: 0 0 9px 9px;
@@ -346,7 +346,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     justify-content: center; background: transparent; border: 0; border-radius: 0;
   }
   .mobile-map-shortcuts button + button { border-left: 1px solid var(--ui-border); }
-  .mobile-place-search svg, .mobile-map-shortcuts svg { width: 15px; height: 15px; color: var(--ui-accent); }
+  .mobile-place-search svg, .mobile-map-shortcuts svg { width: 13px; height: 13px; color: var(--ui-accent); }
   .mobile-filter-count { font-variant-numeric: tabular-nums; color: var(--ui-accent); }
   .location-dialog { width: min(100%, 460px); max-width: 100%; max-height: 90dvh; margin: auto auto 0; padding: 16px 20px max(16px, env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
   .location-dialog .divider { margin: 12px 0; }
@@ -356,18 +356,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     color: var(--ui-text); overscroll-behavior: contain;
   }
   .facility-sheet::backdrop { background: #142b264d; }
-  .facility-sheet-body { padding: 10px 16px max(14px, env(safe-area-inset-bottom)); }
-  .facility-sheet header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-  .facility-sheet h2 { margin: 0; font-size: 16px; }
+  .facility-sheet-body { padding: 8px 12px max(10px, env(safe-area-inset-bottom)); }
+  .facility-sheet header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .facility-sheet h2 { margin: 0; font-size: 15px; }
   .facility-sheet header button {
-    display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0; color: inherit;
+    display: grid; place-items: center; width: 32px; height: 32px; background: none; border: 0; color: inherit;
   }
-  .facility-sheet .category-card { min-height: 44px; }
+  .facility-sheet .category-card { min-height: 34px; }
   .facility-sheet .category-icon { display: inline-flex; }
-  .facility-sheet .category-group + .category-group { margin-top: 8px; }
+  .facility-sheet .category-group + .category-group { margin-top: 5px; }
   .sheet-done {
-    width: 100%; min-height: 44px; margin-top: 16px; border: 0; border-radius: 8px;
-    color: #fff; background: var(--ui-accent); font: 700 14px var(--ui-font);
+    width: 100%; min-height: 34px; margin-top: 10px; border: 0; border-radius: 6px;
+    color: #fff; background: var(--ui-accent); font: 700 12px var(--ui-font);
   }
   .map-stage .poi-hint { top: 118px; }
   .map-stage .map-notice { top: 153px; left: 12px; right: 60px; }
@@ -375,15 +375,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .map-action-dock .dock-secondary { position: relative; }
   .map-action-dock .sunlight-status { position: static; }
   .map-action-dock .sunlight-detail {
-    left: 0; bottom: calc(100% + 6px); width: min(260px, calc(100% - 54px));
-    max-height: 38dvh; overflow: auto; padding: 12px;
+    left: 0; bottom: calc(100% + 5px); width: min(194px, 100%);
+    max-height: 42dvh; overflow: auto; padding: 8px 10px; border-radius: 7px; line-height: 1.4;
   }
+  .map-action-dock .sunlight-detail > span { margin: 2px 0 5px; }
+  .map-action-dock .sunlight-detail small { margin-top: 5px; }
 }
 @media (max-width: 959px) and (max-height: 520px) and (orientation: landscape) {
   .app-header { height: 44px; }
   .map-tool-rail { grid-template-columns: repeat(2, var(--map-tool-size)); }
-  .map-bottom-actions.map-action-dock { width: min(480px, calc(100% - 140px)); left: 12px; transform: none; bottom: 15px; }
-  .map-action-dock .sunlight-detail { left: min(330px, calc(100vw - 345px)); width: 215px; }
 }
 
 .poi-popup .poi-address { font-size: 12px; line-height: 1.6; color: #68746f; margin: 8px 0; }
@@ -393,3 +393,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .poi-choice-list button { display: block; width: 100%; border: 1px solid #e1e7e4; border-radius: 9px; padding: 10px 11px; background: #f8faf9; color: #2d423a; text-align: left; }
 .poi-choice-list button strong { display: block; font-size: 12px; line-height: 1.5; }
 .poi-choice-list button span { display: block; margin-top: 4px; color: #68746f; font-size: 10px; line-height: 1.6; }
+
+@media (max-width: 959px) {
+  .maplibregl-popup:has(.shelter-popup) { max-width: min(232px, calc(100% - 20px)) !important; }
+  .maplibregl-popup-content:has(> .shelter-popup) { min-width: 0; padding: 9px 10px !important; }
+  .maplibregl-popup-content:has(> .shelter-popup) .maplibregl-popup-close-button {
+    width: 30px; height: 30px; line-height: 1; font-size: 19px;
+  }
+  .shelter-popup {
+    max-height: min(236px, 46dvh); overflow-y: auto; overscroll-behavior: contain;
+    overflow-wrap: anywhere; scrollbar-width: thin;
+  }
+  .shelter-popup > strong { padding-right: 18px; font-size: 13px; line-height: 1.4; }
+  .shelter-popup > p, .poi-popup .poi-address { margin: 4px 0; font-size: 12px; line-height: 1.4; }
+  .shelter-popup > small { font-size: 10.5px; line-height: 1.4; }
+  .shelter-popup .route-popup-metrics { margin: 6px 0; padding: 5px 7px; gap: 6px; }
+  .shelter-popup .route-popup-metrics > div { flex-flow: row wrap; align-items: baseline; gap: 1px 4px; }
+  .shelter-popup .route-popup-metrics b { font-size: 12px; }
+  .shelter-popup .popup-directions, .poi-popup .poi-locate { min-height: 32px; padding: 5px 8px; font-size: 12px; }
+  .poi-popup .poi-kind { margin-bottom: 3px; padding: 1px 6px; }
+  .poi-popup .poi-source, .poi-popup .poi-position-note, .poi-popup .poi-locate { margin-top: 4px; }
+  .poi-choice-list { gap: 4px; margin-top: 5px; max-height: none; overflow: visible; }
+  .poi-choice-list button { min-height: 32px; padding: 5px 7px; }
+  .poi-choice-list button span { margin-top: 1px; line-height: 1.35; }
+}

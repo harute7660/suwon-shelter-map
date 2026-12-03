@@ -1,5 +1,7 @@
 import type { Map, LayerSpecification } from 'maplibre-gl';
 import type { Sunlight } from '../features/sunlight/solar';
+import { BUILDING_ROOF, BUILDING_WALL, ROLE_WALL, ROLE_ROOF, dayBuildings, nightBuildings } from './buildingStyle';
+import { BUILDING_SHADOW } from './buildingShadows';
 
 type PaintProperty = Parameters<Map['getPaintProperty']>[1];
 type PaintChange = { id: string; property: PaintProperty; original: ReturnType<Map['getPaintProperty']>; night: string };
@@ -27,7 +29,7 @@ export function createSunlightTheme(map: Map) {
     }
   }
   let wasNight: boolean | undefined;
-  return (sunlight: Sunlight | null, regions = false) => {
+  return (sunlight: Sunlight | null, regions = false, nearby3D = false) => {
     const night = sunlight ? !sunlight.isDay : false;
     if (night !== wasNight) {
       // No setStyle(): preserve loaded tiles, custom sources, selection and route layers.
@@ -44,7 +46,12 @@ export function createSunlightTheme(map: Map) {
         map.setPaintProperty('range-outline', 'line-width', night ? 2 : 2.5);
         map.setPaintProperty('range-outline', 'line-dasharray', night ? [3, 3] : undefined);
       }
-      if (map.getLayer('buildings-3d')) map.setPaintProperty('buildings-3d', 'fill-extrusion-color', night ? '#52677c' : '#c3d4e1');
+      const colors = night ? nightBuildings : dayBuildings;
+      if (map.getLayer(BUILDING_WALL)) map.setPaintProperty(BUILDING_WALL, 'fill-extrusion-color', colors.wall);
+      if (map.getLayer(BUILDING_ROOF)) map.setPaintProperty(BUILDING_ROOF, 'fill-extrusion-color', colors.roof);
+      if (map.getLayer(ROLE_WALL)) map.setPaintProperty(ROLE_WALL, 'fill-extrusion-color', colors.roleWall);
+      if (map.getLayer(ROLE_ROOF)) map.setPaintProperty(ROLE_ROOF, 'fill-extrusion-color', colors.roleRoof);
+      if (map.getLayer(BUILDING_SHADOW)) map.setPaintProperty(BUILDING_SHADOW, 'fill-layer-opacity', night ? .07 : .21);
       wasNight = night;
     }
     if (regions) {
@@ -53,11 +60,15 @@ export function createSunlightTheme(map: Map) {
       map.setLight({ anchor: 'viewport', position: [1.5, 210, 30], color: '#ffffff', intensity: .3 });
       return;
     }
-    if (!sunlight) { map.setLight(originalLight); return; }
+    if (!sunlight) {
+      map.setLight(nearby3D ? { anchor: 'map', position: [1.5, 255, 56], color: '#fff3e1', intensity: .38 } : originalLight);
+      return;
+    }
+    const daylightColor = nearby3D ? '#fff3e1' : '#ffffff';
     map.setLight({ anchor: 'map',
       position: [1.5, sunlight.azimuth, Math.max(0, Math.min(90, 90 - sunlight.altitude))],
-      color: night ? '#b8cce7' : sunlight.altitude < 12 ? '#ffdfb4' : '#ffffff',
-      intensity: night ? .25 : .45,
+      color: night ? '#b8cce7' : sunlight.altitude < 12 ? '#ffdfb4' : daylightColor,
+      intensity: night ? .25 : nearby3D ? .38 : .45,
     });
   };
 }
