@@ -22,6 +22,10 @@ export const HOUSEHOLD_SOURCES = {
 export const HOUSEHOLD_GUIDES: Guide[] = [
   {
     id: 'carbon-monoxide',
+    examples: [
+      { caption: '겹옷과 담요로 체온을 지켜요', alt: '어르신의 어깨에 담요를 덮어 주는 가족', width: 656, height: 435 },
+      { caption: '경보가 울리면 밖으로 나와 119에 신고해요', alt: '아파트 밖으로 나온 가족 곁에서 전화로 신고하는 사람', width: 656, height: 435 },
+    ],
     category: '장기 생활·귀가',
     title: '난방 중단·일산화탄소',
     subtitle: '일산화탄소 경보가 울리거나 중독이 의심되면 모두 신선한 공기가 있는 곳으로 나와 119에 신고하세요.',
@@ -35,6 +39,10 @@ export const HOUSEHOLD_GUIDES: Guide[] = [
   },
   {
     id: 'outage-food',
+    examples: [
+      { caption: '냉장고 문을 닫고 정전 시각을 적어요', alt: '닫힌 냉장고 옆에서 시계를 보고 메모하는 사람', width: 656, height: 435 },
+      { caption: '상온 보관 식품을 먼저 꺼내요', alt: '선반에서 통조림과 크래커를 고르는 사람', width: 656, height: 435 },
+    ],
     category: '장기 생활·귀가',
     title: '장시간 정전·냉장식품',
     subtitle: '전기가 끊긴 시각을 적고 냉장고와 냉동실 문을 닫아 두세요.',
@@ -48,6 +56,10 @@ export const HOUSEHOLD_GUIDES: Guide[] = [
   },
   {
     id: 'return-home',
+    examples: [
+      { caption: '통제선 밖에서 출입 가능 여부를 물어요', alt: '아파트 앞 안전 펜스 밖에서 현장 담당자의 안내를 듣는 주민', width: 656, height: 435 },
+      { caption: '건물에 큰 균열이 보이면 안전한 곳에서 알려요', alt: '길 건너에서 건물에 난 균열을 보며 전화하는 주민', width: 656, height: 435 },
+    ],
     category: '장기 생활·귀가',
     title: '대피 후 집으로 돌아갈 때',
     subtitle: '거주 지역에 복귀해도 된다는 안내를 확인한 뒤, 건물에 들어가기 전에 바깥에서 위험 징후를 살피세요.',

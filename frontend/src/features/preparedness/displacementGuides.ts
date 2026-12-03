@@ -38,6 +38,10 @@ export const DISPLACEMENT_SOURCES = {
 export const DISPLACEMENT_GUIDES: Guide[] = [
   {
     id: 'underground-flood',
+    examples: [
+      { caption: '물이 들어오면 주변 사람에게 알려요', alt: '지하주차장 입구에 차오르는 물을 보고 손을 들어 알리는 사람', width: 560, height: 418 },
+      { caption: '마른 계단의 난간을 잡고 올라가요', alt: '도움을 받으며 마른 계단 난간을 잡고 올라가는 어르신', width: 560, height: 418 },
+    ],
     category: '피란·돌봄',
     title: '지하 대피소에 물이 들어올 때',
     subtitle: '계단으로 물이 흐르거나 바닥 배수구에서 물이 역류하면 즉시 지하에서 나오세요.',
@@ -51,6 +55,10 @@ export const DISPLACEMENT_GUIDES: Guide[] = [
   },
   {
     id: 'subway-interruption',
+    examples: [
+      { caption: '객실 비상통화장치로 상황을 알려요', alt: '전동차 벽면의 비상통화 버튼을 누르는 승객', width: 560, height: 419 },
+      { caption: '직원의 안내를 따라 출구로 이동해요', alt: '승강장에서 직원이 가리키는 출구를 확인하는 승객들', width: 560, height: 419 },
+    ],
     category: '피란·돌봄',
     title: '지하철이 터널에 멈추거나 연기가 날 때',
     subtitle: '열차가 역 사이에 멈추면 안내방송을 듣고, 연기나 부상자를 발견하면 객실 비상통화장치로 알리세요.',
@@ -64,6 +72,10 @@ export const DISPLACEMENT_GUIDES: Guide[] = [
   },
   {
     id: 'relocation',
+    examples: [
+      { caption: '재난문자에서 집결 장소와 시각을 확인해요', alt: '비상가방 옆에서 휴대전화의 지도 안내를 함께 보는 가족', width: 537, height: 477 },
+      { caption: '접수처에서 필요한 이동 지원을 요청해요', alt: '휠체어 이용자와 보호자가 대피소 접수 담당자에게 문의하는 모습', width: 538, height: 477 },
+    ],
     category: '피란·돌봄',
     title: '대피 명령·임시거처 이동',
     subtitle: '최신 재난문자나 현장 방송에서 누가 어디로 모여야 하는지 확인하세요.',
@@ -77,6 +89,10 @@ export const DISPLACEMENT_GUIDES: Guide[] = [
   },
   {
     id: 'child-separation',
+    examples: [
+      { caption: '경찰에게 아이의 사진과 옷차림을 알려요', alt: '경찰에게 휴대전화 속 아이 사진을 보여 주는 보호자', width: 537, height: 478 },
+      { caption: '발견한 아이 곁에서 담당자에게 연락해요', alt: '안내 인력이 벤치에 앉은 아이와 눈높이를 맞추고 통화하는 모습', width: 538, height: 478 },
+    ],
     category: '피란·돌봄',
     title: '대피 중 아이와 떨어졌을 때',
     subtitle: '아이가 보이지 않으면 즉시 112에 신고하고 대피시설 안내처에도 알리세요.',
@@ -90,6 +106,10 @@ export const DISPLACEMENT_GUIDES: Guide[] = [
   },
   {
     id: 'medical-device-power',
+    examples: [
+      { caption: '호흡 보조기 전원이 끊길 위험이 있으면 119에 알려요', alt: '기기의 경고등이 켜진 환자 곁에서 전화하는 보호자', width: 537, height: 478 },
+      { caption: '설명서에서 사용할 수 있는 예비 전원을 확인해요', alt: '의료기기와 예비 전원을 앞에 두고 설명서를 보는 사람', width: 538, height: 478 },
+    ],
     category: '피란·돌봄',
     title: '의료기기 전원이 끊길 때',
     subtitle: '호흡을 돕는 기기가 멈췄거나 곧 멈출 위험이 있으면 즉시 119에 알리세요.',
