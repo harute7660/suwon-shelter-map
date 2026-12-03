@@ -20,6 +20,8 @@ import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
 import { formatDistance, SEOUL } from '../features/location/location';
 import type { Sunlight } from '../features/sunlight/solar';
 import { createSunlightTheme } from './sunlightTheme';
+import { addBuildingLayers, buildingModeActive, BUILDING_WALL, setBuildingRolesReady, setBuildingVisibility } from './buildingStyle';
+import { watchBuildingShadows } from './buildingShadows';
 import type { RegionMapState } from '../features/distribution/types';
 import { addRegionLayers, fitRegion, REGION_HIT_LAYERS, updateRegionLayers } from './regionLayers';
 import { captureNearbyCamera, nearbyCameraPadding, restoreNearbyCamera } from './nearbyCamera';
@@ -32,6 +34,8 @@ import './mapNotice.css';
 import './mapTools.css';
 import { EmergencyTools } from '../features/preparedness/EmergencyTools';
 import { OriginSummary } from './OriginSummary';
+import { BuildingUseLegend } from './BuildingUseLegend';
+import { watchBuildingRoles } from './buildingRoleEvidence';
 import { FACILITY_DETAIL_ZOOM } from './facilityZoom';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -41,6 +45,7 @@ const NO_POIS: MapPoi[] = [];
 export type MapFocus = { point: Point; zoom: number };
 type Props = { drawerOpen: boolean; region: RegionMapState | null; sunlight: Sunlight | null; routes: WalkingRoute[]; selectedRouteId: string | null; routeOrigin: Point | null; onRouteSelect: (id: string) => void;
   shelterCount: number | null; waterCount: number | null; originRegionName?: string; locationControl: ReactNode;
+  legendDock: HTMLDivElement | null;
   pois: PoiVisibility; originLabel: string; onLocate: () => void; origin: Point | null; focus: MapFocus | null; shelters: NearbyPlace[]; selectedId: string | null; radiusM: number; picking: boolean; onPick: (point: Point) => void; onCenter: (point: Point) => void; onSelect: (id: string) => void; onDirections: (shelter: NearbyPlace) => void; onPoiDirections: (poi: MapPoi) => void };
 
 function overviewOrigin(props: Props) {
@@ -142,6 +147,8 @@ export function MapView(props: Props) {
       });
     } catch { setNotice({ kind: 'fatal', message: '지도를 시작할 수 없습니다. WebGL을 지원하는 브라우저를 사용해 주세요.' }); return; }
     mapRef.current = map;
+    const stopShadowUpdates = watchBuildingShadows(map);
+    const stopBuildingRoles = watchBuildingRoles(map, ready => setBuildingRolesReady(map, ready), () => buildingModeActive(map));
     updateNearbyData.current = createNearbyMapDataUpdater(map);
     const routeRecovery = createWalkingRouteRecovery(map);
     routeRecoveryRef.current = routeRecovery;
@@ -149,7 +156,6 @@ export function MapView(props: Props) {
     recoveryRef.current = recovery;
     let normalCamera: ReturnType<typeof captureNearbyCamera> | null = null;
     let focusBeforeRegions: MapFocus | null = null;
-    let normalBuildingVisibility: 'visible' | 'none' = 'none';
     let previousCollection: RegionMapState['collection'] = null;
     let previousFocus: RegionMapState['focusRegion'] = null;
     let previous3D = false;
@@ -164,9 +170,8 @@ export function MapView(props: Props) {
         if (!normalCamera) {
           normalCamera = captureNearbyCamera(map);
           focusBeforeRegions = latest.current.focus;
-          normalBuildingVisibility = map.getLayer('buildings-3d') && map.getLayoutProperty('buildings-3d', 'visibility') === 'visible' ? 'visible' : 'none';
         }
-        if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', 'none');
+        setBuildingVisibility(map, 'none');
         popupRef.current?.remove();
         if (previousCollection !== region.collection || previousFocus !== region.focusRegion || previous3D !== region.threeD
           || (region.threeD && (previousMetric !== region.metric || previousCategory !== region.category))) fitRegion(map, region);
@@ -179,7 +184,7 @@ export function MapView(props: Props) {
         } else {
           restoreNearbyCamera(map, normalCamera, latest.current.routes, latest.current.selectedRouteId);
         }
-        if (map.getLayer('buildings-3d')) map.setLayoutProperty('buildings-3d', 'visibility', normalBuildingVisibility);
+        setBuildingVisibility(map, threeDRef.current ? 'visible' : 'none');
         normalCamera = null; previousCollection = null; previousFocus = null;
       }
     };
@@ -225,12 +230,7 @@ export function MapView(props: Props) {
         'text-field': '', 'text-font': ['Noto Sans Regular'], 'text-size': 11,
         'text-offset': [0, -2.3], 'text-allow-overlap': true,
       }, paint: { 'text-color': '#fff' } });
-      if (map.getSource('openmaptiles')) map.addLayer({
-        id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
-        layout: { visibility: !latest.current.region && threeDRef.current ? 'visible' : 'none' }, filter: ['!=', ['get', 'hide_3d'], true],
-        paint: { 'fill-extrusion-color': '#c3d4e1', 'fill-extrusion-height': ['max', 0, ['to-number', ['get', 'render_height'], 0]],
-          'fill-extrusion-base': ['max', 0, ['to-number', ['get', 'render_min_height'], 0]], 'fill-extrusion-opacity': .8 },
-      }, 'range-fill');
+      addBuildingLayers(map, !latest.current.region && threeDRef.current ? 'visible' : 'none');
       setNearbyPoiData(map, poiDataRef.current, latest.current.pois, latest.current.picking);
       addWalkingRouteLayers(map);
       addRegionLayers(map);
@@ -240,7 +240,7 @@ export function MapView(props: Props) {
         map.setFilter(layer.id, filterPois(map.getFilter(layer.id) || undefined, HIDE_BASE_POIS));
       }
       updateNearbyData.current?.(latest.current);
-      applySunlight.current(latest.current.sunlight, latest.current.region !== null);
+      applySunlight.current(latest.current.sunlight, latest.current.region !== null, threeDRef.current);
       applyRegion.current?.();
       routeRecovery.restore(latest.current.routes, latest.current.selectedRouteId, !latest.current.region);
     });
@@ -320,10 +320,12 @@ export function MapView(props: Props) {
       routeRecoveryRef.current = null;
       applySunlight.current = null; applyRegion.current = null;
       popupRef.current?.remove(); waterPopupRef.current?.remove();
+      stopShadowUpdates();
+      stopBuildingRoles();
       map.remove(); mapRef.current = null;
     };
   }, []);
-  useEffect(() => { applySunlight.current?.(props.sunlight, regionMode); }, [props.sunlight, regionMode]);
+  useEffect(() => { applySunlight.current?.(props.sunlight, regionMode, threeD); }, [props.sunlight, regionMode, threeD]);
   useEffect(() => { applyRegion.current?.(); }, [props.region]);
   useEffect(() => {
     const map = mapRef.current;
@@ -448,14 +450,15 @@ export function MapView(props: Props) {
   }, [poi, props.origin, props.originLabel, props.picking, props.routes]);
   function toggle3D() {
     if (props.region) { props.region.onToggle3D(); return; }
-    const map = mapRef.current; if (!map?.getLayer('buildings-3d')) return;
-    const next = !threeD; map.setLayoutProperty('buildings-3d', 'visibility', next ? 'visible' : 'none');
+    const map = mapRef.current; if (!map?.getLayer(BUILDING_WALL)) return;
+    const next = !threeD; setBuildingVisibility(map, next ? 'visible' : 'none');
     map.easeTo({ pitch: next ? 45 : 0, bearing: 0, duration: 500 }); setThreeD(next);
   }
   return <div className="map-wrap">
     {overviewOrigin(props) && !overview && props.originRegionName && createPortal(
       <span className="origin-region-label" data-night={props.sunlight?.isDay === false}>{props.originRegionName}</span>, originElement)}
     <div ref={container} className="map-canvas" aria-label={props.region ? '구·동별 시설 분포 지도' : '내 주변 대피소와 비상급수시설 지도'} />
+    {threeD && !props.region && !props.picking && <BuildingUseLegend night={props.sunlight?.isDay === false} dockHost={props.legendDock} />}
     {overviewOrigin(props) && overview && <OriginSummary shelter={props.shelterCount} water={props.waterCount}
         regionName={props.originRegionName}
         counts={poiReady ? poiCounts : null} visible={props.pois} radius={formatDistance(props.radiusM)}
