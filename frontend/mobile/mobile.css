@@ -532,6 +532,19 @@ button:disabled {
   font-size: 13px;
 }
 
+.place-dialog h3 {
+  margin: 14px 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.place-dialog li small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 @media(max-width:340px) {
   .radius-row {
     align-items: flex-start;

@@ -8,6 +8,7 @@ import math
 import shutil
 import subprocess
 import tempfile
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -64,9 +65,30 @@ def pack_datasets(out, online_url):
             cells[key][group].append([item["id"], item["name"], kind, lon, lat,
                                       item.get("address") or "", item.get("position_note") or ""])
         print(f"{name}: {len(items):,} facilities", flush=True)
-    for key, groups in cells.items():
+    # Map each adjacent character pair to existing cell files. A query only
+    # opens cells that can contain all its pairs; addresses stay in one place.
+    search_files = []
+    search_pairs = defaultdict(list)
+    for key, groups in sorted(cells.items()):
         for group, items in groups.items():
-            write(data / "cells" / f"{key}-{group}.json", items)
+            filename = f"cells/{key}-{group}.json"
+            file_id = len(search_files)
+            search_files.append(filename)
+            pairs = set()
+            for row in items:
+                for field in (row[1], row[5]):
+                    field = "".join(unicodedata.normalize("NFKC", field).lower().split())
+                    pairs.update(field[i:i+2] for i in range(len(field)-1))
+            for pair in pairs:
+                search_pairs[pair].append(file_id)
+            write(data / filename, items)
+    # Shard the dictionary so a phone need not load the entire national index.
+    buckets = [dict() for _ in range(64)]
+    for pair, file_ids in search_pairs.items():
+        buckets[(ord(pair[0]) * 31 + ord(pair[1])) % 64][pair] = file_ids
+    write(data / "search/files.json", search_files)
+    for index, bucket in enumerate(buckets):
+        write(data / f"search/{index}.json", bucket)
 
     regions = read(REGIONS / "index.json")
     # Scope the heavy district polygon data to the visible neighborhood.

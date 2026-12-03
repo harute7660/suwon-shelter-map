@@ -146,7 +146,7 @@ function App() {
       <div className="pocket-intro"><div><p className="section-tag">{restoredRegion ? '마지막으로 본 지역' : '내 주변'}</p><h1>{center.name}</h1></div>
         {sunlight?.sunset && <span className="sun-note">일몰 <b>{koreanTime(sunlight.sunset)}</b></span>}</div>
       <div className="location-actions"><button onClick={locate} disabled={locating}>{locating ? '위치 확인 중…' : '◎ 기기 위치'}</button>
-        <button onClick={() => { requestId.current++; setLocating(false); setNotice(''); setRegionOpen(true); }}>지역 선택</button>
+        <button onClick={() => { requestId.current++; setLocating(false); setNotice(''); setRegionOpen(true); }}>장소·지역 검색</button>
         <button aria-pressed={picking} onClick={() => { requestId.current++; setLocating(false); setNotice(''); setPicking(v => !v); }}>{picking ? '위치 지정 취소' : '지도에서 지정'}</button></div>
       {picking && <p className="pocket-notice">지도에서 출발할 지점을 눌러 주세요.</p>}
       {notice && <p className="pocket-notice" role="status">{notice}</p>}
@@ -194,7 +194,7 @@ function App() {
         </details>
       </footer>
     </main>
-    {regionOpen && <RegionPicker onClose={() => setRegionOpen(false)} onPick={next => choose(next, 'region')} />}
+    {regionOpen && <RegionPicker origin={center.point} onClose={() => setRegionOpen(false)} onPick={choose} />}
   </>;
 }
 createRoot(document.getElementById('root')!).render(<App />);
