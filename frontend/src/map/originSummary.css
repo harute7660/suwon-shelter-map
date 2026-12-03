@@ -28,7 +28,7 @@
   z-index: 1;
   text-align: start;
   width: max-content;
-  max-width: min(238px, calc(100vw - 48px));
+  max-width: calc(100vw - 60px);
   box-sizing: border-box;
   padding: 0 8px;
   border: 1px solid var(--summary-edge);
@@ -65,11 +65,13 @@
   --water-ink: #9fcff4;
 }
 .origin-count {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  gap: 0 2px;
   line-height: 14px;
 }
+.origin-kind { display: inline-flex; align-items: center; gap: 2px; }
 .origin-radius {
   color: var(--summary-muted);
   font-size: 10px;
@@ -77,21 +79,11 @@
   padding-bottom: 1px;
 }
 .origin-radius strong { font-size: 12px; color: var(--summary-ink); }
-.origin-group {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: 5px;
-  padding-block: 3px;
-}
-.origin-group + .origin-group { border-top: 1px solid var(--summary-rule); }
+.origin-groups { width: 100%; border-collapse: collapse; }
+.origin-groups th, .origin-groups td { padding: 4px 0; text-align: start; vertical-align: middle; }
+.origin-groups td { padding-left: 7px; }
+.origin-groups tr + tr { border-top: 1px solid var(--summary-rule); }
 .origin-group-name { color: var(--summary-muted); font-size: 10px; font-weight: 700; }
-.origin-group-items {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 5px;
-}
 .origin-count svg { width: 11px; height: 11px; color: var(--shelter-ink); }
 .origin-count.water svg { color: var(--water-ink); }
 .origin-count.fuel svg { color: #885a1e; }
@@ -102,4 +94,4 @@
 [data-night="true"] .origin-count.supermarket svg { color: #c9b4eb; }
 [data-night="true"] .origin-count.hospital svg { color: #eeb2a9; }
 [data-night="true"] .origin-count.pharmacy svg { color: #8ed8de; }
-.origin-count b { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.origin-count b { margin-inline-start: auto; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
