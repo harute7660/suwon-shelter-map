@@ -532,6 +532,19 @@ button:disabled {
   font-size: 13px;
 }
 
+.place-dialog h3 {
+  margin: 14px 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.place-dialog li small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 @media(max-width:340px) {
   .radius-row {
     align-items: flex-start;
@@ -544,3 +557,4 @@ button:disabled {
     flex-wrap: wrap;
   }
 }
+.pocket-header .distribution-entry { margin-inline: auto 8px; min-height: 38px; padding: 4px 9px; border: 1px solid #b9d2c8; border-radius: 5px; color: inherit; background: transparent; font: inherit; font-size: 12px; font-weight: 700; }

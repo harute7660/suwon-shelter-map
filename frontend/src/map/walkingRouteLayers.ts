@@ -11,10 +11,10 @@ export function addWalkingRouteLayers(map: Map) {
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'active'], 5, 3], 'line-opacity': ['case', ['get', 'active'], .95, .3] } });
   map.addLayer({ id: 'walking-route-ends', source: 'walking-routes', type: 'circle', filter: ['==', '$type', 'Point'],
-    paint: { 'circle-radius': 13, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3,
+    paint: { 'circle-radius': ['case', ['get', 'comparison'], 5, 13], 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['case', ['get', 'comparison'], 2, 3],
       'circle-opacity': ['case', ['get', 'active'], 1, .5] } });
   map.addLayer({ id: 'walking-route-numbers', source: 'walking-routes', type: 'symbol', filter: ['==', '$type', 'Point'],
-    layout: { 'text-field': ['to-string', ['get', 'rank']], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-allow-overlap': true },
+    layout: { 'text-field': ['case', ['get', 'comparison'], '', ['to-string', ['get', 'rank']]], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-allow-overlap': true },
     paint: { 'text-color': '#ffffff' } });
 }
 

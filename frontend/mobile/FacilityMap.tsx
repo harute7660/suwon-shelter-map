@@ -1,16 +1,27 @@
-import { memo, useMemo } from 'react';
+import { lazy, memo, Suspense, useMemo, useState } from 'react';
 import { KINDS, mapHeight, mapWidth, overlaps, viewport } from './offline';
 import type { Coordinates, Nearby, Shape, StreetData } from './offline';
 import { indexRoads, visibleRoads } from './visibleRoads';
 import { waterViewport, WaterConnection } from './WaterConnection';
 import { mapPinLimit, type getMapPins } from './mapPins';
 
-type Props = {
+export type FacilityMapProps = {
   center: Coordinates; radius: number; shapes: Shape[]; streets: StreetData | null;
   mapPins: ReturnType<typeof getMapPins>; linkedWater: Nearby | null; selected: string | null; picking: boolean;
-  onSelect: (id: string) => void; onPick: (p: Coordinates) => void;
+  night?: boolean; onSelect: (id: string) => void; onPick: (p: Coordinates) => void;
 };
-export function FacilityMap({ center, radius, shapes, streets, mapPins, linkedWater, selected, picking, onSelect, onPick }: Props) {
+const DetailedMap = lazy(() => import('./DetailedMap'));
+
+export function FacilityMap(props: FacilityMapProps) {
+  const [failed, setFailed] = useState(false);
+  const basic = <BasicFacilityMap {...props}/>;
+  if (failed) return <>{basic}<div className="offline-map-retry" role="status">
+    기본 지도 표시 중 <button type="button" onClick={() => setFailed(false)}>상세 지도 다시 열기</button>
+  </div></>;
+  return <Suspense fallback={basic}><DetailedMap {...props} onUnavailable={() => setFailed(true)}/></Suspense>;
+}
+
+function BasicFacilityMap({ center, radius, shapes, streets, mapPins, linkedWater, selected, picking, onSelect, onPick }: FacilityMapProps) {
   const { pins: shortlist, selectedIndex } = mapPins;
   const shelter = linkedWater ? shortlist.find(pin => pin.row[0] === selected && pin.row[2] === 'shelter')?.row : undefined;
   const baseView = useMemo(() => viewport(center, radius), [center, radius]);

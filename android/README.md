@@ -5,11 +5,13 @@ Android 8.0(API 26) 이상에서 설치하는 오프라인 우선 앱입니다. 
 ## 설치와 사용
 
 1. 팀에서 빌드한 `suwon-shelter-offline.apk`를 테스트 단말에 복사하고 파일 앱에서 엽니다. 개발 장비에서는 `adb install -r 경로/suwon-shelter-offline.apk`로도 설치할 수 있습니다.
-2. 통신을 끈 상태에서 첫 실행해도 기본 위치가 열립니다. 현재 위치를 누를 때 Android 권한을 요청합니다. 실내에서 GPS가 잡히지 않거나 권한을 거절한 경우 앱의 지역 선택을 이용하세요.
+2. 통신을 끄고 앱을 열면 ‘오프라인 상태입니다!’ 안내가 나옵니다. ‘지도 보기’를 누르고 장소·주소·행정구역을 검색하거나 ‘기기 위치’를 선택하세요. 기기 위치를 사용할 때만 Android 위치 권한을 요청합니다. 실내에서 GPS가 잡히지 않으면 지도를 눌러 위치를 정할 수 있습니다.
 3. 준비물 체크는 이 앱 안에 저장됩니다. 같은 서명으로 앱을 업데이트하면 유지되며 앱 데이터 삭제나 제거 시 초기화됩니다.
 4. 인터넷 연결이 확인되면 링크를 누른 시점에 기기의 브라우저 또는 해당 서비스 앱을 엽니다. 쿠팡 상품, 공식 출처와 외부 지도는 연결이 필요합니다. 시설 수집일은 앱의 자료 안내를 확인하세요.
 
 직접 선택한 행정구역과 검색 반경, 시설 필터는 다음 실행 때 복원됩니다. GPS나 지도에서 찍은 좌표는 해당 실행에서만 사용합니다. 지도 아래에는 검색 결과 중 몇 곳이 핀으로 표시됐는지 나옵니다. 목록에서 다른 시설을 선택하면 그 위치도 지도에서 볼 수 있습니다. 대피소에서 직선 500m 안에 등록된 급수시설이 있으면 가장 가까운 곳과의 직선거리를 점선으로 표시합니다.
+
+전국 도로와 건물은 APK에 포함된 OpenStreetMap 벡터 타일에서 불러옵니다. 3D를 켜면 등록 높이나 층수로 건물을 세우고 용도에 따라 색을 칠합니다. 높이와 층수 모두 없으면 5m로 표시합니다. ‘지역별 분포’에서도 구·동별 시설 수와 급수시설 500m 이내 대피소 비율을 오프라인으로 비교할 수 있습니다. 장소 검색 범위는 내장 시설 자료의 명칭·주소, 수록된 지명과 행정구역입니다.
 
 ## 직접 빌드하기
 
@@ -19,12 +21,15 @@ JDK 17 이상, Python 3.10 이상, 프로젝트에서 사용하는 Node.js와 An
 cd frontend
 npm ci
 cd ..
-python scripts/build_android.py
+python scripts/offline_tiles/build.py south-korea.osm.pbf planetiler.jar south-korea.mbtiles
+python scripts/build_android.py --basemap south-korea.mbtiles
 ```
 
 결과는 `android/build/outputs/apk/debug/suwon-shelter-offline.apk`에 생성됩니다. 빌드는 저장소의 공개 시설 수집본 해시와 건수를 확인하고 모바일용 데이터를 구성한 뒤 Android SDK의 AAPT2, D8, zipalign, apksigner로 APK를 빌드하고 서명을 검증합니다. 이미 생성한 모바일 파일은 `--assets frontend/mobile/dist`로 재사용할 수 있습니다.
 
-배포된 전체 지도 웹사이트가 생기면 `python scripts/build_android.py --online-url https://서비스주소/`로 공개 HTTPS 주소를 연결하세요. 시설 원본을 갱신한 뒤 앱에도 반영하려면 APK를 다시 빌드합니다. API 비밀키와 Docker 주소를 APK에 넣지 않습니다.
+지도 생성에는 JDK 21 이상, Python 3.11 이상, [Geofabrik 대한민국 원본](https://download.geofabrik.de/asia/south-korea.html)과 [Planetiler 0.11.1](https://github.com/onthegomap/planetiler/releases/tag/v0.11.1)이 필요합니다. 생성기는 두 파일의 해시를 검사합니다. 새 날짜의 OSM 원본을 쓸 때는 확인한 SHA-256을 `--source-sha256`으로 전달하세요. 준비된 MBTiles가 있으면 지도 생성 단계는 건너뛸 수 있습니다. 웹 미리보기는 `python scripts/package_mobile_web.py --basemap south-korea.mbtiles` 뒤 `python scripts/serve_mobile.py`로 엽니다.
+
+배포된 전체 지도 웹사이트는 APK 빌드 시 `--online-url`로 연결합니다. 시설 자료와 지도를 갱신하려면 APK를 다시 빌드합니다.
 
 ## 검증과 서명
 

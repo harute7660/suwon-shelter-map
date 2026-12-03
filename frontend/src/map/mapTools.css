@@ -73,12 +73,14 @@
 
 @media (max-width: 959px) {
   .map-stage {
-    --map-tool-size: 38px;
-    --map-tool-glyph: 15px;
+    --map-tool-size: 32px;
+    --map-tool-glyph: 13px;
     --map-tool-gap: 4px;
-    --map-tool-top: 10px;
+    --map-tool-edge: max(8px, env(safe-area-inset-right));
+    --map-tool-top: 8px;
   }
-  .map-tool-rail .map-tool-button { gap: 0; font-size: 12px; }
+  .map-tool-rail .map-tool-button { gap: 1px; font-size: 11px; }
+  .map-tool-button > span { font-size: 9px; line-height: 10px; letter-spacing: -1px; }
   .map-stage .map-toolbar,
   .map-stage .facility-categories,
   .map-stage .distribution-panel {

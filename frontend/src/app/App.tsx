@@ -43,6 +43,7 @@ export function App() {
   const [draft, setDraft] = useState<Point | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [legendDock, setLegendDock] = useState<HTMLDivElement | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [visibleRows, setVisibleRows] = useState(10);
   const [routeOpen, setRouteOpen] = useState(false);
@@ -257,7 +258,7 @@ export function App() {
       <button ref={locationButton} className="header-location" aria-label="위치 설정" disabled={routePicking} onClick={() => setDialogOpen(true)}><UiIcon name="locate" /><span>위치 설정</span></button>
     </header>
     <main className={`map-stage${drawerClosed ? ' drawer-closed' : ''}`}>
-      <MapView drawerOpen={drawerOpen} region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
+      <MapView drawerOpen={drawerOpen} legendDock={legendDock} region={regionMap} sunlight={sunlight} routes={walking.routes} selectedRouteId={walking.selectedId} routeOrigin={routeOrigin?.point ?? null} onRouteSelect={selectRoute}
         locationControl={mapMode === 'nearby' && !routePicking &&
           <button type="button" className="map-tool-button" aria-label="현재 위치로 찾기" title="현재 위치로 찾기" disabled={locating} onClick={() => void locate()}><UiIcon name="locate" /></button>}
         originRegionName={location?.regionCenter ? location.name : undefined}
@@ -305,7 +306,8 @@ export function App() {
       </div>}
       {picking ? <div className="pick-bar" role="status"><strong>{routePicking ? (draft ? '이곳을 출발지로 설정할까요?' : '지도에서 출발할 위치를 눌러 주세요') : (draft ? '이 위치로 주변 대피소를 찾을까요?' : '지도에서 현재 위치를 눌러 주세요')}</strong>{routePicking && routeDestination && <small className="pick-destination">도착 · {routeDestination.name}</small>}{locationError && <small>{locationError}</small>}<div><button className="button secondary" onClick={cancelPicking}>취소</button><button className="button primary" disabled={!draft} onClick={confirmPickedLocation}>{routePicking ? '여기서 출발' : '이 위치로 설정'}</button></div></div>
         : mapMode === 'nearby' && <MapActions sunlight={sunlight} locationLabel={location?.source === 'gps' ? 'GPS 현재 위치' : '선택한 위치'}
-          summary={facilitySummary} moved={!!moved} listOpen={listOpen && !drawerClosed} routeCount={walking.routes.length}
+          summary={facilitySummary} resultCount={location && (showShelters || showWater) && !(pending && !nearby.total) ? nearby.total : null}
+          onLegendDock={setLegendDock} moved={!!moved} listOpen={listOpen && !drawerClosed} routeCount={walking.routes.length}
           failed={failedDatasets} loading={datasetsLoading} onRetry={retryFailedDatasets}
           onSearchHere={() => chooseMapPoint(center, '현 지도 중심')} onToggleList={toggleResults}
           onShowRoutes={() => setRouteOpen(true)} onClearRoutes={clearRoutes} />}

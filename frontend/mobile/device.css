@@ -1,0 +1,13 @@
+.offline-start-dialog { width: min(340px, calc(100vw - 32px)); }
+.offline-start-dialog p { margin: 10px 0 20px; line-height: 1.6; font-size: 14px; }
+.offline-start-dialog button, .fix-review button {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+  color: var(--ink);
+  background: white;
+}
+.offline-start-dialog button { width: 100%; color: white; background: #25554a; }
+.fix-review { margin: 6px 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }

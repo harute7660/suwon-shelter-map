@@ -1,18 +1,11 @@
-import { useId, useRef, useSyncExternalStore } from 'react';
+import { useId, useRef } from 'react';
+import { useCompactMap } from '../../shared/useCompactMap';
 import { poiLabels, type PoiCategory, type PoiVisibility } from '../../map/poi';
 import { UiIcon } from '../../shared/UiIcon';
 import { facilityGroups } from './facilityGroups';
 
 type FacilityKind = 'shelter' | 'water' | PoiCategory;
 const filterLabels = { ...poiLabels, shelter: '대피소', water: '급수시설', hospital: '병원' };
-const compactQuery = '(max-width: 959px)';
-function subscribeToWidth(notify: () => void) {
-  const query = window.matchMedia(compactQuery);
-  query.addEventListener('change', notify);
-  return () => query.removeEventListener('change', notify);
-}
-const compactSnapshot = () => window.matchMedia(compactQuery).matches;
-const desktopSnapshot = () => false;
 export function FacilityIcon({ kind }: { kind: FacilityKind }) {
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {kind === 'shelter' && <><path d="m3 11 9-8 9 8M6 10v11h12V10" /><path d="M10 21v-7h4v7" /></>}
@@ -28,7 +21,7 @@ export function FacilityIcon({ kind }: { kind: FacilityKind }) {
 export function CategoryFilters(props: { shelters: boolean; water: boolean; pois: PoiVisibility;
   onShelters: (value: boolean) => void; onWater: (value: boolean) => void; onPoi: (kind: PoiCategory, value: boolean) => void;
   onDirections: () => void }) {
-  const compact = useSyncExternalStore(subscribeToWidth, compactSnapshot, desktopSnapshot);
+  const compact = useCompactMap();
   const sheet = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const checked = { ...props.pois, shelter: props.shelters, water: props.water };

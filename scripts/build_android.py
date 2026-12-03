@@ -54,7 +54,7 @@ def java_tool(name):
     return shutil.which(name) or sys.exit(f"Install JDK 17 or later: {name} was not found.")
 
 
-def build(assets, output):
+def build(assets, output, keystore=None):
     sdk = find_sdk()
     platform = recent(sdk / "platforms", r"android-(\d+(?:\.\d+)*)")
     build_tools = recent(sdk / "build-tools", r"(\d+(?:\.\d+)*)")
@@ -64,7 +64,8 @@ def build(assets, output):
     suffix = ".exe" if os.name == "nt" else ""
     aapt = build_tools / ("aapt2" + suffix)
     java = java_tool("java")
-    for expected in (".shelter-mobile-build", "index.html", "data/manifest.json"):
+    for expected in (".shelter-mobile-build", "index.html", "data/manifest.json",
+                     "data/basemap/tiles.idx", "data/basemap/tiles.pack"):
         if not (assets / expected).is_file():
             raise SystemExit(f"Missing {expected} in {assets}. Build the mobile web assets first.")
     BUILD.mkdir(parents=True, exist_ok=True)
@@ -94,7 +95,7 @@ def build(assets, output):
         with zipfile.ZipFile(compiled_apk) as compiled, zipfile.ZipFile(package, "w") as archive:
             for info in compiled.infolist():
                 archive.writestr(info.filename, compiled.read(info), compress_type=info.compress_type)
-            compressed = {".webp", ".png", ".jpg", ".jpeg", ".gz", ".woff2"}
+            compressed = {".webp", ".png", ".jpg", ".jpeg", ".gz", ".woff2", ".pack", ".idx"}
             for item in sorted(assets.rglob("*")):
                 relative = item.relative_to(assets)
                 if not item.is_file() or any(part.startswith(".") for part in relative.parts):
@@ -106,7 +107,9 @@ def build(assets, output):
             archive.write(dex / "classes.dex", "classes.dex")
         aligned = work / "aligned.apk"
         run(build_tools / ("zipalign" + suffix), "-f", "4", package, aligned)
-        keystore = BUILD / "debug.keystore"
+        if keystore is not None and not keystore.is_file():
+            raise SystemExit("The supplied debug signing keystore does not exist.")
+        keystore = keystore or BUILD / "debug.keystore"
         if not keystore.exists():
             run(java_tool("keytool"), "-genkeypair", "-alias", "androiddebugkey", "-storetype",
                 "PKCS12", "-keyalg", "RSA", "-keysize", "2048", "-validity", "3650", "-keystore",
@@ -133,16 +136,21 @@ def main():
     parser.add_argument("--assets", type=Path, help="Use a previously built mobile dist directory.")
     parser.add_argument("--online-url", help="Public HTTPS address of the deployed full web service.")
     parser.add_argument("--output", type=Path, default=DEFAULT_APK)
+    parser.add_argument("--basemap", type=Path, help="Complete Korean offline vector MBTiles")
+    parser.add_argument("--keystore", type=Path, help="Existing Android debug keystore for an in-place upgrade")
     args = parser.parse_args()
     if args.assets and args.online_url:
         parser.error("--online-url must be set when building mobile assets, before using --assets")
     assets = args.assets or ROOT / "frontend/mobile/dist"
     if not args.assets:
+        if not args.basemap or not args.basemap.is_file():
+            parser.error("Provide --basemap NATIONAL.mbtiles or --assets with packaged offline tiles")
         cmd = [sys.executable, ROOT / "scripts/package_mobile_web.py"]
+        cmd.extend(["--basemap", args.basemap])
         if args.online_url:
             cmd.extend(["--online-url", args.online_url])
         run(*cmd)
-    build(assets.resolve(), args.output.resolve())
+    build(assets.resolve(), args.output.resolve(), args.keystore)
 
 
 if __name__ == "__main__":

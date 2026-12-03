@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.location.Location;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -13,6 +14,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -21,13 +23,20 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 public class ShelterActivity extends Activity {
     private static final int LOCATION_REQUEST = 1;
+    private static final int DEVICE_LOCATION_REQUEST = 2;
     private WebView web;
     private ConnectivityManager connectivity;
     private GeolocationPermissions.Callback locationPrompt;
     private String locationOrigin;
+    private DeviceLocation deviceLocation;
+    private int pendingFix;
+    private boolean permissionPending;
+    private volatile boolean pendingOfflineNotice;
 
     private final ConnectivityManager.NetworkCallback networkEvents = new ConnectivityManager.NetworkCallback() {
         @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities caps) { refreshNetwork(); }
@@ -49,6 +58,8 @@ public class ShelterActivity extends Activity {
         frame.addView(web);
         setContentView(frame);
         connectivity = getSystemService(ConnectivityManager.class);
+        pendingOfflineNotice = state == null ? !isOnline() : state.getBoolean("offlineNotice");
+        deviceLocation = new DeviceLocation(this, this::reportFix);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -57,6 +68,7 @@ public class ShelterActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);
+        web.addJavascriptInterface(new DeviceBridge(), "ShelterDevice");
         BundledSite site = new BundledSite(getAssets());
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
@@ -107,7 +119,58 @@ public class ShelterActivity extends Activity {
     }
 
     private void refreshNetwork() {
-        runOnUiThread(() -> { if (web != null) web.setNetworkAvailable(isOnline()); });
+        runOnUiThread(() -> {
+            if (web == null) return;
+            web.setNetworkAvailable(isOnline());
+            if (isLocalPage()) web.evaluateJavascript("window.dispatchEvent(new Event('shelter:network'))", null);
+        });
+    }
+
+    private boolean isLocalPage() {
+        return web != null && web.getUrl() != null && BundledSite.isLocal(Uri.parse(web.getUrl()));
+    }
+
+    public final class DeviceBridge {
+        @JavascriptInterface public boolean hasInternet() { return isOnline(); }
+        @JavascriptInterface public boolean needsOfflineNotice() { return pendingOfflineNotice && !isOnline(); }
+        @JavascriptInterface public void dismissOfflineNotice() { pendingOfflineNotice = false; }
+        @JavascriptInterface public void locate(int id) {
+            runOnUiThread(() -> {
+                if (id <= 0 || !isLocalPage()) return;
+                deviceLocation.cancel();
+                pendingFix = id;
+                if (hasLocationPermission()) deviceLocation.start(id);
+                else if (!permissionPending) {
+                    permissionPending = true;
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,
+                        Manifest.permission.ACCESS_FINE_LOCATION}, DEVICE_LOCATION_REQUEST);
+                }
+            });
+        }
+        @JavascriptInterface public void cancelFix(int id) {
+            runOnUiThread(() -> {
+                if (id != pendingFix) return;
+                deviceLocation.cancel();
+                pendingFix = 0;
+            });
+        }
+    }
+
+    private void reportFix(int id, Location fix, String error) {
+        if (pendingFix != id) return;
+        pendingFix = 0;
+        if (!isLocalPage()) return;
+        JSONObject detail = new JSONObject();
+        try {
+            detail.put("id", id);
+            detail.put("error", error);
+            if (fix != null) {
+                detail.put("longitude", fix.getLongitude());
+                detail.put("latitude", fix.getLatitude());
+                detail.put("accuracy", fix.getAccuracy());
+            }
+        } catch (JSONException invalid) { return; }
+        web.evaluateJavascript("window.dispatchEvent(new CustomEvent('shelter:fix',{detail:" + detail + "}))", null);
     }
 
     private void openExternal(Uri uri) {
@@ -138,6 +201,13 @@ public class ShelterActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
         if (code == LOCATION_REQUEST) finishLocationRequest(hasLocationPermission());
+        if (code == DEVICE_LOCATION_REQUEST) {
+            permissionPending = false;
+            if (pendingFix != 0) {
+                if (hasLocationPermission()) deviceLocation.start(pendingFix);
+                else reportFix(pendingFix, null, "denied");
+            }
+        }
     }
 
     @Override public void onBackPressed() {
@@ -149,13 +219,23 @@ public class ShelterActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        out.putBoolean("offlineNotice", pendingOfflineNotice);
         web.saveState(out);
     }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); refreshNetwork(); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onStop() {
+        super.onStop();
+        if (pendingFix != 0 && !permissionPending) {
+            deviceLocation.cancel();
+            reportFix(pendingFix, null, "interrupted");
+        }
+    }
     @Override protected void onDestroy() {
         connectivity.unregisterNetworkCallback(networkEvents);
         finishLocationRequest(false);
+        deviceLocation.cancel();
+        web.removeJavascriptInterface("ShelterDevice");
         ((FrameLayout) web.getParent()).removeView(web);
         web.destroy();
         web = null;
