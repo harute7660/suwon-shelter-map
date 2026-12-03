@@ -29,14 +29,17 @@ export function OriginSummary(props: {
         <span className="origin-chevron" aria-hidden="true" />
       </button>
       <div id="origin-summary-details" hidden={!open}>
-        {groups.map(({ name, items }) => <div key={name} className="origin-group">
-          <span className="origin-group-name">{name}</span>
-          <span className="origin-group-items">
-            {items.map(({ kind, count }) => <span key={kind} className={`origin-count ${kind}`}>
-              <FacilityIcon kind={kind} /><span>{labels[kind]}</span> <b>{count.toLocaleString('ko-KR')}</b>
-            </span>)}
-          </span>
-        </div>)}
+        <table className="origin-groups" aria-label="분류별 시설 수"><tbody>
+          {groups.map(({ name, items }) => <tr key={name}>
+            <th scope="row" className="origin-group-name">{name}</th>
+            {items.map(({ kind, count }) => <td key={kind}>
+              <span className={`origin-count ${kind}`}>
+                <span className="origin-kind"><FacilityIcon kind={kind} />{labels[kind]}</span>
+                <b>{count.toLocaleString('ko-KR')}</b>
+              </span>
+            </td>)}
+          </tr>)}
+        </tbody></table>
         <button type="button" className="origin-summary-zoom" onClick={props.onExpand}>주변 시설 확대 <span aria-hidden="true">↗</span></button>
       </div>
     </>}
