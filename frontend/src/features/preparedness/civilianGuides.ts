@@ -49,11 +49,14 @@ export const GUIDE_SOURCES = {
 
 export const GUIDE_CATEGORIES = ['공격·긴급 구조', '피란·돌봄', '장기 생활·귀가'] as const;
 
+type Example = { caption: string; alt: string; width: number; height: number };
+
 export type Guide = {
   id: string;
   category: typeof GUIDE_CATEGORIES[number];
   title: string;
   subtitle: string;
+  examples: readonly [Example, Example];
   steps: { title: string; text: string }[];
   caution: string;
   sources: SourceId[];
@@ -62,6 +65,10 @@ export type Guide = {
 export const CIVILIAN_GUIDES: Guide[] = [
   {
     id: 'evacuate',
+    examples: [
+      { caption: '창가에서 벗어나 가까운 대피소로 이동해요', alt: '두 사람이 창가를 지나 건물 안쪽으로 걸어가는 모습', width: 512, height: 512 },
+      { caption: '대피한 곳에서 라디오로 안내를 들어요', alt: '휴대용 라디오의 주파수 조절 손잡이를 돌리는 손', width: 512, height: 512 },
+    ],
     category: '공격·긴급 구조',
     title: '항공기 공습·공습경보',
     subtitle: '가장 가까운 민방위 대피소나 안전한 지하 공간으로 대피하세요.',
@@ -75,6 +82,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'shelling',
+    examples: [
+      { caption: '창문에서 떨어진 건물 안쪽으로 이동해요', alt: '가족이 창가에서 안쪽 복도로 이동하는 모습', width: 512, height: 512 },
+      { caption: '몸을 낮추고 머리를 보호해요', alt: '복도 안쪽에 웅크려 양팔로 머리를 감싼 사람', width: 512, height: 512 },
+    ],
     category: '공격·긴급 구조',
     title: '박격포·포격',
     subtitle: '가까이에서 폭발이 이어지면 즉시 몸을 낮추고 머리와 귀를 보호하세요.',
@@ -88,6 +99,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'drone',
+    examples: [
+      { caption: '낙하물에 손대지 않고 멀어져요', alt: '보호자와 아이가 길에 떨어진 물체를 두고 건물로 향하는 모습', width: 512, height: 512 },
+      { caption: '안전한 곳에서 112에 위치를 알려요', alt: '아이와 함께 실내로 들어온 보호자가 전화하는 모습', width: 512, height: 512 },
+    ],
     category: '공격·긴급 구조',
     title: '드론 공격·낙하물',
     subtitle: '드론 공격 경보가 울리면 대피하고, 떨어진 기체나 파편에는 접근하지 마세요.',
@@ -101,6 +116,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'armed-contact',
+    examples: [
+      { caption: '상대가 말을 걸면 손을 보이며 차분히 답해요', alt: '주머니 밖으로 양손을 내놓고 손바닥을 보이며 말하는 사람', width: 512, height: 512 },
+      { caption: '안전해진 뒤 도움을 요청해요', alt: '닫힌 현관문 안쪽에서 전화로 상황을 알리는 사람', width: 512, height: 512 },
+    ],
     category: '공격·긴급 구조',
     title: '무장 인원과 마주쳤을 때',
     subtitle: '먼저 다가가지 말고, 바로 앞에서 마주치면 손을 보이게 두세요.',
@@ -114,6 +133,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'survive',
+    examples: [
+      { caption: '마실 물은 생활용수와 따로 보관해요', alt: '청소용 물통과 떨어진 탁자에 생수병을 놓는 사람', width: 656, height: 435 },
+      { caption: '밤에 쓸 물건은 머리맡에 둬요', alt: '잠자리 곁에 모아 둔 손전등과 건전지, 안경과 약', width: 656, height: 435 },
+    ],
     category: '장기 생활·귀가',
     title: '정전·단수와 대피소 생활',
     subtitle: '마실 물을 먼저 확보하고 손전등과 라디오가 작동하는지 확인하세요.',
@@ -127,6 +150,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'contact',
+    examples: [
+      { caption: '가족에게 위치와 안부를 문자로 보내요', alt: '아이를 안고 휴대전화로 문자를 쓰는 보호자', width: 560, height: 419 },
+      { caption: '라디오로 다음 안내를 들어요', alt: '종이 지도 옆에 놓인 휴대용 라디오에 귀를 기울이는 사람', width: 560, height: 419 },
+    ],
     category: '피란·돌봄',
     title: '통신 두절·가족 연락',
     subtitle: '대피한 곳에서 짧게 안부를 보내고, 연결이 끊기면 공식 방송을 들으세요.',
@@ -140,6 +167,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'hazards',
+    examples: [
+      { caption: '실내 대피 지시가 오면 창문을 닫아요', alt: '실내에서 창문 손잡이를 닫는 사람', width: 512, height: 512 },
+      { caption: '방송을 듣고 대상 지역을 확인해요', alt: '라디오를 들으며 종이 지도에서 위치를 확인하는 두 사람', width: 512, height: 512 },
+    ],
     category: '공격·긴급 구조',
     title: '화학물질 누출·화학 및 생물학 경보',
     subtitle: '어떤 물질에 관한 안내인지, 실내에 머물지 또는 지정 장소로 이동할지 확인하세요.',
@@ -154,6 +185,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'radiation-sheltering',
+    examples: [
+      { caption: '실내 대피 지시가 오면 가까운 건물로 들어가요', alt: '주민이 문을 열고 콘크리트 건물 안으로 들어가는 모습', width: 512, height: 512 },
+      { caption: '구호소 이동 지시를 받았다면 도착 후 등록해요', alt: '구호소 접수대에서 신분증을 건네는 주민', width: 512, height: 512 },
+    ],
     category: '공격·긴급 구조',
     title: '핵 경보·방사선 비상',
     subtitle: '경보문에서 핵 공격 경보인지, 원전 사고로 인한 실내 대피 또는 구호소 이동 지시인지 읽으세요.',
@@ -167,6 +202,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'apartment-fire',
+    examples: [
+      { caption: '계단으로 안전하게 나갈 수 있으면 대피해요', alt: '연기가 없는 계단에서 난간을 짚고 내려가는 두 사람', width: 512, height: 512 },
+      { caption: '연기로 출구가 막히면 문을 닫고 119에 위치를 알려요', alt: '닫힌 방문 옆에서 휴대전화로 위치를 설명하는 사람', width: 512, height: 512 },
+    ],
     category: '공격·긴급 구조',
     title: '아파트 화재·복도 연기',
     subtitle: '우리 집에 불이나 연기가 들어오는지, 계단까지 안전하게 갈 수 있는지에 따라 행동이 달라요.',
@@ -180,6 +219,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'health',
+    examples: [
+      { caption: '119에 건물 입구와 층을 알려요', alt: '목격자가 전화로 설명하며 건물 입구를 가리키는 모습', width: 512, height: 512 },
+      { caption: '알고 있는 복용약은 구급대원에게 알려요', alt: '구급대원에게 약이 든 파우치를 보여 주는 사람', width: 512, height: 512 },
+    ],
     category: '공격·긴급 구조',
     title: '부상자 발견·구조 요청',
     subtitle: '접근해도 안전한지 살핀 뒤, 119에 위치와 환자의 상태를 알려주세요.',
@@ -193,6 +236,10 @@ export const CIVILIAN_GUIDES: Guide[] = [
   },
   {
     id: 'trapped-under-debris',
+    examples: [
+      { caption: '먼지가 날리면 천으로 코와 입을 가려요', alt: '잔해 사이에서 천으로 코와 입을 덮은 사람', width: 512, height: 512 },
+      { caption: '가까운 배관을 두드려 위치를 알려요', alt: '잔해 옆 금속 배관을 손으로 두드리는 모습', width: 512, height: 512 },
+    ],
     category: '공격·긴급 구조',
     title: '건물이 무너져 갇혔을 때',
     subtitle: '잔해를 밀어내려 하지 말고, 먼지로부터 입과 코를 보호한 뒤 위치를 알리세요.',
