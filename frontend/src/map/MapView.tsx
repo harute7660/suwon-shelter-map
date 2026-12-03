@@ -14,6 +14,7 @@ import { distanceMeters, toLngLat } from '../shared/geo';
 import type { Point, WalkingRoute } from '../shared/types';
 import { addWalkingRouteLayers, fitWalkingRoutes } from './walkingRouteLayers';
 import { createWalkingRouteRecovery } from './walkingRouteRecovery';
+import { RouteMetricPanels } from './RouteMetricPanels';
 import { routeMarkerId } from '../features/routes/routeRequest';
 import { formatWalkTime } from '../features/routes/routeGeometry';
 import type { NearbyPlace } from '../features/facilities/nearbyPlaces';
@@ -459,6 +460,9 @@ export function MapView(props: Props) {
       <span className="origin-region-label" data-night={props.sunlight?.isDay === false}>{props.originRegionName}</span>, originElement)}
     <div ref={container} className="map-canvas" aria-label={props.region ? '구·동별 시설 분포 지도' : '내 주변 대피소와 비상급수시설 지도'} />
     {threeD && !props.region && !props.picking && <BuildingUseLegend night={props.sunlight?.isDay === false} dockHost={props.legendDock} />}
+    {mapRef.current && !props.region && !props.picking && props.routes.length > 0 &&
+      <RouteMetricPanels map={mapRef.current} routes={props.routes} selectedId={props.selectedRouteId}
+        night={props.sunlight?.isDay === false} onSelect={props.onRouteSelect} />}
     {overviewOrigin(props) && overview && <OriginSummary shelter={props.shelterCount} water={props.waterCount}
         regionName={props.originRegionName}
         counts={poiReady ? poiCounts : null} visible={props.pois} radius={formatDistance(props.radiusM)}
