@@ -15,7 +15,6 @@ type CaseNote = {
   observation: string;
   action: string;
   source: typeof octoberReport;
-  illustration?: { file: string; alt: string; caption: string };
 };
 
 const cases: Readonly<Record<string, CaseNote>> = {
@@ -24,22 +23,12 @@ const cases: Readonly<Record<string, CaseNote>> = {
     observation: '유엔은 러시아군의 미사일·드론 공격으로 우크라이나 여러 지역에서 전기가 끊기고 일부 도시에서는 수도 공급도 중단됐다고 기록했습니다. 같은 달 우크라이나군도 러시아가 점령한 우크라이나 지역의 전력시설을 공격했다고 보고했습니다.',
     action: '평소 대피소까지 가는 계단과 입구를 확인하고 손전등을 찾기 쉬운 곳에 두세요. 공습경보가 울리면 창가에서 벗어나 가까운 대피소로 이동하고, 휴대전화 통신이 끊기면 라디오나 현장 방송으로 다음 안내를 들으세요.',
     source: octoberReport,
-    illustration: {
-      file: 'air-alert.webp',
-      alt: '두 사람이 창가에서 건물 안쪽으로 이동한 뒤 휴대용 라디오의 주파수를 맞추는 두 컷',
-      caption: '민간인 대피 예시 · AI 생성 픽셀툰',
-    },
   },
   drone: {
     title: '공원에서 발생한 드론 공격',
     observation: '10월 19일 우크라이나 하르키우주의 한 공원에서 드론 공격이 발생했습니다. 유엔은 이곳에 있던 어린이와 다른 주민들이 숨지거나 다친 사실을 확인했습니다.',
     action: '야외에서 공습경보를 들으면 기체를 찍으려고 머무르지 말고 가까운 대피 장소로 가세요. 길에서 잔해를 발견하면 손대지 말고 안전한 곳에서 112에 위치를 알리세요.',
     source: octoberDetails,
-    illustration: {
-      file: 'drone-debris.webp',
-      alt: '어른이 아이 손을 잡고 길 위의 미확인 물체에서 멀어진 뒤, 실내에서 전화로 신고하는 두 컷',
-      caption: '낙하물 발견 시 신고 예시 · AI 생성 픽셀툰',
-    },
   },
   shelling: {
     title: '포성이 멎은 뒤에도 위험이 남아요',
@@ -78,12 +67,6 @@ export function ConflictCase({ guideId }: { guideId: string }) {
       <h4 id="prep-conflict-title">{note.title}</h4>
       <p>{note.observation}</p>
       <p className="prep-conflict-note"><strong>우리 지역에서 대비할 점</strong> {note.action}</p>
-      {note.illustration && (
-        <figure className="prep-conflict-art">
-          <img src={`/images/preparedness/${note.illustration.file}`} alt={note.illustration.alt} width="1200" height="600" loading="lazy" />
-          <figcaption>{note.illustration.caption}</figcaption>
-        </figure>
-      )}
       <div className="prep-sources">
         <a href={note.source.url} target="_blank" rel="noopener noreferrer">{note.source.label} ↗</a>
       </div>

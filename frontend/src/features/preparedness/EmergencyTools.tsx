@@ -89,6 +89,18 @@ function PreparednessDialog({ mode, onMode, checked, unavailable, onToggle, onCl
             }}>러시아·우크라이나 전쟁 사례 보기 ↓</button>}
             <ol className="prep-steps">{guide.steps.map(step => <li key={step.title}><strong>{step.title}</strong><p>{step.text}</p></li>)}</ol>
             <p className="prep-caution"><strong>주의할 점</strong>{guide.caution}</p>
+            <section className="prep-examples" aria-label="행동 예시">
+              <header><h4>행동 예시</h4><small>AI 생성 삽화</small></header>
+              <div className="prep-example-pair">
+                {guide.examples.map(({ caption, alt, width, height }, index) => (
+                  <figure key={caption}>
+                    <img src={`/images/preparedness/examples/${guide.id}-${index + 1}.webp`}
+                      alt={alt} loading="lazy" decoding="async" width={width} height={height} />
+                    <figcaption>{caption}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
             <SourceLinks ids={guide.sources} />
             <ConflictCase guideId={guide.id} />
           </article>
