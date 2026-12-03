@@ -3,6 +3,9 @@ import type { WalkingRoute } from '../../shared/types';
 
 export const ROUTE_COLORS = ['#2563c5', '#168571', '#8850b3'];
 
+// A direct-destination response is tagged with its kind; a comparison can return just one shelter.
+export function isComparedShelter(route: WalkingRoute) { return route.destinationKind === undefined; }
+
 export function formatWalkTime(seconds: number) {
   if (seconds < 60) return '1분 미만';
   const minutes = Math.ceil(seconds / 60);
@@ -14,7 +17,8 @@ export function routeGeometry(routes: WalkingRoute[], selectedId: string | null)
   routes.forEach((route, index) => {
     if (route.path.length < 2) return;
     const coordinates = route.path.map(p => [p.longitude, p.latitude]);
-    const properties = { id: route.shelter_id, rank: index + 1, color: ROUTE_COLORS[index % ROUTE_COLORS.length], active: selectedId === null || selectedId === route.shelter_id };
+    const properties = { id: route.shelter_id, rank: index + 1, comparison: isComparedShelter(route),
+      color: ROUTE_COLORS[index % ROUTE_COLORS.length], active: selectedId === null || selectedId === route.shelter_id };
     features.push(
       { type: 'Feature', properties, geometry: { type: 'LineString', coordinates } },
       { type: 'Feature', properties, geometry: { type: 'Point', coordinates: coordinates[coordinates.length - 1] } },
